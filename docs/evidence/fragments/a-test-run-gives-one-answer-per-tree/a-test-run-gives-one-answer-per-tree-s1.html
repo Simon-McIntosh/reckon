@@ -69,7 +69,17 @@
   naming the real path:
   <code>a resolution between tests reached /tmp/atrg-home-held/.config/reckon,
   not the session home &hellip;/held-reckon-home0</code>. With the seat it
-  passes in 1.2&nbsp;s.</p>
+  passes in 1.2&nbsp;s. The whole guard file at the head, under a fresh
+  <code>HOME</code> and <code>RECKON_HOME</code>, ends
+  <code>10 passed in 425.08s (0:07:05)</code> with <code>EXIT=0</code> and an
+  empty <code>.config/reckon</code>. That arm was measured with
+  <code>--timeout=900</code>: the file's own
+  <code>test_no_test_writes_the_real_crew_home</code> nests a second full pytest
+  run with a 480&nbsp;s inner bound, and under load the outer 300&nbsp;s default
+  kills it before the inner run finishes &mdash; a first attempt at the same head
+  failed only that way, at 302.72&nbsp;s. The default bound is tighter than the
+  work the test does, which is a property of the suite's configuration rather
+  than of the seat, and is recorded here rather than changed.</p>
 
   <p><strong>The population leaves nothing, which is why the control carries
   the measure.</strong> The 281 files that import
