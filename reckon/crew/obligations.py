@@ -66,6 +66,7 @@ from reckon.crew.node import (
     parse_duration,
 )
 from reckon.crew.open_run_index import operational_read
+from reckon.crew.placement import option_values
 from reckon.crew.query import project_run_rows, run_section_index
 from reckon.crew.recovery_classification import PRODUCER_GONE_STATUS
 from reckon.crew.recovery_review_dispatch import supersedes_head
@@ -2997,23 +2998,6 @@ def measured_remedy_items(
     return checked
 
 
-def _option_values(tokens: Sequence[str], option: str) -> list[str]:
-    """Every value a repeated option carries, in either spelling."""
-    prefix = f"{option}="
-    values: list[str] = []
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        if token == option and index + 1 < len(tokens):
-            values.append(tokens[index + 1])
-            index += 2
-            continue
-        if token.startswith(prefix):
-            values.append(token[len(prefix) :])
-        index += 1
-    return values
-
-
 def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str:
     """Name the landing a passing promotion of an unlanded head requires.
 
@@ -3032,7 +3016,8 @@ def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str
         return command
     if "--land" in tokens or "--dry-run" in tokens:
         return command
-    if _option_values(tokens, "--gate") != ["passed"]:
+    gate = [value for _, value in option_values(tokens, ("--gate",))]
+    if gate != ["passed"]:
         return command
     checkout = claim_repository(pointer)
     if checkout is None:
@@ -3042,9 +3027,8 @@ def _landing_for_a_passing_head(command: str, pointer: Mapping[str, Any]) -> str
     remote = merge._run(checkout, "config", "--get", "remote.origin.url")
     if remote.returncode != 0 or not remote.stdout.strip():
         return command
-    head = promotion_release._run_promoted_revision(
-        pointer, _option_values(tokens, "--commit")
-    )
+    commits = [value for _, value in option_values(tokens, ("--commit",))]
+    head = promotion_release._run_promoted_revision(pointer, commits)
     if not head:
         return command
     on_branch = recovery_classification._head_on_primary_branch(

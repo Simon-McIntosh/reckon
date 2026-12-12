@@ -46,6 +46,7 @@ SESSION = "printed-remedy-session"
 NOT_RUN = "r-20261130T090000000001-not-run"
 UNLANDED = "r-20261130T090000000002-unlanded"
 AWAITING = "r-20261130T090000000003-awaiting"
+LANDED = "r-20261130T090000000004-landed"
 
 # The refusals that mean the printed command is malformed. A promotion that
 # judges the run and refuses it for its evidence is the verb working, not this
@@ -129,16 +130,23 @@ def _seed(
     run_id: str,
     *,
     after_suite: bool,
+    on_branch: bool = False,
 ) -> dict:
     """One delivered run on its own detached tree, with its review stored."""
     base = git(repository, "rev-parse", "HEAD")
-    worktree = tmp_path / "trees" / run_id
-    worktree.parent.mkdir(parents=True, exist_ok=True)
-    git(repository, "worktree", "add", "--detach", str(worktree), base)
-    (worktree / f"{run_id}.txt").write_text("delivered\n", encoding="utf-8")
-    git(worktree, "add", f"{run_id}.txt")
-    git(worktree, "commit", "-qm", f"feat: deliver {run_id}")
-    head = git(worktree, "rev-parse", "HEAD")
+    if on_branch:
+        # The primary branch already carries this head, so the checkout
+        # itself is the run's tree and nothing is delivered past it.
+        worktree = repository
+        head = base
+    else:
+        worktree = tmp_path / "trees" / run_id
+        worktree.parent.mkdir(parents=True, exist_ok=True)
+        git(repository, "worktree", "add", "--detach", str(worktree), base)
+        (worktree / f"{run_id}.txt").write_text("delivered\n", encoding="utf-8")
+        git(worktree, "add", f"{run_id}.txt")
+        git(worktree, "commit", "-qm", f"feat: deliver {run_id}")
+        head = git(worktree, "rev-parse", "HEAD")
     manifest = tmp_path / f"{run_id}.md"
     log = tmp_path / f"{run_id}.log"
     log.write_text("1 passed\nEXIT=0\n", encoding="utf-8")
@@ -273,3 +281,32 @@ def test_the_awaiting_promotion_remedy_is_accepted_as_printed(repository, tmp_pa
     assert "--gate passed" in command, command
     assert "--land" in command, command
     _assert_accepted_as_printed(command)
+
+
+def test_the_landing_composer_reads_the_shared_option_values_reader():
+    """One reader of a token shape, so the two cannot drift apart."""
+    from reckon.crew import placement
+
+    assert obligations.option_values is placement.option_values
+
+
+def test_a_landed_head_keeps_the_plain_remedy(repository, tmp_path):
+    pointer = _seed(repository, tmp_path, LANDED, after_suite=True, on_branch=True)
+    command = (
+        f"reckon crew complete --run {LANDED} --gate passed --wait "
+        f"--commit {pointer['head']}"
+    )
+    # The primary branch already carries the promoted head, so a plain
+    # promotion is accepted and the composer leaves the command as it is.
+    assert obligations._landing_for_a_passing_head(command, pointer) == command
+
+
+def test_an_unlanded_head_gains_its_landing(repository, tmp_path):
+    pointer = _seed(repository, tmp_path, UNLANDED, after_suite=True)
+    command = (
+        f"reckon crew complete --run {UNLANDED} --gate passed --wait "
+        f"--commit {pointer['head']}"
+    )
+    assert (
+        obligations._landing_for_a_passing_head(command, pointer) == command + " --land"
+    )
