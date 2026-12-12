@@ -50,7 +50,12 @@ obligations_module = importlib.import_module("reckon.crew.obligations")
 
 PROJECT = "held-screen-fixture"
 SESSION = "held-screen"
-RECORD_COUNT = 2000
+# A population far larger than the bound, built by per-record writes. Kept to
+# a size that finishes well inside the per-test timeout while a parallel suite
+# holds the node's disks: the measurement is the bound relative to the
+# population, so a population 120 times the bound says the same thing as a
+# larger one while leaving headroom for the writes that build it.
+RECORD_COUNT = 600
 OPEN_RUNS = 3
 DECODE_BOUND = 5
 BASE_COMPLETED = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
@@ -148,19 +153,25 @@ def home(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[Path]]:
             retained=trees[1],
         )
         # The rest of the population is promoted history no tree names, written
-        # to the store the screen would otherwise decode in full.
-        for index in range(2, RECORD_COUNT):
-            completed = BASE_COMPLETED + timedelta(seconds=index)
-            record = ledger.build_record(
-                run_id=f"r-20261016T{100000 + index:06d}-ghost-{index:03d}",
-                plan="fixture-plan",
-                gate="passed",
-                node=f"ghost-{index:03d}",
-                session=SESSION,
-                completed_at=completed.isoformat(),
-            )
-            record["worktree_retention"] = None
-            run_store.append(PROJECT, record)
+        # to the store the screen would otherwise decode in full. One store
+        # connection serves the whole population: a fresh connection per row
+        # pays its open and lock cost on every write, which is tolerable alone
+        # and a per-test timeout under a parallel suite.
+        with run_store.RunStore(
+            busy_timeout=run_store.INDEX_BUSY_TIMEOUT_SECONDS
+        ) as store:
+            for index in range(2, RECORD_COUNT):
+                completed = BASE_COMPLETED + timedelta(seconds=index)
+                record = ledger.build_record(
+                    run_id=f"r-20261016T{100000 + index:06d}-ghost-{index:03d}",
+                    plan="fixture-plan",
+                    gate="passed",
+                    node=f"ghost-{index:03d}",
+                    session=SESSION,
+                    completed_at=completed.isoformat(),
+                )
+                record["worktree_retention"] = None
+                store.append(PROJECT, record)
         live = runs.live_dir()
         live.mkdir(parents=True, exist_ok=True)
         for index in range(OPEN_RUNS):

@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from reckon.crew import obligation_snapshot, station_obligations
+from reckon.crew import obligation_snapshot, runs, station_obligations
 from tests.test_obligations_read_the_station import (  # noqa: F401 - fixtures
     BLOCKED_RUN_ID,
     PROJECT,
@@ -33,6 +33,23 @@ from tests.test_obligations_read_the_station import (  # noqa: F401 - fixtures
 )
 
 FRESH_RUN_ID = "run-the-producer-reported"
+
+
+def _quiesce_the_producer() -> None:
+    """Join the producer's in-flight sweep and stop later ones.
+
+    The ``follower`` fixture arms a real watch producer, as an armed follower
+    does, and that producer republishes every live session's obligations on its
+    own beat and whenever an input it reads moves. Each case here stages a
+    fleet and then reads it through the hook, so a publication landing after the
+    staging replaces the fleet under measurement: a snapshot the sweep writes
+    after this module has removed one is a current answer standing where the
+    case needs an absent one, and a sweep reading the fleet before the last
+    fixture wrote a pointer publishes an empty answer just as current. The
+    registration stays live, so the hook still resolves the session through it;
+    only the sweeping stops.
+    """
+    runs.join_watch_sweeps()
 
 
 def _stale_export(runtime_root: Path, config_home: Path) -> Path:
@@ -85,6 +102,7 @@ def _off_node(tmp_path: Path) -> Path:
 def test_a_fresh_producer_snapshot_is_served_over_a_stale_export(
     repository, tmp_path, runtime_root, config_home, follower
 ):
+    _quiesce_the_producer()
     _live_blocked_run(repository, tmp_path)
     _stale_export(runtime_root, config_home)
     _fresh_producer_snapshot()
@@ -98,6 +116,7 @@ def test_a_fresh_producer_snapshot_is_served_over_a_stale_export(
 def test_a_stale_export_that_is_the_only_source_names_its_file(
     repository, tmp_path, runtime_root, config_home, follower
 ):
+    _quiesce_the_producer()
     _live_blocked_run(repository, tmp_path)
     exported = _stale_export(runtime_root, config_home)
     obligation_snapshot.snapshot_path(PROJECT, SESSION).unlink(missing_ok=True)
