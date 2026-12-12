@@ -401,7 +401,11 @@ def _acceptance_input_view(
     keeps moving needs to know what to hold still, and two digests differing
     says nothing about that.
     """
-    from .recovery_memo import _file_identity, _worktree_head_identity
+    from .recovery_memo import (
+        _file_identity,
+        _gate_log_verdict_identity,
+        _worktree_head_identity,
+    )
 
     fields = (
         "run_id",
@@ -436,7 +440,13 @@ def _acceptance_input_view(
         "gate": gate,
         "commits": list(commits),
         "manifest": _file_identity(manifest) if manifest else "",
-        "gate_log": _file_identity(gate_log) if gate_log else "",
+        "gate_log": (
+            _gate_log_verdict_identity(
+                gate_log, run_id=str(pointer.get("run_id") or "")
+            )
+            if gate_log
+            else ""
+        ),
     }
 
 
@@ -781,6 +791,11 @@ def accept_clean_review(
 
     worktree = str(pointer.get("worktree") or "").strip()
     automatic_land = bool(missing and implementation)
+    from .recovery_memo import _gate_log_replay_snapshot, _record_gate_log_replay
+
+    replay_input = _gate_log_replay_snapshot(
+        run_id, str(gate_check.get("log_path") or "")
+    )
     if automatic_land:
         from reckon.crew import merge
 
@@ -796,6 +811,8 @@ def accept_clean_review(
             integrated_revision="HEAD",
             worktree_roots=(worktree,) if worktree else (),
         )
+    if report.get("integrated_verdict") in {"passed", "failed"}:
+        _record_gate_log_replay(run_id, replay_input)
     # The landing pass and this acceptance read one verdict: a gate excused as
     # measured elsewhere is accepted by both, and both name why. Applying the
     # excuse here covers acceptance's own re-run branch, which reaches the gate
