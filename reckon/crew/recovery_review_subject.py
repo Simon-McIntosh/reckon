@@ -1682,6 +1682,8 @@ def _review_dispatch_tokens(
     ]
     if str(fields.get("brief") or ""):
         tokens += ["--brief", str(fields["brief"])]
+    if fields.get("subject") != "plan" and fields.get("head"):
+        tokens += ["--base", str(fields["head"])]
     if str(fields.get("subject") or "") != "code" and str(fields.get("plan") or ""):
         tokens += ["--plan", str(fields["plan"]), "--section", str(fields["section"])]
     tokens += [
