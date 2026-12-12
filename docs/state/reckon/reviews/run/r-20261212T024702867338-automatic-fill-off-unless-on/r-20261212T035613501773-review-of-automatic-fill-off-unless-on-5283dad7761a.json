@@ -1,0 +1,121 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "after_suite": {
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 13,
+    "failure_ids": [
+      "tests/test_a_stopped_worker_ends_inside_its_step.py::test_step_without_task_identity_never_signals_client",
+      "tests/test_a_stopped_worker_ends_inside_its_step.py::test_step_stop_before_worker_record_signals_only_supervisor",
+      "tests/test_crew.py::test_worker_protocol_states_scope_exclusivity_is_not_sufficiency",
+      "tests/test_a_producer_tick_reads_live_pointers_once.py::test_one_whole_tick_shares_its_live_pointers_and_flight",
+      "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+      "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+      "tests/test_fleet_health_records_node_tmp.py::test_sampler_appends_all_disk_fields",
+      "tests/test_fleet_health_records_node_tmp.py::test_sampler_failure_keeps_unknown_disk_fields",
+      "tests/test_fleet_health_records_node_tmp.py::test_disk_and_scheduler_samples_share_the_locked_series",
+      "tests/test_guidance_asks_for_no_write_paths.py::test_each_guidance_surface_names_the_exclusive_kinds",
+      "tests/test_reviews_and_implementations_share_the_seats.py::test_a_pass_row_names_each_role_it_launched_and_left_waiting",
+      "tests/test_session_scratch_uses_bounded_node_tmp.py::test_health_sampler_calls_scratch_sampling_and_keeps_the_reading",
+      "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views"
+    ],
+    "log_path": "/home/ITER/mcintos/.cache/reckon-two-run-gate/fl-head-importers.log",
+    "revision": "5283dad7761a39f19d2b2c7e07315a6f3e2e8857",
+    "summary": "13 failed, 1350 passed, 9 skipped in 400.95s (0:06:40)"
+  },
+  "baseline_suite": {
+    "completed": true,
+    "exit_status": 1,
+    "failure_count": 14,
+    "failure_ids": [
+      "tests/test_a_stopped_worker_ends_inside_its_step.py::test_step_without_task_identity_never_signals_client",
+      "tests/test_a_stopped_worker_ends_inside_its_step.py::test_step_stop_before_worker_record_signals_only_supervisor",
+      "tests/test_crew.py::test_worker_protocol_states_scope_exclusivity_is_not_sufficiency",
+      "tests/test_a_producer_tick_reads_live_pointers_once.py::test_one_whole_tick_shares_its_live_pointers_and_flight",
+      "tests/test_answering_edits_stay_covered.py::test_answering_edits_leave_both_sections_covered",
+      "tests/test_an_admission_pass_is_bounded.py::test_a_pass_with_no_budget_reads_the_flight_value",
+      "tests/test_fleet_health_records_node_tmp.py::test_sampler_appends_all_disk_fields",
+      "tests/test_fleet_health_records_node_tmp.py::test_sampler_failure_keeps_unknown_disk_fields",
+      "tests/test_answering_edits_stay_covered.py::test_a_decline_beside_an_edit_leaves_the_section_uncovered",
+      "tests/test_fleet_health_records_node_tmp.py::test_disk_and_scheduler_samples_share_the_locked_series",
+      "tests/test_guidance_asks_for_no_write_paths.py::test_each_guidance_surface_names_the_exclusive_kinds",
+      "tests/test_session_scratch_uses_bounded_node_tmp.py::test_health_sampler_calls_scratch_sampling_and_keeps_the_reading",
+      "tests/test_session_scratch_uses_bounded_node_tmp.py::test_excess_reaches_only_its_conversation_in_both_obligation_views",
+      "tests/test_reviews_and_implementations_share_the_seats.py::test_a_pass_row_names_each_role_it_launched_and_left_waiting"
+    ],
+    "log_path": "/home/ITER/mcintos/.cache/reckon-two-run-gate/fl-base-importers.log",
+    "revision": "58252ce04d9f7e0edf0e1546e1ea084aef19ffec",
+    "summary": "14 failed, 1345 passed, 9 skipped in 370.11s (0:06:10)"
+  },
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/evidence.py:1807 evidence_record_plan",
+    "reckon/evidence.py:1916 compose_landed_record",
+    "reckon/serve.py:2881 _send_evidence_record"
+  ],
+  "completed_at": "",
+  "control_check": "At the base revision the fill pass over the project with no setting files its sections: reddened \u2014 source base-negative.log at 58252ce04d9f7e0edf0e1546e1ea084aef19ffec records assert 6 == 0 in test_automatic_fill_requires_each_projects_opt_in plus all three test_a_configuration_without_an_opt_in_does_not_enable_filing cases, 4 failed and EXIT=1; this historical control is unchanged by the evidence-only delta, and the later fl-base-donewhen.log/fl-head-donewhen.log confirms four failures versus four passes.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T03:57:25Z",
+  "findings": [],
+  "gate_expected_exit_status": 128,
+  "gate_log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T035613501773-review-of-automatic-fill-off-unless-on-5283dad7761a/gate-rerun.log",
+  "gate_rerun": "git cat-file -e 30d6004239c23a96657a6c3808c924c8d682e094:tests/test_the_automatic_fill_is_off_unless_turned_on.py at reviewed delta head 5283dad7761a39f19d2b2c7e07315a6f3e2e8857: failed \u2014 EXIT=128 reproduces the fragment's intentionally negative object-presence measurement, with ac80c84fb6d4 and 5283dad7761a controls returning 0; the command queries a pinned Git object and does not depend on checkout HEAD 7172f87c7d06d937f884c9d538fdae848e4f04f4, and gate-rerun.log states that provenance explicitly.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "Read commit 5283dad7761a39f19d2b2c7e07315a6f3e2e8857 against its parent ac80c84fb6d4c14fad2d94dcdab67db0d713bd85; its only change is the 50-line HTML evidence fragment, and earlier source/tests remain outside this delta review.",
+    "done_when": "Live plan section s21 requires the focused behavior gate and no added importer failures; the fragment at :42-44 explicitly declines to claim its unrun exact suite pair, while the coordinator-referenced fl-head-donewhen.log records four passes at 5283dad7761a and fl-base-importers.log/fl-head-importers.log derive zero added failure IDs.",
+    "goal": "The source prompt.txt:38 delegates the plan's default-off deliverable; this incremental review covers only the additional evidence fragment docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:1-50, which accurately preserves the unsuccessful tooling-repair attempt without claiming new implementation.",
+    "manifest": "The source manifest.md retains the failed repair command and explicit incomplete suite fields, and its coordinator comment records later independent verification; the fragment agrees with repair-checkout-reproduction.json/log and does not mislabel later receipts as the worker's repair results.",
+    "write_paths": "The source declared the evidence fragment, figure directory and supervisor.json; git diff ac80c84fb6d4..5283dad7761a changes only the declared fragment docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html, with no runtime, test or other exclusive-path changes."
+  },
+  "justifications": {
+    "durability": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:23-28 pins the failure to immutable Git objects and states a repeatable presence check with a positive control; this documentation-only delta adds no assertions or executable behavior and leaves the previously reviewed regression guard unchanged.",
+    "evidence": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:23-28 and :42-44 reconcile with independently repeated object checks and command counts, but source manifest.md still leaves baseline_suite/after_suite incomplete despite the coordinator's later successful verification recorded in separate fl-*.log receipts.",
+    "fit": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:5-8 declares the evidence type and owning plan consumed by reckon/evidence.py:1807, while its ordinary section body fits the existing fragment-composition mechanism at reckon/evidence.py:1916.",
+    "goal_fidelity": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:14-44 accurately records the repair finding, its immutable revision checks and the absence of a completed repair, without changing the already reviewed default-off implementation.",
+    "reuse": "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:1-50 adds no function, class, module or alternate mechanism and uses the existing evidence fragment capability owned by reckon/evidence.py:1916 instead of introducing a renderer or a provisioning implementation.",
+    "scope_discipline": "The ac80c84fb6d4..5283dad7761a diff adds only the declared docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html, and neither source behavior nor another exclusive artifact is altered."
+  },
+  "new_assertions": [],
+  "outside_scope": "Source manifest baseline_suite/after_suite fields remain incomplete after the coordinator replay; their reconciliation is outside this one-fragment delta.",
+  "prior_review_head_sha": "ac80c84fb6d4c14fad2d94dcdab67db0d713bd85",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The source prompt.txt:38 delegates the plan's default-off deliverable; this incremental review covers only the additional evidence fragment docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:1-50, which accurately preserves the unsuccessful tooling-repair attempt without claiming new implementation.\nVERDICT done_when: Live plan section s21 requires the focused behavior gate and no added importer failures; the fragment at :42-44 explicitly declines to claim its unrun exact suite pair, while the coordinator-referenced fl-head-donewhen.log records four passes at 5283dad7761a and fl-base-importers.log/fl-head-importers.log derive zero added failure IDs.\nVERDICT write_paths: The source declared the evidence fragment, figure directory and supervisor.json; git diff ac80c84fb6d4..5283dad7761a changes only the declared fragment docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html, with no runtime, test or other exclusive-path changes.\nVERDICT manifest: The source manifest.md retains the failed repair command and explicit incomplete suite fields, and its coordinator comment records later independent verification; the fragment agrees with repair-checkout-reproduction.json/log and does not mislabel later receipts as the worker's repair results.\nVERDICT diff: Read commit 5283dad7761a39f19d2b2c7e07315a6f3e2e8857 against its parent ac80c84fb6d4c14fad2d94dcdab67db0d713bd85; its only change is the 50-line HTML evidence fragment, and earlier source/tests remain outside this delta review.\nCALL_SITES: reckon/evidence.py:1807 evidence_record_plan, reckon/evidence.py:1916 compose_landed_record, reckon/serve.py:2881 _send_evidence_record\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:14-44 accurately records the repair finding, its immutable revision checks and the absence of a completed repair, without changing the already reviewed default-off implementation.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:23-28 and :42-44 reconcile with independently repeated object checks and command counts, but source manifest.md still leaves baseline_suite/after_suite incomplete despite the coordinator's later successful verification recorded in separate fl-*.log receipts.\nOWNER evidence: coordinator\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The ac80c84fb6d4..5283dad7761a diff adds only the declared docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html, and neither source behavior nor another exclusive artifact is altered.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:23-28 pins the failure to immutable Git objects and states a repeatable presence check with a positive control; this documentation-only delta adds no assertions or executable behavior and leaves the previously reviewed regression guard unchanged.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:5-8 declares the evidence type and owning plan consumed by reckon/evidence.py:1807, while its ordinary section body fits the existing fragment-composition mechanism at reckon/evidence.py:1916.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html:1-50 adds no function, class, module or alternate mechanism and uses the existing evidence fragment capability owned by reckon/evidence.py:1916 instead of introducing a renderer or a provisioning implementation.\nOWNER reuse: worker\nREDERIVED: The fragment's claimed 173 base and 174 head test files independently re-derive as 173 and 174 unique test paths by tokenizing repair-checkout-reproduction.json suite_commands and checking each against git ls-tree at the pinned revisions; zero are missing, and coordinator fl-base-importers.log/fl-head-importers.log contain 14 and 13 FAILED IDs with head-minus-base=[], recorded in verification.json.\nGATE_RERUN: git cat-file -e 30d6004239c23a96657a6c3808c924c8d682e094:tests/test_the_automatic_fill_is_off_unless_turned_on.py at reviewed delta head 5283dad7761a39f19d2b2c7e07315a6f3e2e8857: failed \u2014 EXIT=128 reproduces the fragment's intentionally negative object-presence measurement, with ac80c84fb6d4 and 5283dad7761a controls returning 0; the command queries a pinned Git object and does not depend on checkout HEAD 7172f87c7d06d937f884c9d538fdae848e4f04f4, and gate-rerun.log states that provenance explicitly.\nCONTROL_CHECK: At the base revision the fill pass over the project with no setting files its sections: reddened \u2014 source base-negative.log at 58252ce04d9f7e0edf0e1546e1ea084aef19ffec records assert 6 == 0 in test_automatic_fill_requires_each_projects_opt_in plus all three test_a_configuration_without_an_opt_in_does_not_enable_filing cases, 4 failed and EXIT=1; this historical control is unchanged by the evidence-only delta, and the later fl-base-donewhen.log/fl-head-donewhen.log confirms four failures versus four passes.\n",
+  "rederived_number": "The fragment's claimed 173 base and 174 head test files independently re-derive as 173 and 174 unique test paths by tokenizing repair-checkout-reproduction.json suite_commands and checking each against git ls-tree at the pinned revisions; zero are missing, and coordinator fl-base-importers.log/fl-head-importers.log contain 14 and 13 FAILED IDs with head-minus-base=[], recorded in verification.json.",
+  "review_checkout_sha": "7172f87c7d06d937f884c9d538fdae848e4f04f4",
+  "review_mode": "incremental",
+  "review_run_id": "r-20261212T035613501773-review-of-automatic-fill-off-unless-on-5283dad7761a",
+  "reviewed_base_sha": "ac80c84fb6d4c14fad2d94dcdab67db0d713bd85",
+  "reviewed_head_sha": "5283dad7761a39f19d2b2c7e07315a6f3e2e8857",
+  "reviewed_paths": [
+    "docs/evidence/fragments/a-reviewed-plan-is-queued-at-full-width/automatic-fill-off-unless-on.html"
+  ],
+  "reviewed_run_id": "r-20261212T024702867338-automatic-fill-off-unless-on",
+  "rubric": "landed",
+  "scores": {
+    "durability": 20,
+    "evidence": 18,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_original_base_sha": "58252ce04d9f7e0edf0e1546e1ea084aef19ffec",
+  "status": "parsed",
+  "suite_delta_provenance": "Coordinator-referenced actual fl-base-importers.log/fl-head-importers.log; source manifest repair pair remains incomplete and is not relabeled.",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T04:01:52.864503+00:00",
+  "total": 118
+}
