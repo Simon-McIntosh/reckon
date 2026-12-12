@@ -1,0 +1,89 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_basis": "derived from the reviewed run's own eight gate logs: the after set (four head arms at cc355f7c84, 13 ids each) minus the before set (union of four base arms at 74f6dd5869, 17 ids) is empty, re-derived from logs/*.ids.json and logs/*.xml.",
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/runs.py:5445 join_watch_sweeps",
+    "reckon/hooks/coordinator_obligations.py:175 STOP_DERIVATION_BUDGET_ENV",
+    "reckon/run_store.py:1859 RunStore",
+    "reckon/run_store.py:435 INDEX_BUSY_TIMEOUT_SECONDS"
+  ],
+  "completed_at": "",
+  "control_check": "the declared negative control (the four base arms at 74f6dd5869 disagree, the fallback re-run not applying) reddened as declared: the base arms report 14/14/13/16 non-passing ids, union 17 against common 13, with pairwise symmetric differences 2,1,2,1,4,3 read from logs/base-{1,2,3,4}.ids.json, and the four ids that vary are exactly the four the repair removes.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T14:26:39Z",
+  "findings": [
+    {
+      "file": "tests/test_a_staleness_verdict_reads_its_rows_source.py",
+      "line": "52",
+      "severity": "non-blocking",
+      "text": "non-blocking: the quiesce repair's only regression guard is load-dependent \u2014 removing _quiesce_the_producer() leaves every case green on an idle node (the base reproduction failed 3/40 and 6/40 iterations only under a loaded node), and no assertion in the tree fails deterministically when the fix is reverted, though a check that no watch sweep thread is alive would have been one."
+    },
+    {
+      "file": "tests/test_the_held_worktree_screen_reads_only_open_runs.py",
+      "line": "157",
+      "severity": "non-blocking",
+      "text": "non-blocking: the held-worktree fixture's single-connection repair is likewise guarded only by the fixture finishing inside the 300 s per-test bound under parallel load, so a regression to a connection per row reddens the arm only on a busy node and never on an idle one."
+    },
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html",
+      "line": "209",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment states each arm ran as its own sbatch job on rigel, but scripts/head-arms.sh calls phase.sh which runs the four arms sequentially in one allocation (logs/slurm-head.log and logs/phase-base.out show one loop of four arms), so the record overstates the arms' launch independence."
+    },
+    {
+      "file": "docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html",
+      "line": "8",
+      "severity": "non-blocking",
+      "text": "non-blocking: the eight-arm, 17-id set comparison is reported only as prose and two tables while the node declared a figure directory and produced none; a presence/absence matrix over the 17 ids and 8 arms is the sketch that carries the measure, so the evidence is harder to read than the plan's graphics mandate expects."
+    }
+  ],
+  "gate_rerun": "bash scripts/gate-arm.sh <worktree> <run-dir> gate 4 1 (pytest -p no:cacheprovider -p idrecord -q -n 4 --timeout=300 over the reviewed 142-file population) at 58a6df31e14b: passed \u2014 13 failed, 1226 passed, 7 warnings in 792.62s, EXIT=1, and its id set is byte-for-byte the base-common 13 (logs/gate-1.log, logs/gate-1.ids.json).",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read commit by commit over 74f6dd5869..58a6df31e1: cc355f7c84 repairs the three modules, 6be960efa2 records the measured id sets, and 58a6df31e1 quotes each arm's own result line, changing only the evidence fragment after the measured head.",
+    "done_when": "The done_when requires three -n 4 arms and one -n 16 arm at one revision over the four modules' importers plus the six named files, with the base arms as the negative control; logs/base-{1,2,3,4}.log and logs/head4-{1,2,3}.log plus logs/head16-1.log carry exactly those eight arms with revision and command headers and EXIT lines.",
+    "goal": "The node goal is that the same tree measured twice under load reports the same failures; the landed change repairs the three test modules that read a fact about the node (a producer publishing underneath the case, a production budget spent waiting, a store connection per row) and leaves production code untouched.",
+    "manifest": "Read; it reports status complete, the four base arms 14/14/13/16 with union 17 and common 13, the four head arms at 13 each, and names all eight arm logs plus the constant-alone log.",
+    "write_paths": "The declared paths are the s4 evidence fragment and its figure directory; the diff writes the fragment (docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html, +211) and three test modules the brief treats as mergeable and in scope, and no other exclusive path changes."
+  },
+  "justifications": {
+    "durability": "The repair adds no assertion: removing tests/test_a_staleness_verdict_reads_its_rows_source.py:52's join or the held-worktree fixture's single connection leaves the cases green on an idle node, so only the load-dependent four-arm gate catches the regression.",
+    "evidence": "The done_when's own measure ran and is logged with revision and command headers, and I re-derived its id sets from both recorders, but the fragment's closing sentence at line 209 claims each arm was its own sbatch job where head-arms.sh and phase.sh run the arms sequentially in one allocation.",
+    "fit": "The three edited modules follow the file's existing idiom and reuse its own fixtures and helpers, with ruff check and ruff format --check clean on all three paths.",
+    "goal_fidelity": "The four ids that varied between the base arms are absent from all four head arms, and the 13 that remain are exactly the ids common to all four base arms (docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html:70-105).",
+    "reuse": "Every mechanism the repair reaches is the existing owner: runs.join_watch_sweeps at reckon/crew/runs.py:5445, the budget env at reckon/hooks/coordinator_obligations.py:175 and RunStore at reckon/run_store.py:1859, and no new capability is introduced.",
+    "scope_discipline": "The diff touches only the declared evidence fragment and three test modules (tests/test_a_staleness_verdict_reads_its_rows_source.py, tests/test_stop_hook_reads_the_snapshot.py, tests/test_the_held_worktree_screen_reads_only_open_runs.py); no production file moves."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that the same tree measured twice under load reports the same failures; the landed change repairs the three test modules that read a fact about the node and leaves production code untouched.\nVERDICT done_when: the done_when's four arms at one revision over the 142-file population, with the base arms as the negative control, are exactly the eight logged arms in logs/, each carrying revision and command headers and an EXIT line.\nVERDICT write_paths: the declared paths are the evidence fragment and its figure directory; the diff writes the fragment and three mergeable test modules, and no other exclusive path changes.\nVERDICT manifest: read; it reports status complete with the four base arms 14/14/13/16 and four head arms of 13 each, naming all eight arm logs.\nVERDICT diff: read commit by commit over 74f6dd5869..58a6df31e1 \u2014 cc355f7c84 repairs the three modules, 6be960efa2 and 58a6df31e1 add and refine the evidence fragment; no production file changes.\nCALL_SITES: reckon/crew/runs.py:5445 join_watch_sweeps, reckon/hooks/coordinator_obligations.py:175 STOP_DERIVATION_BUDGET_ENV, reckon/run_store.py:1859 RunStore, reckon/run_store.py:435 INDEX_BUSY_TIMEOUT_SECONDS\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: the four varying ids are absent from all four head arms and the 13 that remain are exactly those common to all four base arms.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: the done_when's measure ran and is logged with headers, but the fragment's line 209 claim of one sbatch job per arm contradicts scripts/head-arms.sh and logs/slurm-head.log.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff touches the declared evidence fragment and three test modules only, with no production file moved.\nOWNER scope_discipline: worker\nSCORE durability: 14\nJUSTIFICATION durability: the repair adds no assertion, so tests/test_a_staleness_verdict_reads_its_rows_source.py:52's quiesce and the held-worktree fixture's single connection are guarded only by load-dependent flakiness.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: the edited modules follow their file's idiom and return ruff check and ruff format --check clean.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: every mechanism reached is the existing owner (reckon/crew/runs.py:5445, reckon/hooks/coordinator_obligations.py:175, reckon/run_store.py:1859) and no capability is forked.\nOWNER reuse: worker\nFINDING tests/test_a_staleness_verdict_reads_its_rows_source.py:52 non-blocking: the quiesce repair's only regression guard is load-dependent, and no assertion fails deterministically when it is reverted.\nFINDING tests/test_the_held_worktree_screen_reads_only_open_runs.py:157 non-blocking: the single-connection repair is guarded only by the fixture finishing inside the 300 s per-test bound under parallel load.\nFINDING docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html:209 non-blocking: the fragment claims one sbatch job per arm while the arms ran sequentially in one allocation.\nFINDING docs/evidence/fragments/a-test-run-gives-one-answer-per-tree/a-test-run-gives-one-answer-per-tree-s4.html:8 non-blocking: the eight-arm id-set comparison carries no figure although the node declared a figure directory.\nREDERIVED: base arms 14/14/13/16 (union 17, common 13, symmetric differences 2,1,2,1,4,3) and four head arms of 13 each with zero symmetric differences; re-derived from logs/base-{1,2,3,4}.ids.json, logs/head4-{1,2,3}.ids.json, logs/head16-1.ids.json and the junit XMLs, all matching.\nGATE_RERUN: pytest -p no:cacheprovider -p idrecord -q -n 4 --timeout=300 over the reviewed 142-file population at 58a6df31e14b: passed \u2014 13 failed, 1226 passed, 7 warnings in 792.62s, EXIT=1, id set equal to the base-common 13.\nCONTROL_CHECK: the declared base-arm disagreement: reddened \u2014 14/14/13/16 non-passing ids with union 17 and common 13 at 74f6dd5869, exactly the four varying ids the repair removes.",
+  "rederived_number": "non-passing id sets: the fragment claims base arms 14/14/13/16 (union 17, common 13, six pairwise symmetric differences 2,1,2,1,4,3) and four head arms of 13 each with every symmetric difference 0; re-derived from logs/base-{1,2,3,4}.ids.json and logs/head4-{1,2,3}.ids.json plus logs/head16-1.ids.json, both values match, and the junit XMLs at logs/base-1.xml (13 failed + 1 errored = 14), logs/base-4.xml (15 + 1 = 16) and logs/head16-1.xml (13 + 0 = 13) agree set-for-set.",
+  "review_run_id": "r-20261212T142552310420-review-of-a-test-run-gives-one-answer-per-tree-s4-58a6df31e14b",
+  "reviewed_base_sha": "74f6dd5869da07e1e1fd6f68e6fe965ca3134d74",
+  "reviewed_head_sha": "58a6df31e14b6908441ae7f30632722443d55fa8",
+  "reviewed_run_id": "r-20261212T082123746383-a-test-run-gives-one-answer-per-tree-s4",
+  "rubric": "landed",
+  "scores": {
+    "durability": 14,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T14:44:17.222680+00:00",
+  "total": 108
+}
