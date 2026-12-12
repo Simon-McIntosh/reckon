@@ -8,7 +8,7 @@
   <meta name="plan-slug" content="an-omp-resume-finds-its-session">
   <meta name="plan-title" content="An Omp Resume Finds Its Session">
   <meta name="plan-summary" content="A re-review on an omp lane continues its earlier session after that session&#x27;s worktree is gone, so omp lanes can reuse sessions again.">
-  <meta name="plan-status" content="active">
+  <meta name="plan-status" content="done">
   <meta name="plan-roi" content="mid">
   <meta name="plan-effort-hours" content="2.0">
   <meta name="plan-capability-version" content="1.0">
@@ -19,12 +19,12 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s2&quot;:[&quot;an-omp-resume-finds-its-session#s1&quot;]}">
   <title>An Omp Resume Finds Its Session | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="9">
+<meta name="plan-version" content="11">
 <meta name="plan-modified" content="2026-12-12">
 </head>
 <body>
@@ -59,7 +59,7 @@
       an assistant turn, and the stream and the command are kept in the run directory.</p>
 
     <h2 id="s2">§2 — Omp lanes reuse sessions again</h2>
-<section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Measure.</strong> After §1 lands, <code>session_reuse</code> returns to <code>true</code> on omp-local in
       the host layer. At least one omp re-review of an already-reviewed run after the flip resumes its earlier
       review's session and reaches its first turn, read from its decoded argv and its stream's first records, and
@@ -69,10 +69,11 @@
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
-<article class="r-fu" data-id="f-aorfis-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-09" data-recommends-skill="/reckon-build an-omp-resume-finds-its-session §1" data-resolved-at="" data-resolved-by="">
+<article class="r-fu" data-id="f-aorfis-001" data-status="resolved" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-09" data-recommends-skill="/reckon-build an-omp-resume-finds-its-session §1" data-resolved-at="2026-12-12T02:58:14+00:00" data-resolved-by="reckon coordinator">
     <h4 class="r-fu-title">Build §1: a session that ran elsewhere starts fresh</h4>
     <div class="r-fu-body"><p>Omp-local reuse is off until §1 lands.</p></div>
     <pre class="r-fu-prompt">/reckon-build an-omp-resume-finds-its-session §1</pre>
+    <p class="r-fu-outcome">§1 landed (an omp session whose recorded directory is gone is continued in the new worktree) and §2 was measured: omp-local session reuse is back on, and the first omp re-review after the flip resumed its earlier review's session from a released worktree and reached its first turn. Done — no followup.</p>
     </article>
 </section>
   <section data-reckon="comments" id="comments" class="r-comments">
@@ -90,6 +91,9 @@
 </div>
 <div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-12T02:15:14.677521+00:00">
     <div class="r-comment-body"><p>Landed r-20261212T003348479374-omp-resume-removed-directory on the measured suite pair; <a href="/reckon/evidence/archive/an-omp-resume-finds-its-session-landed.html#omp-resume-removed-directory">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="_top" data-id="c-20261212T025725834181" data-who="reckon coordinator" data-when="">
+    <div class="r-comment-body"><p>Measured 12 December 2026. <code>session_reuse</code> returned to <code>true</code> on omp-local in the host layer at 02:17:11Z, after §1 landed. The first omp re-review of an already-reviewed run after the flip, <code>r-20261212T025403834500-review-of-a-small-change-is-a-small-node-s4-census-135afc101d46</code> (launched 02:54:44Z), resumed its earlier review's session: the decoded argv passes <code>--resume</code> with the session file of <code>01a2596e-5ba1-7000-a2c9-611b20c10849</code>, recorded under the worktree of review <code>r-20261209T060817974684-…-2594ac47b515</code>, which has since been released. Its stream opens with that session id and holds its first assistant <code>message_end</code> at record 220 of 2972. No session was withheld. Evidence: the run's <code>attempt-1-worker.json</code> and <code>stream.jsonl</code>.</p></div>
 </div>
 </section>
 </main>
