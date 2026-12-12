@@ -892,7 +892,11 @@ def _carry_points_to_queued_work(
 
 
 def drop(
-    run_id: str, *, reason: str = "", project: str | None = None
+    run_id: str,
+    *,
+    reason: str = "",
+    project: str | None = None,
+    session: str | None = None,
 ) -> dict[str, Any]:
     """Remove a waiting request without promoting it.
 
@@ -914,7 +918,7 @@ def drop(
     phase = _phase_of(record)
     result = crew_module.discard(run_id, allowed_phases=WAITING_PHASES)
     removal = removals.record_for_request(
-        record, kind=removals.KIND_DROP, reason=reason
+        record, kind=removals.KIND_DROP, reason=reason, session=session
     )
     return {
         "run_id": run_id,

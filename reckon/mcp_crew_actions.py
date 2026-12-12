@@ -139,6 +139,8 @@ _PARAM_MAP: dict[str, dict[str, str]] = {
     },
     "stop": {
         "run_id": "run_id",
+        "reason": "reason",
+        "session": "session",
     },
     "discard": {
         "run_id": "run_id",
@@ -163,6 +165,7 @@ _PARAM_MAP: dict[str, dict[str, str]] = {
         "run_id": "run_id",
         "reason": "reason",
         "project": "project",
+        "session": "session",
     },
     "queue-hold": {
         "run_id": "run_id",
@@ -176,6 +179,7 @@ _PARAM_MAP: dict[str, dict[str, str]] = {
     "queue-release": {
         "run_id": "run_id",
         "plan": "plan",
+        "section": "section",
         "session": "session",
         "reason": "reason",
         "project": "project",
@@ -238,7 +242,7 @@ _PARAM_DEFAULTS: dict[str, dict[str, Any]] = {
         "dry_run": False,
     },
     "widen": {"write_paths": ()},
-    "stop": {},
+    "stop": {"reason": "", "session": None},
     "discard": {},
     "queue-edit": {
         "brief_path": "",
@@ -250,7 +254,7 @@ _PARAM_DEFAULTS: dict[str, dict[str, Any]] = {
         "project": None,
     },
     "queue-reprioritise": {"reason": "", "project": None},
-    "queue-drop": {"reason": "", "project": None},
+    "queue-drop": {"reason": "", "project": None, "session": None},
     "queue-hold": {
         "run_id": None,
         "plan": None,
@@ -263,6 +267,7 @@ _PARAM_DEFAULTS: dict[str, dict[str, Any]] = {
     "queue-release": {
         "run_id": None,
         "plan": None,
+        "section": None,
         "session": None,
         "reason": "",
         "project": None,

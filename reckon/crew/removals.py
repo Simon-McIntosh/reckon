@@ -56,8 +56,8 @@ def removal_path(project: str) -> Path:
     return crew_home() / "removals" / f"{readable}-{digest}.json"
 
 
-def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
-    """Every removal of one project, keyed by plan then by section.
+def _records(project: str) -> dict[str, dict[str, dict[str, Any]]]:
+    """Removal and release records, keyed by plan then by section.
 
     An unreadable file answers no removals rather than an error: the file is
     written atomically, so a reader that cannot parse it is looking at
@@ -81,6 +81,41 @@ def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
             if isinstance(record, dict)
         }
     return answer
+
+
+def removals(project: str) -> dict[str, dict[str, dict[str, Any]]]:
+    """Active removals, excluding permissions to file a released section."""
+    return {
+        plan: {
+            section: record
+            for section, record in sections.items()
+            if not record.get("released_at")
+        }
+        for plan, sections in _records(project).items()
+    }
+
+
+def release_for(project: str, plan: str, section: Any) -> dict[str, Any] | None:
+    """The permission to file a released section once, if it has not been used."""
+    entry = (_records(project).get(plan) or {}).get(_normalized_section(section))
+    return entry if entry and entry.get("released_at") else None
+
+
+def consume_release(project: str, plan: str, section: Any) -> None:
+    """A stored request has used the permission its release granted."""
+    from reckon.node_exclusive_lock import exclusive_lock
+
+    path = removal_path(project)
+    with exclusive_lock(path.with_suffix(".lock")):
+        records = _records(project)
+        sections = records.get(plan) or {}
+        identity = _normalized_section(section)
+        if not (sections.get(identity) or {}).get("released_at"):
+            return
+        sections.pop(identity)
+        if not sections:
+            records.pop(plan, None)
+        _write(project, records)
 
 
 def plan_removals(project: str, plan: str) -> dict[str, dict[str, Any]]:
@@ -135,14 +170,19 @@ def record(
     }
     path = removal_path(project)
     with exclusive_lock(path.with_suffix(".lock")):
-        records = removals(project)
+        records = _records(project)
         records.setdefault(plan, {})[section] = dict(entry)
         _write(project, records)
     return entry
 
 
 def record_for_request(
-    request: Mapping[str, Any], *, kind: str, reason: str = "", at: str = ""
+    request: Mapping[str, Any],
+    *,
+    kind: str,
+    reason: str = "",
+    session: str | None = None,
+    at: str = "",
 ) -> dict[str, Any] | None:
     """Record a removal for the plan section a request or run names.
 
@@ -158,13 +198,17 @@ def record_for_request(
         or str((request.get("dispatch_options") or {}).get("plan_slug") or "").strip()
     )
     section = node.get("section") or request.get("section")
+    if session is None:
+        from reckon.crew.dispatch_accounting import _coordinator_runtime
+
+        session = _coordinator_runtime()[1] or str(request.get("session") or "")
     return record(
         str(request.get("project") or ""),
         plan,
         section,
         kind=kind,
         reason=reason,
-        session=str(request.get("session") or ""),
+        session=session,
         at=at,
     )
 
@@ -185,14 +229,13 @@ def release(
         return None
     path = removal_path(project)
     with exclusive_lock(path.with_suffix(".lock")):
-        records = removals(project)
+        records = _records(project)
         sections = records.get(plan) or {}
-        removed = sections.pop(section, None)
-        if removed is None:
+        removed = sections.get(section)
+        if removed is None or removed.get("released_at"):
             return None
-        if sections:
-            records[plan] = sections
-        else:
-            records.pop(plan, None)
+        released = {**removed, "released_at": _now(), "release_reason": reason}
+        sections[section] = released
+        records[plan] = sections
         _write(project, records)
-    return {**removed, "released_at": _now(), "release_reason": reason}
+    return released
