@@ -137,6 +137,7 @@ def replay_candidate(
         _merged_gate_finding,
         _rewrite_worktree_roots,
         _unused_log_path,
+        recorded_gate_trees,
     )
 
     repo = Path(str(pointer["repo"]))
@@ -149,7 +150,10 @@ def replay_candidate(
     long_partition = str(landing.get("measure_long_partition") or "rigel")
     command, roots = _rewrite_worktree_roots(
         str(gate_check.get("command") or ""),
-        roots=tuple(str(pointer.get(key) or "") for key in ("worktree", "repo")),
+        roots=(
+            *(str(pointer.get(key) or "") for key in ("worktree", "repo")),
+            *recorded_gate_trees(gate_check),
+        ),
         checkout=Path("."),
     )
     if not command.strip():
