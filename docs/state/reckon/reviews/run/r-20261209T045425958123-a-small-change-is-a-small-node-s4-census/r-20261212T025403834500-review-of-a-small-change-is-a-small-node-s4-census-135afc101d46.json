@@ -1,0 +1,46 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "none - scripts/coordinator_commit_census.py is a standalone __main__ census; git grep coordinator_commit_census at 135afc101d finds only docs/research/coordinator-commit-census.html and the script itself",
+  "completed_at": "",
+  "control_check": "declared mutation (force the HTML branch of classify_file outside the table and strip esc to str): reddened - at 135afc101d the head copy gives 7 passed, and the mutated copy gives '2 failed, 5 passed' on test_classify_file_names_the_entry_a_path_falls_under[docs/plans/a-plan.html-...] and test_esc_quotes_and_apostrophes, matching negative-control-round4.log",
+  "dispatched_at": "2026-12-12T02:54:33Z",
+  "findings": [
+    "docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html:84 non-blocking: the reproduction is said to be 'logged at the head this record was reviewed at' while census-audit-and-reproduce.log's header names 8f9db8e5 and the reviewed head is 135afc101d; the substance holds because only the fragment changed between the two, but the wording overstates the revision.",
+    "scripts/coordinator_commit_census.py:1 non-blocking: the manifest's tests line names tests/test_staged_write_inventory.py and tests/test_every_shared_home_lock_holds_across_nodes.py, neither of which imports the census, so the armed gate still does not exercise the change and the 7 census tests are covered only by the control log."
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py at 402319bfc4cf48bc9fe2af008fb5acaf508d151b (this review worktree's head, since 135afc101d is not an ancestor; both test files and the census are untouched by the gained commits): passed - 58 passed in 42.43s, EXIT=0",
+  "item_verdicts": {
+    "diff": "Read commit by commit over 2594ac47b5..135afc101d: 8f9db8e51b gives the record and the script's render_doc its own plan-slug (coordinator-commit-census) and re-pins the four projects (reckon@9fe9e9d73499, imas-ambix@020461ef4333, imas-codex@01b873025645), and 135afc101d quotes this round's suite arms and adds the audit-and-slug section to the fragment.",
+    "done_when": "The done_when asks for the record, a passing audit-doc, per-entry and outside counts, a byte-for-byte reproduction by the committed script and a named all_debug log; census-audit-and-reproduce.log records both audit-doc OK at 8f9db8e5 (AUDIT_EXIT=0) and the reproduction (347 rows, 39 outside, EXIT=0), and only the evidence fragment changed between 8f9db8e5 and the head, so the script and record that produced that receipt are the head's.",
+    "goal": "The node goal is a classified census of every coordinator commit carrying a worker's diff over 2026-10-02T00:00Z..2026-10-09T00:00Z across reckon/nova/imas-ambix/imas-codex; docs/research/coordinator-commit-census.html:10 states 347 merges with 39 outside and the rows section carries 347 row cells and 39 'outside the table' cells.",
+    "manifest": "Read at the reviewed run directory; it records the base arm at 56d7ef7c (58 passed) and the after arm at 8f9db8e5 (58 passed) with their log paths, the audit-doc and reproduction receipt census-audit-and-reproduce.log, and negative-control-round4.log at 2 failed.",
+    "write_paths": "Declared paths are docs/research/coordinator-commit-census.html, scripts/coordinator_commit_census.py, the s4 evidence fragment and a figure directory; the commits gained since 2594ac47b5 touch the first three only, and no figure is required because the done-when states a table."
+  },
+  "justifications": {
+    "durability": "tests/test_coordinator_commit_census.py:98-129 asserts classify_file and esc against literals, and my two-part mutation of scripts/coordinator_commit_census.py (HTML branch forced outside, esc stripped) reddened exactly test_classify_file_names_the_entry_a_path_falls_under and test_esc_quotes_and_apostrophes.",
+    "evidence": "The done_when's measures are now recorded, not claimed: census-audit-and-reproduce.log shows audit-doc OK and the byte-for-byte --check at 8f9db8e5, and git diff --stat 8f9db8e5 135afc101d lists only the fragment, so the receipt covers the reviewed head's script and record; the remaining gap is that the manifest's tests line still names two test files that never import the census.",
+    "fit": "scripts/coordinator_commit_census.py:286-292 renders the record meta in the same shape as its research-doc siblings, though the script still sits at scripts/ while the repository's other censuses live under scripts/census/.",
+    "goal_fidelity": "docs/research/coordinator-commit-census.html at 135afc101d carries 347 row cells and 39 'outside the table' cells with a per-entry count table, matching the goal's census.",
+    "reuse": "scripts/coordinator_commit_census.py:74 delegates invocation to reckon.velocity.git and :225-227 to html.escape(quote=True); a capability search over reckon/ and scripts/ for a coordinator-commit classifier found none.",
+    "scope_discipline": "git diff --stat 2594ac47b5..135afc101d lists only docs/evidence/fragments/a-small-change-is-a-small-node/a-small-change-is-a-small-node-s4-census.html, docs/research/coordinator-commit-census.html and scripts/coordinator_commit_census.py, all declared, with no plan, sprint or generated-state write."
+  },
+  "project": "reckon",
+  "rederived_number": "347 rows / 39 outside: re-derived from docs/research/coordinator-commit-census.html at 135afc101d by counting '<tr><td>' cells (347), '>outside the table<' cells (39) in the rows section and the 347 Total row; also 7 passed for the census tests at 135afc101d re-run from an extracted tree, matching census-audit-and-reproduce.log's '347 rows, 39 outside'",
+  "review_run_id": "r-20261212T025403834500-review-of-a-small-change-is-a-small-node-s4-census-135afc101d46",
+  "reviewed_base_sha": "56d7ef7cebb217ef3738131dc71575b7ebf6ad78",
+  "reviewed_head_sha": "135afc101d469183d828b427fecd7e979662424c",
+  "reviewed_run_id": "r-20261209T045425958123-a-small-change-is-a-small-node-s4-census",
+  "scores": {
+    "durability": 18,
+    "evidence": 16,
+    "fit": 15,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T02:59:44.776913+00:00",
+  "total": 105
+}
