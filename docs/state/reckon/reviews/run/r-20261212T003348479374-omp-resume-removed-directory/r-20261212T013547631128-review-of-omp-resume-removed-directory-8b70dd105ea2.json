@@ -1,0 +1,85 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_analysis": "No added test assertions in the incremental diff. Numeric document claims were independently checked against log summary lines, failure-id sets and stored digests, not compared against values provided to executable code.",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/serve.py:3965 evidence_record_plan(target)",
+    "reckon/serve.py:3967 _send_evidence_record(target",
+    "project",
+    "record_plan)"
+  ],
+  "completed_at": "",
+  "control_check": "Provenance mutation uses prior supplied revision a6efa3adadb74f7e377e2915a80d8e7146db9e72 instead of reviewed source head: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-wrong-tree.log confirms missing test, zero collection and EXIT=4 exactly as docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:30-33 declares; original behavioral control /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-base.log separately has the removed-directory resume and unavailable-transcript failures, 2 failed and 1 passed, EXIT=1; this incremental documentation delta declares no behavioral mutation of its own.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "tooling",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-12T01:36:26Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html",
+      "line": "67",
+      "severity": "blocking",
+      "text": "blocking: The fragment correctly requires the next review to contain the reviewed head, but this review was again provisioned at unrelated revision 580590f8bcfc385d52f93b7a6946dc8637f014ba with neither this fragment nor tests/test_omp_resume_uses_the_new_worktree.py; the bounded original focused gate fails collection with EXIT=4, leaving independent gate replay unverified until coordinator/tooling provisions a tree containing 8b70dd105ea282d296aedf5e95463cfdebec2bda or its equivalent merged content."
+    }
+  ],
+  "gate_rerun": "env TMPDIR=/tmp/reckon-crew-scratch/r-20261212T013547631128-review-of-omp-resume-removed-directory-8b70dd105ea2 PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-omp-resume-removed-directory-8b70dd105ea2 /home/ITER/mcintos/Code/reckon/.venv/bin/python /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/run_gate.py head at 580590f8bcfc385d52f93b7a6946dc8637f014ba: failed \u2014 focused original gate reports missing tests/test_omp_resume_uses_the_new_worktree.py, no tests ran, EXIT=4 in gate-rerun.log; the later 140-file suite command was not rerun under the review's prohibition on full-suite replay, and the assigned revision is not the source head.",
+  "gate_rerun_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T013547631128-review-of-omp-resume-removed-directory-8b70dd105ea2/gate-rerun.log",
+  "gate_rerun_revision": "580590f8bcfc385d52f93b7a6946dc8637f014ba",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "Read commit 8b70dd105ea282d296aedf5e95463cfdebec2bda individually; it adds one 72-line evidence HTML document and changes no production code or assertions since the previous reviewed head 0f770038ee7de2a86ba3f1af1449125494133f7b.",
+    "done_when": "Read source node.json and manifest.md; docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-47 accurately reports completed baseline_suite and after_suite logs with 31 identical failing ids and 3 additional head passes, while assigned-checkout gate replay still cannot collect the added test.",
+    "goal": "Read the incremental dispatch goal and live plan; docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:24-68 records the review-provenance disposition, exact-revision receipts and the need for a correctly provisioned next review, without changing executable behavior.",
+    "manifest": "Read source manifest.md and its baseline_suite/after_suite receipts; both completed=true entries match log revisions, SHA256 digests and 31 failure ids, and the manifest reports the shared red baseline without treating it as passing.",
+    "write_paths": "Read the three declared paths and git diff 0f770038ee7de2a86ba3f1af1449125494133f7b..8b70dd105ea282d296aedf5e95463cfdebec2bda; its only change is the declared evidence fragment docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html."
+  },
+  "justifications": {
+    "durability": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:62-65 explicitly limits the change to documentation, introduces no executable assertions to regress, and retains immutable revision references and receipt paths checked against the source arm logs rather than asserting against its own table.",
+    "evidence": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-47 reconciles with both receipt logs, but this review's gate-rerun.log reports EXIT=4 at assigned revision 580590f8bcfc385d52f93b7a6946dc8637f014ba because the reviewed test is absent.",
+    "fit": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:6-15 uses the repository's typed evidence metadata and :23, :35 and :53 prefix all section ids with the owning node id; its discrete outcomes are appropriately shown in a table.",
+    "goal_fidelity": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:25-33 identifies the incorrect prior review revision and docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-68 records the exact-revision replay and remaining provisioning requirement requested by this evidence-only delta.",
+    "reuse": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html introduces no function, class or module and uses the existing typed evidence path recognized by reckon/evidence.py:1807-1848 and served by reckon/serve.py:3965-3967, without duplicating a capability.",
+    "scope_discipline": "The incremental diff adds only docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html inside its declared exclusive evidence path and carries no unrelated code or generated state."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: Read the incremental dispatch goal and live plan; docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:24-68 records the review-provenance disposition, exact-revision receipts and the need for a correctly provisioned next review, without changing executable behavior.\nVERDICT done_when: Read source node.json and manifest.md; docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-47 accurately reports completed baseline_suite and after_suite logs with 31 identical failing ids and 3 additional head passes, while assigned-checkout gate replay still cannot collect the added test.\nVERDICT write_paths: Read the three declared paths and git diff 0f770038ee7de2a86ba3f1af1449125494133f7b..8b70dd105ea282d296aedf5e95463cfdebec2bda; its only change is the declared evidence fragment docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html.\nVERDICT manifest: Read source manifest.md and its baseline_suite/after_suite receipts; both completed=true entries match log revisions, SHA256 digests and 31 failure ids, and the manifest reports the shared red baseline without treating it as passing.\nVERDICT diff: Read commit 8b70dd105ea282d296aedf5e95463cfdebec2bda individually; it adds one 72-line evidence HTML document and changes no production code or assertions since the previous reviewed head 0f770038ee7de2a86ba3f1af1449125494133f7b.\nCALL_SITES: reckon/serve.py:3965 evidence_record_plan(target), reckon/serve.py:3967 _send_evidence_record(target, project, record_plan)\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:25-33 identifies the incorrect prior review revision and docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-68 records the exact-revision replay and remaining provisioning requirement requested by this evidence-only delta.\nOWNER goal_fidelity: worker\nSCORE evidence: 12\nJUSTIFICATION evidence: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:41-47 reconciles with both receipt logs, but this review's gate-rerun.log reports EXIT=4 at assigned revision 580590f8bcfc385d52f93b7a6946dc8637f014ba because the reviewed test is absent.\nOWNER evidence: tooling\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: The incremental diff adds only docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html inside its declared exclusive evidence path and carries no unrelated code or generated state.\nOWNER scope_discipline: worker\nSCORE durability: 20\nJUSTIFICATION durability: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:62-65 explicitly limits the change to documentation, introduces no executable assertions to regress, and retains immutable revision references and receipt paths checked against the source arm logs rather than asserting against its own table.\nOWNER durability: worker\nSCORE fit: 20\nJUSTIFICATION fit: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:6-15 uses the repository's typed evidence metadata and :23, :35 and :53 prefix all section ids with the owning node id; its discrete outcomes are appropriately shown in a table.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html introduces no function, class or module and uses the existing typed evidence path recognized by reckon/evidence.py:1807-1848 and served by reckon/serve.py:3965-3967, without duplicating a capability.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:67 blocking: The fragment correctly requires the next review to contain the reviewed head, but this review was again provisioned at unrelated revision 580590f8bcfc385d52f93b7a6946dc8637f014ba with neither this fragment nor tests/test_omp_resume_uses_the_new_worktree.py; the bounded original focused gate fails collection with EXIT=4, leaving independent gate replay unverified until coordinator/tooling provisions a tree containing 8b70dd105ea282d296aedf5e95463cfdebec2bda or its equivalent merged content.\nREDERIVED: docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:45 claims zero added failures and three additional passing tests; independently parsed 31 FAILED ids from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-base.log and the same 31 from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-after.log (difference empty), with summary pass counts 1674 and 1677 giving +3; both logs end EXIT=1 and match the manifest's receipt digests.\nGATE_RERUN: env TMPDIR=/tmp/reckon-crew-scratch/r-20261212T013547631128-review-of-omp-resume-removed-directory-8b70dd105ea2 PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-omp-resume-removed-directory-8b70dd105ea2 /home/ITER/mcintos/Code/reckon/.venv/bin/python /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/run_gate.py head at 580590f8bcfc385d52f93b7a6946dc8637f014ba: failed \u2014 focused original gate reports missing tests/test_omp_resume_uses_the_new_worktree.py, no tests ran, EXIT=4 in gate-rerun.log; the later 140-file suite command was not rerun under the review's prohibition on full-suite replay, and the assigned revision is not the source head.\nCONTROL_CHECK: Provenance mutation uses prior supplied revision a6efa3adadb74f7e377e2915a80d8e7146db9e72 instead of reviewed source head: reddened \u2014 /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-wrong-tree.log confirms missing test, zero collection and EXIT=4 exactly as docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:30-33 declares; original behavioral control /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/gate-base.log separately has the removed-directory resume and unavailable-transcript failures, 2 failed and 1 passed, EXIT=1; this incremental documentation delta declares no behavioral mutation of its own.\n",
+  "receipt_reconciliation": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T013547631128-review-of-omp-resume-removed-directory-8b70dd105ea2/receipt-reconciliation.json",
+  "rederived_number": "docs/evidence/fragments/an-omp-resume-finds-its-session/omp-resume-removed-directory.html:45 claims zero added failures and three additional passing tests; independently parsed 31 FAILED ids from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-base.log and the same 31 from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-after.log (difference empty), with summary pass counts 1674 and 1677 giving +3; both logs end EXIT=1 and match the manifest's receipt digests.",
+  "reuse_search": "No executable definitions added. Opened existing typed evidence reader reckon/evidence.py:1807-1848 and production serving path reckon/serve.py:3965-3967; document extends that mechanism.",
+  "review_run_id": "r-20261212T013547631128-review-of-omp-resume-removed-directory-8b70dd105ea2",
+  "review_scope": "Incremental evidence-only commit 8b70dd105ea282d296aedf5e95463cfdebec2bda; prior implementation review is preserved at the 0f770038ee7de2a86ba3f1af1449125494133f7b-specific record.",
+  "reviewed_base_sha": "0f770038ee7de2a86ba3f1af1449125494133f7b",
+  "reviewed_head_sha": "8b70dd105ea282d296aedf5e95463cfdebec2bda",
+  "reviewed_run_id": "r-20261212T003348479374-omp-resume-removed-directory",
+  "scores": {
+    "durability": 20,
+    "evidence": 12,
+    "fit": 20,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "suite_log_provenance": {
+    "after_failure_count": 31,
+    "after_revision": "0f770038ee7de2a86ba3f1af1449125494133f7b",
+    "after_suite_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-after.log",
+    "baseline_failure_count": 31,
+    "baseline_revision": "daa66ed57d9c5e261576a1ccc175fb80d19108f2",
+    "baseline_suite_log": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261212T003348479374-omp-resume-removed-directory/repair-base.log",
+    "pass_delta": 3,
+    "same_failure_ids": true
+  },
+  "times_source": "run-record",
+  "timestamp": "2026-12-12T01:41:15.564282+00:00",
+  "total": 112
+}
