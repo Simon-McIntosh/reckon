@@ -286,7 +286,7 @@ def render_doc(census: dict) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="docs-project" content="reckon">
   <meta name="reckon-type" content="research">
-  <meta name="plan-slug" content="a-small-change-is-a-small-node">
+  <meta name="plan-slug" content="coordinator-commit-census">
   <meta name="plan-title" content="Coordinator commits after the direct-commit table landed">
   <meta name="plan-summary" content="Over the closed week 2026-10-02T00:00Z to 2026-10-09T00:00Z, {census["row_count"]} coordinator merge commits carry a worker's diff across reckon, nova, imas-ambix and imas-codex; {census["outside_count"]} fall outside the direct-commit table.">
   <meta name="plan-status" content="reference">
