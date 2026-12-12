@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-test-run-gives-one-answer-per-tree">
+  <meta name="plan-title" content="A Test Run Gives One Answer Per Tree">
+  <meta name="plan-summary" content="No test writes or reads the real crew home, and one tree run twice under load reports the same failures, so a suite pair measures the change.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="4.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling,tests">
+  <meta name="plan-informs" content="the-suite-is-green-at-head">
+  <meta name="plan-standalone" content="The defects are in reckon's own tests and the threads they start; no live plan produces what these sections need, and the landing gate consumes their result only by measuring with fewer false additions.">
+  <meta name="plan-section-depends-on" content="{&quot;s4&quot;: [&quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;]}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;}">
+  <title>A Test Run Gives One Answer Per Tree | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 12 December 2026 run <code>r-20261212T003152808434-monitor-row-listing-command</code> could not be landed.
+      Its change is one listing command, and its importer population is about 410 test files. Three measurements of
+      that population at base and head each reported failures at head that base did not have, and no two reported the
+      same ones. The lander refuses any added failure, which is the right rule, so the run sat for hours on failures
+      that were not its own. The coordinator then ran every such test alone, three to five times at each revision:</p>
+    <table>
+      <thead><tr><th>test</th><th>reported as added in</th><th>alone at base</th><th>alone at head</th></tr></thead>
+      <tbody>
+        <tr><td><code>test_a_sweep_thread_ends_with_its_test</code> (2 cases)</td><td><code>-n 16</code> arm</td><td>3 of 3 pass</td><td>3 of 3 pass</td></tr>
+        <tr><td><code>test_the_queue_reports_its_own_stalls</code> (2 cases)</td><td><code>-n 8</code> arm</td><td>3 of 3 pass</td><td>3 of 3 pass</td></tr>
+        <tr><td><code>test_a_fresh_process_asks_git_only_what_moved::test_populated_store_answers_a_first_derivation_without_git</code></td><td><code>-n 8</code> arm</td><td>3 of 3 pass</td><td>3 of 3 pass</td></tr>
+        <tr><td><code>test_answering_edits_stay_covered::test_a_later_edit_holds_only_its_own_section</code></td><td><code>-n 4</code> arm</td><td>3 of 3 pass</td><td>3 of 3 pass</td></tr>
+        <tr><td><code>test_ledger::test_a_promoted_row_carries_the_budget_fallback_its_pointer_held</code></td><td><code>-n 4</code> arm</td><td>1 of 3 pass</td><td>3 of 3 pass</td></tr>
+        <tr><td><code>test_a_terminal_wait_probe_wakes_its_worker::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held</code></td><td>re-run stage</td><td>1 of 5 pass</td><td>1 of 5 pass</td></tr>
+      </tbody>
+    </table>
+    <p>None of them is caused by the change. Three causes show in the logs. First, the ledger case asserts that the
+      real <code>~/.config/reckon/crew/live/</code> is unchanged across its body. It fails whenever anything else
+      writes there, as <code>the-suite-is-green-at-head</code> recorded and left untriaged. Second, something does
+      write there from inside the suite. <code>~/.config/reckon/crew/live/r-resume-records-its-host.json</code> is the
+      fixture run of <code>tests/test_a_resume_records_the_host_that_launched_it.py</code>. It was rewritten at
+      07:57:59Z on 12 December with <code>phase: orphaned</code>, a repository under a landing measure's pytest temp
+      directory and <code>launcher_host: host-b</code>. Every fixture in that file points <code>RECKON_HOME</code> at
+      a temporary home, so the write came after teardown had restored the real one, from a process or thread the
+      test started and did not end. Third, the terminal-probe case fails most of the time at every revision, alone:
+      it is a red test on main. The rest pass alone and fail only under parallel load.</p>
+    <p>The endpoint is a population that measures the change and nothing else: run twice at one revision, it
+      reports the same failures.</p>
+
+    <h2 id="s1">§1 — A thread a test starts never writes the real crew home</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.25" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> No test in <code>tests/</code> leaves a process or thread alive past its own
+      teardown that writes beneath any crew home. Above all, nothing writes beneath the crew home the environment
+      resolves to once a test's <code>RECKON_HOME</code> patch has been undone.</p>
+    <p><strong>Done when</strong> the files that import <code>reckon.crew.queue_admission</code> or
+      <code>reckon.crew.resumption</code> run at <code>-n 4</code> on <code>rigel</code> with <code>HOME</code> and
+      <code>RECKON_HOME</code> pointed at a fresh empty directory for the pytest process. Thirty seconds after pytest
+      exits, nothing exists beneath that directory's <code>.config/reckon/crew/live/</code>. The same run at the
+      dispatch base leaves <code>r-resume-records-its-host.json</code> or another fixture pointer there, which is the
+      negative control. If the base leaves nothing in three runs, the section is not met by default: the worker
+      records the three base listings and finds the writer by other means. Both arms are logged in the run directory
+      with a revision and command header and the directory listing.</p>
+
+    <h2 id="s2">§2 — The ledger test watches only its own crew home</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="0.75" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="low" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong>
+      <code>tests/test_ledger.py::test_a_promoted_row_carries_the_budget_fallback_its_pointer_held</code> asserts what
+      it asserts against a crew home the test owns. It still proves that the case writes nothing outside that home,
+      but no write by another process to the real crew home can change its result.</p>
+    <p><strong>Done when</strong> the case runs twenty times on <code>all_debug</code> while a second process rewrites
+      a file in the real <code>~/.config/reckon/crew/live/</code> once a second, and passes all twenty. At the dispatch
+      base the same procedure fails at least once, which is the negative control. A case of its own in the same file
+      writes outside the test's home from inside the code path under test and is reported as a failure, so the
+      outside-state check still has teeth. Both arms are logged with a revision and command header.</p>
+
+    <h2 id="s3">§3 — The terminal-probe test passes on main</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong>
+      <code>tests/test_a_terminal_wait_probe_wakes_its_worker.py::test_a_terminal_probe_wakes_its_worker_while_the_tick_is_held</code>
+      passes whenever the behaviour it names holds: a terminal wait probe wakes its worker while the station tick is
+      held. On 12 December it failed four runs in five, alone, at both <code>dbf9d9b24e</code> and
+      <code>31936a8dc7</code>, with <em>the terminal probe woke nothing while the tick was held</em>, each failure
+      taking 30 s. The worker establishes whether the product or the test is wrong and repairs that one.</p>
+    <p><strong>Done when</strong> the case passes twenty runs in twenty alone, and three in three inside its file at
+      <code>-n 4</code>, on <code>all_debug</code>. At the dispatch base the same twenty runs fail at least once, which
+      is the negative control. If the defect is in the product, the case still fails when the wake is removed. Both
+      arms are logged with a revision and command header.</p>
+
+    <h2 id="s4">§4 — One tree measured twice under load reports the same failures</h2>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> The tests the table above names as passing alone and failing under load pass
+      under load, together with any other test the measure below finds varying. A failing test is one whose result
+      depends on the tree, not on what else the node is running.</p>
+    <p><strong>Done when</strong> the files importing <code>reckon.crew.obligations</code>,
+      <code>obligation_snapshot</code>, <code>reckon.crew.ticker</code> or <code>reckon.mcp_views</code> run three
+      times at <code>-n 4</code> and once at <code>-n 16</code> on <code>rigel</code>, at one revision, with
+      <code>--timeout=300</code>. All four runs report the same set of failed and errored test ids. At the dispatch
+      base the four runs disagree, which is the negative control. Each of the four runs is logged with a revision and
+      command header, together with the four id sets and their symmetric difference.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-atrgoapt-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-12" data-recommends-skill="/reckon-build a-test-run-gives-one-answer-per-tree">
+    <h4 class="r-fu-title">Build §1 to §4</h4>
+    <div class="r-fu-body"><p>§1 to §3 are independent and queue at once; §4 waits on all three.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-test-run-gives-one-answer-per-tree §1</pre>
+    </article>
+</section>
+  <section data-reckon="comments" id="comments" class="r-comments">
+</section>
+</main>
+</body>
+</html>
