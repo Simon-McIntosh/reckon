@@ -1,0 +1,72 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1779",
+    "reckon/crew/landing_measure.py:measure_run",
+    "reckon/crew/landing_measure.py:4737"
+  ],
+  "completed_at": "",
+  "control_check": "leaving the armed arm on the flat timeout, by restoring arm_size(timeout, file_count, rate) at reckon/crew/landing_measure.py:4332 in a scratch tree at 251e75ba33ac8e4f04fff2d2558712ea44ef7514: reddened - 1 failed in 1.47s, EXIT=1, the failing id tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses on assert armed[\"workers\"] == landing_measure.POPULATION_WORKERS (None == 8), matching the declared control.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T16:05:57Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html",
+      "line": "25",
+      "severity": "non-blocking",
+      "text": "non-blocking: the change paragraph still says a pair priced from stored history is unchanged in rate, projection, bound and partition, but the minimum now applies to any multi-file pair and raises its worker count whenever its projection would have chosen fewer than eight (measured: two files at 100 s each size to (8, 1800.0)), so the worker count and the projection do change; bound and partition are unchanged in that example, not in general."
+    },
+    {
+      "file": "tests/test_an_armed_arm_is_sized_like_its_population_arm.py",
+      "line": "195",
+      "severity": "non-blocking",
+      "text": "non-blocking: no committed test exercises the single-file branch added at reckon/crew/landing_measure.py:4332, whose only guard is s17-repair-negative-control.log naming a probe script under the run's scratch tree that no longer exists, so a later edit restoring the unconditional population minimum would pass every test in the suite."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s17-251e75ba33ac /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_armed_arm_is_sized_like_its_population_arm.py tests/test_the_landing_measure_runs_the_armed_command.py at 251e75ba33ac8e4f04fff2d2558712ea44ef7514: passed - 2 passed in 7.64s, EXIT=0 (gate-rerun.log).",
+  "item_verdicts": {
+    "diff": "read commit by commit from b40ae328d9 to 251e75ba33: one conditional in landing_measure.py:4331 and two evidence-fragment commits; no test file is touched by any of the three.",
+    "done_when": "the section's done_when still asks for a recorder of each arm's command, worker count, partition and bound; tests/test_an_armed_arm_is_sized_like_its_population_arm.py:195-218 still asserts it and the manifest now also records both suite arms with their failure sets.",
+    "goal": "the delta is 7d1f576301 repairing the single-file bound at reckon/crew/landing_measure.py:4331 plus 36852b87dd and 251e75ba33 recording the repair and both suite arms in the s17 fragment.",
+    "manifest": "read at the new head; repair gate 2 passed in 7.44s EXIT=0, baseline_suite 14 failed / 652 passed, after_suite 13 failed / 653 passed, finding_answers naming 7d1f576301.",
+    "write_paths": "the manifest declares the fragment, its figure directory and reckon/crew/landing_measure.py; both paths the gained commits change are inside that list."
+  },
+  "justifications": {
+    "durability": "the multi-file case reddens on the declared mutation at tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214 (reproduced: assert None == 8, EXIT=1), but the repaired single-file branch at landing_measure.py:4332 has no committed test, so restoring the unconditional minimum would leave every test green.",
+    "evidence": "the manifest's baseline_suite and after_suite arms at s17-baseline-suite.log:5 and s17-after-suite.log:5 record 14 failed / 652 passed and 13 failed / 653 passed, whose difference is exactly the node's own case, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 still says a history-priced pair is unchanged in projection and bound.",
+    "fit": "the repair is a conditional inside the existing closure at reckon/crew/landing_measure.py:4332 whose docstring states the mechanism, matching the surrounding idiom and introducing no new name.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:4331 now gives a multi-file arm the population minimum and leaves a single-file arm at arm_size's default, so both the armed pair and the isolated re-run get the bound their own population implies.",
+    "reuse": "the repair extends arm_size at reckon/crew/landing_measure.py:2576 through its existing minimum_workers parameter rather than adding a second sizing path.",
+    "scope_discipline": "the gained source change is three lines inside the one helper at reckon/crew/landing_measure.py:4331 and the rest is the fragment, so nothing outside the section's mechanism and its declared paths moved."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: this review covers the three commits the run gained since it was reviewed at b40ae328d9 \u2014 7d1f576301 repairs the single-file bound at reckon/crew/landing_measure.py:4331, 36852b87dd and 251e75ba33 record the repair and both suite arms in docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html.\nVERDICT done_when: the section's done_when still asks for a recorder of each arm's command, worker count, partition and bound with base serial and head agreeing; tests/test_an_armed_arm_is_sized_like_its_population_arm.py:195-218 is unchanged by the gained commits and still asserts it, and the manifest now also records both suite arms with their failure sets.\nVERDICT write_paths: the manifest now declares the fragment, its figure directory and reckon/crew/landing_measure.py; the two paths the gained commits change are both inside that list, and the two test files the diff carries came from the earlier reviewed commit, not from this delta.\nVERDICT manifest: read at the new head; it records repair_negative_control_log, s17-repair-gate.log at `2 passed in 7.44s` EXIT=0, baseline_suite 14 failed / 652 passed at 256d484d21 and after_suite 13 failed / 653 passed at 7d1f576301, and finding_answers naming 7d1f576301 for the blocking finding.\nVERDICT diff: read commit by commit from b40ae328d9 to 251e75ba33 \u2014 7d1f576301 changes the helper at reckon/crew/landing_measure.py:4331 to apply the population minimum only when file_count > 1 and rewrites its docstring; 36852b87dd and 251e75ba33 add the repair and suite paragraphs to the fragment; no test file is touched by any of the three.\nCALL_SITES: reckon/crew/queue_landing.py:1779, reckon/crew/landing_measure.py:measure_run, reckon/crew/landing_measure.py:4737\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:4331 now gives a multi-file arm the population minimum and leaves a single-file arm at arm_size's default, so both the armed pair and the isolated re-run get the bound their own population implies.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: the manifest's baseline_suite and after_suite arms at s17-baseline-suite.log:5 and s17-after-suite.log:5 record 14 failed / 652 passed and 13 failed / 653 passed, whose difference is exactly the node's own case, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 still says a history-priced pair is unchanged in projection and bound.\nOWNER evidence: worker\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the gained source change is three lines inside the one helper at reckon/crew/landing_measure.py:4331 and the rest is the fragment, so nothing outside the section's mechanism and its declared paths moved.\nOWNER scope_discipline: worker\nSCORE durability: 14\nJUSTIFICATION durability: the multi-file case reddens on the declared mutation at tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214 (reproduced: `assert None == 8`, EXIT=1), but the repaired single-file branch at landing_measure.py:4332 has no committed test, so restoring the unconditional minimum would leave every test green.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the repair is a conditional inside the existing closure at reckon/crew/landing_measure.py:4332 whose docstring states the mechanism, matching the surrounding idiom and introducing no new name.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: the repair extends `arm_size` at reckon/crew/landing_measure.py:2576 through its existing `minimum_workers` parameter rather than adding a second sizing path.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 non-blocking: the change paragraph still says \"A pair priced from stored history is unchanged \u2014 the same rate, the same projection, the same bound and partition\", but the minimum now applies to any multi-file pair and raises its worker count whenever its projection would have chosen fewer than eight (measured: two files at 100 s each size to (8, 1800.0)), so the worker count and the projection do change; the bound and partition happen to be unchanged in that case, not in general.\nFINDING tests/test_an_armed_arm_is_sized_like_its_population_arm.py:195 non-blocking: no committed test exercises the single-file branch added at reckon/crew/landing_measure.py:4332, whose only guard is s17-repair-negative-control.log naming a probe script under the run's scratch tree that no longer exists, so a later edit restoring the unconditional population minimum would pass every test in the suite.\nREDERIVED: the manifest's repair_negative_control_note claims (8, 1800.0) before the repair and (2, 3000.0) after for a one-file arm with a 3,000 s cost at an 1,800 s floor; re-deriving those from landing_measure.arm_size at this head gives (8, 1800.0) with minimum_workers=8 and (2, 3000.0) with minimum_workers=1, and added_failure_count 0 is derived from baseline_suite's 14 ids against after_suite's 13, whose only difference is tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses (s17-baseline-suite.log:5, s17-after-suite.log:5).\nGATE_RERUN: PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s17-251e75ba33ac /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_armed_arm_is_sized_like_its_population_arm.py tests/test_the_landing_measure_runs_the_armed_command.py at 251e75ba33ac8e4f04fff2d2558712ea44ef7514: passed \u2014 2 passed in 7.64s, EXIT=0.\nCONTROL_CHECK: leaving the armed arm on the flat timeout, by restoring `arm_size(timeout, file_count, rate)` at reckon/crew/landing_measure.py:4332 in a scratch tree at 251e75ba33ac8e4f04fff2d2558712ea44ef7514: reddened \u2014 1 failed in 1.47s, EXIT=1, the failing id tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses on `assert armed[\"workers\"] == landing_measure.POPULATION_WORKERS` (None == 8), matching the declared control.\n",
+  "rederived_number": "the manifest's repair_negative_control_note claims (8, 1800.0) before the repair and (2, 3000.0) after for a one-file arm with a 3,000 s cost at an 1,800 s floor; re-deriving from landing_measure.arm_size at this head gives (8, 1800.0) with minimum_workers=8 and (2, 3000.0) with minimum_workers=1, and added_failure_count 0 is derived from baseline_suite's 14 ids against after_suite's 13, whose only difference is tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses (s17-baseline-suite.log:5, s17-after-suite.log:5).",
+  "review_run_id": "r-20261214T160527155041-review-of-a-run-recovers-without-a-hand-edit-s17-251e75ba33ac",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "251e75ba33ac8e4f04fff2d2558712ea44ef7514",
+  "reviewed_run_id": "r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17",
+  "rubric": "",
+  "scores": {
+    "durability": 14,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T16:08:56.092385+00:00",
+  "total": 103
+}

@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="46">
+<meta name="plan-version" content="48">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -358,7 +358,7 @@
     <p><strong>Negative control.</strong> Leaving the armed arm on the flat timeout makes the head case submit as the
       base does, and the test fails.</p>
     <h2 id="s18">§18 — The suite-delta waiver says what it does</h2>
-<section data-reckon="section" data-id="s18" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s18" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 14 December the refusal of s7 said <code>--waive-suite-delta</code> “never waives an added failure”, while
       <code>crew complete --help</code> describes the same flag as promoting “despite added suite failures”. One of the
       two is wrong, and a coordinator reading the wrong one either waives an added failure or fails to waive a command
@@ -436,11 +436,17 @@
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261214T152108445284-review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982" data-who="reckon-build" data-when="2026-12-14T15:27:48.320Z">
     <div class="r-comment-body"><p>Independent review of r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 at 256d484d21..b40ae328d9 scores 18/15/17/15/16/18 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with 0 added failures; the gate re-ran green at the head (1 passed, EXIT=0), the declared flat-timeout mutation reddened the case as declared (1 failed, EXIT=1), and three findings were raised, one blocking: the same sizing helper also shrinks the isolated single-test arm's bound at reckon/crew/landing_measure.py:4737 when a stored rate exists.</p></div>
 </div>
+<div class="r-comment" data-section="s17" data-id="c-run-r-20261214T160527155041-review-of-a-run-recovers-without-a-hand-edit-s17-251e75ba33ac" data-who="reckon-build" data-when="2026-12-14T16:08:46.386Z">
+    <div class="r-comment-body"><p>Re-review of the delta r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 gained since b40ae328d9 (7d1f576301 repairs the single-file bound at reckon/crew/landing_measure.py:4331, 36852b87dd and 251e75ba33 record it and both suite arms) scores 19/16/17/14/18/19 with 0 added failures from the recorded arms (14 failed/652 passed at base, 13 failed/653 passed at the repair head, differing only by this node&#x27;s own case); the gate re-ran green at 251e75ba33 (2 passed, EXIT=0), the declared flat-timeout mutation reddened the case (1 failed, EXIT=1), and two non-blocking findings remain: the fragment still misstates a history-priced pair as unchanged, and the repaired single-file branch has no committed test.</p></div>
+</div>
 <div class="r-comment" data-section="s18" data-id="c-run-r-20261214T152718202388-review-of-a-run-recovers-without-a-hand-edit-s18-e8c5feb114ab" data-who="reckon-build" data-when="2026-12-14T15:32:47.373Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18 at head e8c5feb114ab: §18's deliverable is met — one SUITE_DELTA_WAIVER_RULE constant is embedded verbatim in the crew complete help and both refusals, behaviour unchanged, the new test reads the rendered help, the no-waiver refusal and both promotions (matched pair waived with added_failure_ids ["tests/test_one.py::test_new"] and empty waiver_covered_fields; arm-mismatch waived as unmeasured), gate 9 passed EXIT=0 re-run at the reviewed head, negative control red at the help assertion EXIT=1, 0 added failures; scores 19/18/18/17/19/18, three non-blocking findings (constant-vs-help assertion independence, added_failure_ids compared to its own input, broad-arm logs carry no revision header).</p></div>
 </div>
 <div class="r-comment" data-section="s18" data-id="c-run-r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18" data-who="reckon-build" data-when="2026-12-14T15:26:50.625Z">
     <div class="r-comment-body"><p>The --waive-suite-delta rule now lives in one shared constant embedded verbatim in the crew complete help and in both refusals that name the flag, so the help and the refusal cannot disagree; the new test reads the rendered help and the no-waiver refusal and promotes a matched pair that adds tests/test_one.py::test_new (waived, added_failure_ids [that id], no waived arm fields) and a pair whose arms only ran a different command (waived, no added failure, arm fields waived), with a focused gate of 9 passed EXIT=0 and 0 added failures.</p></div>
+</div>
+<div class="r-comment" data-section="s18" data-id="c-close-s18" data-who="reckon-build" data-when="2026-12-14T16:06:55.070249+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s18">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
