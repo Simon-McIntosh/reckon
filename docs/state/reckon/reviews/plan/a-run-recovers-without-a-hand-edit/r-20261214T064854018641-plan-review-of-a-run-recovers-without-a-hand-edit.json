@@ -1,0 +1,45 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T06:53:12Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:129",
+      "id": "reasoning-1",
+      "reason": "the acceptance case is unreachable through the authority the section names, so the author must state the census fact that answers running-ness for a session with nothing to follow (a live host serving it, children or none) or a node will implement a pair test that refuses it.",
+      "text": "\u00a75 makes the session-host census the single answer to \"is this session running\", but the census record names a session only as a child entry for a project its host was asked to follow (`SessionHost.record()` keeps `children` entries only where `child.pid is not None or child.settled`, reckon/crew/session_host.py:1430-1452, and `live_census_pairs()` reads only those pairs, reckon/crew/lost_sessions.py:110), so a live host that has not yet been asked to follow the plan's project names no session at all \u2014 which is exactly the \"adopt ... before its follower is armed\" case at line 127 that the section must accept; a node that reads the census for the pair refuses the adoption the section requires, reintroducing the failure \u00a75 exists to end",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2f7976dbbe3f5cf914e54447ca1ae43ce596b78a",
+  "plan_fingerprint": "3e98c47e5d7d5592e35c7abd41021f34ce322375c56d69d1d7e91405367f5f12",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T064854018641-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "86759f7b4b6c735ba870de0ffe64536f13903525",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a73's cited shapes match the observed line in the plan's own table and the refusal text it quotes, \u00a75's \"plan coordinated by session\" resolves to `_coordinated_answer` (reckon/crew/dispatch_batch.py:1281) and its adoption guard to `_refuse_unlive_adopters` (reckon/crew/lost_session_work.py:715), and neither section carries an href to resolve.",
+    "done_when": "pass \u2014 \u00a73 now names a negative control (remove the delivery-time classification, and the test fails on the replayed sentence) on top of its base arm, and \u00a75's done-when refuses the ended session's own persisted id beside an id no record names, so both measures can fail and neither rests on a suite that passes on the unfixed code.",
+    "evidence_paths": "pass \u2014 both measures are tests that build temporary crew homes or repositories, and neither names a session scratchpad or a node-local temporary path for evidence.",
+    "naming": "pass \u2014 \u00a73 and \u00a75 carry no plan labels, stage names, ticket numbers or version tags, and state their rules as mechanisms rather than as tracker entries.",
+    "reasoning": "a finding \u2014 \u00a75 names the session-host census as the one authority for whether a session is running, but the census names a session only as a child pair a host was asked to follow, so the \"before its follower is armed\" case the section promises to accept has no entry to read and a node following the section would refuse it.",
+    "single_goal": "pass \u2014 \u00a73 delivers one capability (a non-command gate line is never executed) and \u00a75 delivers one (a live session takes over an ended session's plans), each closed by a single gate.",
+    "wiring": "pass \u2014 the plan declares no `depends-on`, `informs` or `gates` relationship and marks every section `implementable` with `plan-standalone` stating nothing waits on another's evidence, which matches the five independent recovery verbs; \u00a73's and \u00a75's added clauses declare no dependency either."
+  },
+  "section_digests": {
+    "_document": "d69b4c0561aa72c6c84d1f08483d8cae7ab6f87ad481a37f4926cf9faf0bdaad",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "09b74be8f9a31be942065931c7883e970b224e9641d60150b7e509aa49fdb29f",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "31a0a4b152e4cc5b342dfed6883d824d7b476777ad7bccee79fecb17de357140"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T06:57:27.799845+00:00",
+  "total": null
+}
