@@ -1628,8 +1628,10 @@ def _require_review_waiver(
                 f"control: it lacks {', '.join(shortfall)} — a gated "
                 "promotion requires the review to re-derive at least one number "
                 "the node claims from the committed receipt, re-run the node's "
-                "gate at the head it read, and confirm the declared negative "
-                "control reddens for the claimed reason. Re-store the review "
+                "gate at the head it read, and state the outcome of the "
+                "control it declares (a mutation that reddened a test, or a "
+                "statistical control that was rejected, failed or held). "
+                "Re-store the review "
                 "with the REDERIVED, GATE_RERUN and CONTROL_CHECK lines its "
                 "brief asks for"
             )
