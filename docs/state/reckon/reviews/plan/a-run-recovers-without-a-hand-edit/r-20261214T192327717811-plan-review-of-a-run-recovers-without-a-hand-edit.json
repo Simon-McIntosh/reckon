@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T19:24:07Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-run-recovers-without-a-hand-edit/r-20261214T192327717811-plan-review-of-a-run-recovers-without-a-hand-edit/plan.html:363",
+      "id": "done_when-1",
+      "reason": "half the deliverable (the hand-landing path sizing from the project record) is unmeasured as written, so the node can land with that path still reading no history.",
+      "text": "the done-when has \"a new run with no earlier measurement measured through the landing pass and through a coordinator's hand landing\", but the second path reuses the first's measurement instead of taking one: the landing pass records its measurement at the run's `landing-measure/measurement.json` (reckon/crew/queue_landing.py:1288\u20131292), and the hand-landing path returns that record before measuring whenever its head and command match (reckon/crew/queue_landing.py:1907\u20131908), so with one new run the hand landing submits the pass's already-sized arms and never sizes an arm of its own. The fixture therefore passes its head assertion while the hand-landing path is still unfixed: at the base the pass submits under the floor and the hand landing reuses that same under-floor measurement, and at the head the pass submits a fitting one and the hand landing reuses that \u2014 the \"both new arms\" the section requires are the same arms recorded once. Measuring every path that takes a measurement needs a new run per path, or the pass's record cleared before the hand landing, and the section states neither.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "8d272b61d7f88a66b8a0108011a4117da09d3cea",
+  "plan_fingerprint": "cb041327242cf1a3f3f20bd778c593a454355b13c9cc849d06f9c5d8393148bf",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 52,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T192327717811-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "1fab04064f2ddfbe4874ad5baac8b8a3447021de",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 s19's opening names no file or commit to resolve, and the run it cites (`s14`, `s16`) exist as sections of this plan and as the runs whose measurements the section quotes.",
+    "done_when": "a finding \u2014 the fixture measures one new run through both landing paths, and the second path reuses the first path's measurement rather than sizing anything.",
+    "evidence_paths": "pass \u2014 the gate is a repository test over a temporary repository; no evidence or log is placed on a session scratchpad or a node-local path.",
+    "naming": "pass \u2014 the section names mechanisms (population arm, per-file rate, project record) and carries no plan labels, ticket numbers or changelog prose.",
+    "reasoning": "pass \u2014 the corrected cause matches the code: a measurement record exists only in a run's own directory and is retired with the run, which is why the section now requires a record that outlives it; both landing paths that take a measurement are named, and the negative control (live-run history alone) reproduces the under-the-floor arm.",
+    "single_goal": "pass \u2014 s19 delivers one change, a project rate record that every landing path sizes from, and its head, control and negative cases all measure that one change.",
+    "wiring": "pass \u2014 the declarations list s1\u2013s12 and s14\u2013s20, the three declared waits (s6\u2192s1, s7\u2192s2, s9\u2192s5) resolve to sections that exist and are done, and s19 declares no wait."
+  },
+  "section_digests": {
+    "_document": "7210976a70f4cafc5dcab86f10156bc07c169f567719fca275ad5ad1b491f4ac",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s19": "58e90e9f72854e51452159fe821806be4cadfa71e57249c9ee1492564a137b3b",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s20": "e2837e14c3d9dc4b045dd85bdd839d8c714018602d7f0e2444d9f3b8fb970a02",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T19:27:28.829419+00:00",
+  "total": null
+}
