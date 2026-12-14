@@ -494,6 +494,10 @@ class _FleetChangeWatch:
         self._fleet_versions: dict[str, str] = {}
         self._lock = threading.Lock()
         self._stop_reader, self._stop_writer = os.pipe()
+        # Trees adopted after start wait here for the event loop to arm them,
+        # and a byte on the pipe wakes its select to do so.
+        self._pending_arm: list[Path] = []
+        self._arm_reader, self._arm_writer = os.pipe()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._detector_thread: threading.Thread | None = None
@@ -515,6 +519,35 @@ class _FleetChangeWatch:
         )
         self._detector_thread.start()
         return self
+
+    def adopt(self, mounts: Mapping[str, Path]) -> list[Path]:
+        """Watch every mounted tree this watch does not cover yet.
+
+        Every route reads the mount registry afresh, so a project registered
+        while the server runs is served at once. A watch that knew only the
+        trees present at start would never see that project change, and its
+        stored discovery would be served unchanged for the life of the
+        process. The detector re-reads the registry on its fast interval and
+        hands each new tree to the event loop, which arms its kernel watch and
+        starts the tree's refresh, replacing whatever was stored before the
+        tree was watched. Returns the trees newly covered.
+        """
+
+        added: list[Path] = []
+        with self._lock:
+            for project, path in mounts.items():
+                tree = Path(path).resolve()
+                if tree in self._projects:
+                    continue
+                self._projects[tree] = str(project)
+                added.append(tree)
+            if added:
+                self._trees = sorted(self._projects)
+                self._pending_arm.extend(added)
+        if added:
+            with contextlib.suppress(OSError):
+                os.write(self._arm_writer, b"x")
+        return added
 
     # ── Cross-node write subscriptions ────────────────────────────────────
 
@@ -618,8 +651,12 @@ class _FleetChangeWatch:
         return signal
 
     def _fast_pass(self) -> None:
-        from reckon.serve import LOGGER
+        from reckon.serve import LOGGER, load_mounts
 
+        try:
+            self.adopt(load_mounts())
+        except (OSError, ValueError) as exc:
+            LOGGER.warning("Re-reading the mount registry failed: %s", exc)
         for tree in self._trees:
             if not self.running:
                 return
@@ -753,28 +790,58 @@ class _FleetChangeWatch:
 
     def _arm_every_tree(self) -> None:
         """Arm one tree at a time, registering each as its watch is built."""
-        from reckon.serve import LOGGER
-
-        for tree in self._trees:
+        for tree in list(self._trees):
             if not self.running:
                 return
-            try:
-                watch = _ProjectChangeWatch(tree)
-            except OSError as exc:
-                LOGGER.warning("Not watching %s for changes: %s", tree, exc)
-                continue
-            with self._lock:
-                if not self.running:
-                    watch.close()
-                    return
-                self._watches[watch.fd] = watch
+            self._arm_tree(tree)
+
+    def _arm_tree(self, tree: Path) -> bool:
+        """Build and register one tree's kernel watch; False if none was added.
+
+        Only the event loop arms, so a tree adopted while the first trees are
+        still being armed is found already watched and is not armed twice.
+        """
+        from reckon.serve import LOGGER
+
+        with self._lock:
+            if any(watch.root == tree for watch in self._watches.values()):
+                return False
+        try:
+            watch = _ProjectChangeWatch(tree)
+        except OSError as exc:
+            LOGGER.warning("Not watching %s for changes: %s", tree, exc)
+            return False
+        with self._lock:
+            if not self.running:
+                watch.close()
+                return False
+            self._watches[watch.fd] = watch
+        return True
+
+    def _arm_adopted(self) -> None:
+        with contextlib.suppress(OSError):
+            os.read(self._arm_reader, 4096)
+        with self._lock:
+            pending, self._pending_arm = self._pending_arm, []
+        for tree in pending:
+            if not self.running:
+                return
+            self._arm_tree(tree)
+            self._spawn_changes(tree)
+            self.notify(tree)
 
     def _run(self) -> None:
         self._arm_every_tree()
-        while self._watches:
-            readable, _, _ = select.select([*self._watches, self._stop_reader], [], [])
+        while self.running:
+            with self._lock:
+                descriptors = list(self._watches)
+            readable, _, _ = select.select(
+                [*descriptors, self._stop_reader, self._arm_reader], [], []
+            )
             if self._stop_reader in readable:
                 return
+            if self._arm_reader in readable:
+                self._arm_adopted()
             for descriptor in readable:
                 watch = self._watches.get(descriptor)
                 if watch is None:
@@ -799,6 +866,11 @@ class _FleetChangeWatch:
             for watch in self._watches.values():
                 watch.close()
             self._watches.clear()
-        for descriptor in (self._stop_reader, self._stop_writer):
+        for descriptor in (
+            self._stop_reader,
+            self._stop_writer,
+            self._arm_reader,
+            self._arm_writer,
+        ):
             with contextlib.suppress(OSError):
                 os.close(descriptor)
