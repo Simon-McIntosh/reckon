@@ -2503,6 +2503,12 @@ def _adopt_the_committed_plan(
 
     Nothing is appended when the plan no longer declares the run's section: the
     comment has nowhere to go, and the landing keeps its refusal.
+
+    The comment is taken from the snapshot's own bytes, not from bytes this
+    attempt rendered: a promotion retried after an interrupted attempt already
+    wrote its comment, so the retry renders nothing new and the snapshot is the
+    only copy of the record left to restore. A snapshot that holds no such
+    comment still gives nothing to append.
     """
     from reckon import _plan_html
 
@@ -2520,11 +2526,7 @@ def _adopt_the_committed_plan(
         # with no rendered payload) owns no bytes to rewrite here, and the
         # merge that carries the worker's record keeps its refusal.
         intended = _intended_landing_comment(snapshot)
-        if (
-            intended is None
-            or snapshot.expected_content is None
-            or anchor not in _declared_sections(state)
-        ):
+        if intended is None or anchor not in _declared_sections(state):
             return None
         comments = {
             key: list(items) for key, items in (state.get("comments") or {}).items()
