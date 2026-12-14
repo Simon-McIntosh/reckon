@@ -103,6 +103,9 @@
       as a failed gate. At the head the sentence is named as a manifest defect at delivery, no process is started with
       its text, and a landing of that run reports no runnable gate quoting the line. The two commands are replayed and
       their verdicts are unchanged.</p>
+    <p><strong>Negative control.</strong> With the delivery-time classification removed, so that every
+      <code>tests:</code> line again reaches the gate replay, the test fails: the sentence is replayed and reported as
+      a failed gate.</p>
 
     <h2 id="s4">§4 — A landing that meets a concurrent plan write still finishes</h2>
 <section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
@@ -127,7 +130,7 @@
       both use it, so the two never disagree about the same session.</p>
     <p><strong>Done when</strong> a test builds a temporary crew home in which an ended session coordinates a plan and
       holds one working and one complete-phase pointer. At the dispatch base a whole-plan dispatch from a live session
-      is answered <em>plan coordinated by session &lt;ended&gt;</em>. At the head it queues every implementable section
+      is answered that the plan is coordinated by the ended session's id. At the head it queues every implementable section
       under the live session and writes the plan-taken-on row naming both. In the same file the live session adopts with
       no follower process carrying its id and is accepted. Adoption under the ended session's own id, whose session
       record still persists, is refused, as is an id no record names, and a plan
