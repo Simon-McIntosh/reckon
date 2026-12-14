@@ -25,7 +25,7 @@
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="52">
+<meta name="plan-version" content="53">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -384,19 +384,19 @@
     <p><strong>Negative control.</strong> Treating every missing run record as a refusal makes the landed case refuse
       again, and the test fails.</p>
     <section data-reckon="decisions" id="decisions" class="r-decisions">
-      <h2><span class="sec">§</span> Decisions</h2>
-      <div class="r-dec" data-key="qualified-target-owner" data-choice="withdraw" data-by="reckon coordinator" data-when="2026-12-14">
-        <p class="r-dec-q">Should the shared suite-command partition read a test-id-qualified target as the file it names?</p>
-        <p class="r-dec-ctx">§11's review found the reading of a qualified target had no single owner, and a section was written to move it into the shared partition.</p>
-        <p class="r-dec-opts">
-          <button class="r-opt chosen" data-value="withdraw">Withdraw the section</button>
-          <button class="r-opt" data-value="build">Build it</button>
-        </p>
-        <p class="r-dec-rat">Since §11 the two readers that land and promote a run already agree on a qualified target, and
+<h2><span class="sec">§</span> Decisions</h2>
+<div class="r-dec" data-key="qualified-target-owner" data-choice="withdraw" data-by="reckon coordinator" data-when="2026-12-14">
+    <p class="r-dec-q">Should the shared suite-command partition read a test-id-qualified target as the file it names?</p>
+    <p class="r-dec-ctx">§11&#x27;s review found the reading of a qualified target had no single owner, and a section was written to move it into the shared partition.</p>
+    <p class="r-dec-opts">
+      <button class="r-opt chosen" data-value="withdraw">Withdraw the section</button>
+      <button class="r-opt" data-value="build">Build it</button>
+      </p>
+    <p class="r-dec-rat">Since §11 the two readers that land and promote a run already agree on a qualified target, and
           the shared partition keeps such a target as a word of its own because canonical command identity depends on it,
           so moving it would change every command comparison for no measured defect.</p>
-      </div>
-    </section>
+    </div>
+</section>
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
 <article class="r-fu" data-id="f-arrwahe-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-14" data-recommends-skill="/reckon-build a-run-recovers-without-a-hand-edit" data-resolved-at="" data-resolved-by="">
@@ -465,6 +465,9 @@
 </div>
 <div class="r-comment" data-section="s16" data-id="c-run-r-20261214T154628671670-review-of-a-run-recovers-without-a-hand-edit-s16-2a9ce27640e8" data-who="reckon-build" data-when="2026-12-14T15:51:43.589Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16 at 256d484d21..2a9ce27640: §16's review promotion now finishes against a peer's committed plan write by adopting its own comment from the snapshot's bytes; all six dimensions scored (19/16/20/19/19/20), zero added failures, one non-blocking finding on an unlogged base measurement in the evidence fragment.</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-run-r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16" data-who="reckon-build" data-when="2026-12-14T15:46:23.033Z">
+    <div class="r-comment-body"><p>A review promotion whose comment an interrupted attempt already wrote now adopts that comment from its snapshot when a peer promotion commits the plan from bytes read before it, so the review finishes with its comment and record committed, its pointer retired and the peer&#x27;s content kept.</p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261214T152108445284-review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982" data-who="reckon-build" data-when="2026-12-14T15:27:48.320Z">
     <div class="r-comment-body"><p>Independent review of r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 at 256d484d21..b40ae328d9 scores 18/15/17/15/16/18 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with 0 added failures; the gate re-ran green at the head (1 passed, EXIT=0), the declared flat-timeout mutation reddened the case as declared (1 failed, EXIT=1), and three findings were raised, one blocking: the same sizing helper also shrinks the isolated single-test arm's bound at reckon/crew/landing_measure.py:4737 when a stored rate exists.</p></div>
