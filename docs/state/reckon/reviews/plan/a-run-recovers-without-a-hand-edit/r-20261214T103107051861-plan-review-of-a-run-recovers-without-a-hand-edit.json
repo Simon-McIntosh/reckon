@@ -1,0 +1,52 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T10:35:04Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:258",
+      "id": "reasoning-1",
+      "reason": "the fix as written targets a rate-derived bound this path never computes, so a worker could make a worker count and a derived bound agree while the same flat configured timeout still cancels the arm; the cause that fits the evidence is a flat bound applied to an arm whose population it cannot cover, and the deliverable should be stated against that.",
+      "text": "\u00a712 states the arm's bound was 1,855 s, \"twice the population's file count times a per-file rate measured on population arms that run with parallel workers\", but the cancelled job's scheduler record shows `Timelimit 00:30:00`, `Elapsed 00:30:08`, `State TIMEOUT`, and the arm's own result records `elapsed_seconds 1800.016`, `timed_out true` against a 1,800 s bound: the bound is the configured `landing.measure_timeout_seconds: 1800` in reckon's flight config, passed flat to both arms by the landing's own armed path (each arm is submitted with `timeout`, never with `arm_bound`), so file count and worker count play no part in it. The \"1,855\" is `stage_seconds.measurement` in the run's `promotion.json` \u2014 the whole measurement stage \u2014 and the cancelled command names 420 test files (its own log header; the population result records `file_count: 420`), not 398; at 42% of the 1,800 s it received, the serial cost is about 4,300 s.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "ca4adbb8d3beb3c650ed17d7c474a8bd48613798",
+  "plan_fingerprint": "c962282778b2f9533c2188997005dd0ad996a3cca210a088dfaa2d7a4f5bc0e0",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 23,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T103107051861-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "95572a3133322d24daf67222bd3c83f5dc4ccc9d",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `2f7976dbbe` resolves, \u00a78 resolves as a done section, and the partitions resolve in reckon's flight config (`measure_partition: all_debug`, `measure_long_partition: rigel`).",
+    "done_when": "a finding \u2014 the fixture is keyed to a bound derived from the population's file count and a recorded parallel rate, a computation the path that failed never performs, and its \"1,855 s\" and \"398 test files\" do not match the recorded job (see the reasoning finding).",
+    "evidence_paths": "pass \u2014 the reported case sits on the run's durable paths, and the fixture names a scheduler recorder plus a refusal carrying the bound and the percentage.",
+    "naming": "pass \u2014 the earlier \"share\" collision is gone; \"the percentage of its population it ran\" names the measure in words that do not collide with a job's share of a population.",
+    "reasoning": "a finding \u2014 the stated cause, a bound of twice the file count times a parallel per-file rate, is not the cause the evidence shows: the arm's `--time` was the flat configured `landing.measure_timeout_seconds: 1800`, and 1,855 s is the whole measurement stage, not the bound.",
+    "single_goal": "pass \u2014 one deliverable: each arm's worker count and its bound agree, with a refusal that names the bound and the percentage run.",
+    "wiring": "pass \u2014 s12 declares no waits and nothing waits on it; it folds a review of \u00a78's landed behaviour and needs no new dependency."
+  },
+  "section_digests": {
+    "_document": "b76ea2fd5125c22f61a09ed9820ef227d451c977e0b78ca266791b474dd7649e",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "678c725b24bb4f2d63e63c4f70f4ff600dc7e62c46e4d96300ca9b5d31fabad7",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T10:37:58.173463+00:00",
+  "total": null
+}
