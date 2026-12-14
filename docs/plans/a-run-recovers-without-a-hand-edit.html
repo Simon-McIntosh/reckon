@@ -251,26 +251,25 @@
     <h2 id="s12">§12 — A landing's own arm over a large population finishes inside its bound</h2>
 <section data-reckon="section" data-id="s12" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p>On 14 December, after §8 landed, the lander measured §2's arms itself for the first time. Its base arm at
-      <code>2f7976dbbe</code> ran the 398 test files importing the run's changed modules one at a time on the
-      one-hour partition, reached 42% and was cancelled at the step's time limit after 1,855 s, and the landing was
-      refused as missing suite evidence. The coordinator's own arms over the same files took 32 to 50 minutes on
-      <code>rigel</code> with 8 to 16 workers.</p>
-    <p>The arm's bound was 1,855 s, twice the population's file count times a per-file rate measured on population arms
-      that run with parallel workers, while the arm itself ran serially. At 42% after 1,855 s its serial cost was about
-      4,400 s, more than twice the bound it was given.</p>
-    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, each arm runs the way its bound
-      assumes: with the worker count whose rate sized the bound, or with a bound sized from the rate it actually runs
-      at, on the long partition when that bound exceeds the measurement partition's limit. An arm that still cannot
-      finish is refused naming its bound and the percentage of its population it ran, never as missing suite
-      evidence.</p>
-    <p><strong>Done when</strong> a test has the landing measure a run whose armed population and recorded per-file
-      rate, measured with parallel workers, give a bound shorter than that population's serial cost, with the scheduler
-      replaced by a recorder of each arm's command, worker count, partition and bound. At the dispatch base the arm is
-      submitted serially under the bound sized from the parallel rate. At the head the arm's submitted worker count and
-      bound agree, so its cost at the rate it runs fits the bound it is given, and an arm made to exceed its bound
-      anyway is refused naming the bound and the percentage of its population it ran.</p>
-    <p><strong>Negative control.</strong> Sizing the bound from the parallel rate while submitting the arm serially makes
-      the head case submit as the base does, and the test fails.</p>
+      <code>2f7976dbbe</code> ran the 420 test files its armed command names one at a time, under the flat measurement
+      timeout reckon's flight configuration sets, 1,800 s, which the landing passes unchanged to every arm whatever its
+      population. The scheduler cancelled it at that limit (<code>TIMEOUT</code> after 1,800 s) 42% of the way through,
+      a serial cost of about 4,300 s, and the landing was refused as missing suite evidence. The coordinator's own arms
+      over a comparable population took 32 to 50 minutes on <code>rigel</code> with 8 to 16 workers.</p>
+    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, each arm's bound covers its
+      population's estimated cost at the way it runs, rather than a flat timeout set regardless of population: the arm
+      runs with enough workers for its cost to fit the bound, or is given a bound sized from its cost, on the long
+      partition when that bound exceeds the measurement partition's limit. An arm that still cannot finish is refused
+      naming its bound and the percentage of its population it ran, never as missing suite evidence.</p>
+    <p><strong>Done when</strong> a test has the landing measure a run whose armed population, at a recorded per-file
+      rate, costs more than the configured flat measurement timeout when run serially, with the scheduler replaced by a
+      recorder of each arm's command, worker count, partition and bound. At the dispatch base the arm is submitted
+      serially under the flat timeout. At the head the arm's estimated cost at its submitted worker count fits the bound
+      it is submitted with, and it goes to the long partition when that bound exceeds the measurement partition's limit.
+      An arm made to exceed its bound anyway is refused naming the bound and the percentage of its population it
+      ran.</p>
+    <p><strong>Negative control.</strong> Passing the flat configured timeout to every arm regardless of its population
+      makes the head case submit as the base does, and the test fails.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
