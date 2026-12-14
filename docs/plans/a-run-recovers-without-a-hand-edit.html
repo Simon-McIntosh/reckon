@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="51">
+<meta name="plan-version" content="52">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -299,7 +299,7 @@
       readers disagree again, and the test fails.</p>
 
     <h2 id="s14">§14 — An accepted control outcome is a whole word</h2>
-<section data-reckon="section" data-id="s14" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s14" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§7's review found that its accepted outcome vocabulary matches any word beginning <em>hold</em>, so a control
       check naming a control's holder or holdings is accepted as stating an outcome, and §2's matches any word beginning
       <em>fail</em> in the same way. The finding is folded here.</p>
@@ -422,7 +422,10 @@
     <div class="r-comment-body"><p>Review of r-20261214T150114966521-a-run-recovers-without-a-hand-edit-s14 at base 256d484d218663ea2d80a9dfa1171f4821583b5c..head 6b15108b45fe52f71ed36b67ed7a4c770a2d2266: scores goal_fidelity 19, evidence 18, scope_discipline 18, durability 19, fit 19, reuse 19; added_failure_count 0; no blocking findings; record stored under the reviewed run's review-records/.</p></div>
 </div>
 <div class="r-comment" data-section="s14" data-id="c-run-r-20261214T150114966521-a-run-recovers-without-a-hand-edit-s14" data-who="reckon-build" data-when="2026-12-14T15:10:55.830Z">
-    <div class="r-comment-body"><p>The control check&#x27;s outcome vocabulary now matches whole words only (reckon/crew/review.py), so a control&#x27;s &quot;holder&quot;, its &quot;holdings&quot; and a &quot;failure_count&quot; field are refused as lacking a control check while every tense of redden/reject/fail/hold still counts; the new gate tests/test_a_control_outcome_is_a_whole_word.py passes 9 cases at the head, its base arm fails exactly the three prefix-only cases (3 failed, 15 passed), and the negative control that restores prefix matching fails the same three (3 failed, 6 passed).</p></div>
+    <div class="r-comment-body"><p>The control check's outcome vocabulary now matches whole words only (reckon/crew/review.py), so a control's "holder", its "holdings" and a "failure_count" field are refused as lacking a control check while every tense of redden/reject/fail/hold still counts; the new gate tests/test_a_control_outcome_is_a_whole_word.py passes 9 cases at the head, its base arm fails exactly the three prefix-only cases (3 failed, 15 passed), and the negative control that restores prefix matching fails the same three (3 failed, 6 passed).</p></div>
+</div>
+<div class="r-comment" data-section="s14" data-id="c-close-s14" data-who="reckon-build" data-when="2026-12-14T17:15:33.136173+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T150114966521-a-run-recovers-without-a-hand-edit-s14 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s14">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s15" data-id="c-run-r-20261214T151529299277-review-of-a-run-recovers-without-a-hand-edit-s15-6fa29c12b527" data-who="reckon-build" data-when="2026-12-14T15:23:02.377Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T150121987204-a-run-recovers-without-a-hand-edit-s15 at 256d484d..6fa29c12b5 (base 256d484d218663ea2d80a9dfa1171f4821583b5c, head 6fa29c12b527e7a1d4c665a0d6ec1517b74b51d8): all six dimensions scored 16-18, no blocking finding, two non-blocking findings (a near-tautological argv assertion at tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:336, and a plan done_when wording at docs/plans/a-run-recovers-without-a-hand-edit.html:327 that the delivered evidence already states correctly); gate re-ran green at the head (49 passed, EXIT=0) and the declared control reddened 6 of 14.</p></div>
