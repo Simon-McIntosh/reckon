@@ -1,0 +1,72 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/promotion_records.py:1683",
+    "reckon/crew/queue_landing.py:1779",
+    "reckon/crew/landing_measure.py:4028",
+    "reckon/crew/landing_measure.py:4566"
+  ],
+  "completed_at": "",
+  "control_check": "splitting only the declared test files by revision and passing the rest of the armed population through unchanged (population = node_tests) at both measurement paths: reddened (3 failed, 4 passed, EXIT=1, exactly the three ids the record names)",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T09:23:23Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s8.html",
+      "line": "28",
+      "severity": "non-blocking",
+      "text": "non-blocking: the regression paragraph states an armed population of 85 test files, but the commands it cites name 81 at the base and 82 at the head, so the record carries a count a reader cannot reconcile with its own evidence."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "1382",
+      "severity": "non-blocking",
+      "text": "non-blocking: delegating to _partition_command_words drops the earlier reduction of a test-id-qualified target, so a command naming tests/test_a.py::test_one leaves that token in both arms and the file is never judged by revision, keeping this section's exit-4 defect reachable for that spelling and covered by none of the seven cases."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_splits_the_whole_armed_population.py at 9dffe42dc958a6b2b17d7b9032471c5f8358c1d2: passed (7 passed in 2.88s, EXIT=0)",
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "gained range 0f90964c39..9dffe42dc9: one test commit, one helper-body commit, four evidence commits",
+    "done_when": "seven cases at tests/test_a_landing_splits_the_whole_armed_population.py assert the measure, including the landing pass and both empty-arm branches; gate re-ran green",
+    "goal": "the base arm never names a file its revision lacks; landing_measure.py:4187 and :4745 keep the split",
+    "manifest": "carries baseline_suite 14 failures, after_suite 13, gate 7 passed, six per-branch mutation logs",
+    "write_paths": "declared paths are the s8 fragment and figure directory; the gained commits touch those plus two mergeable paths"
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_splits_the_whole_armed_population.py:185-370 guards the landing pass path and both empty-arm branches, and the declared mutation reddens three of them.",
+    "evidence": "logs/gate.log records 7 passed EXIT=0 and the arm logs reconcile with 14 vs 13 failure ids, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s8.html:28 states 85 files where the cited commands name 81 and 82.",
+    "fit": "command_test_files at reckon/crew/landing_measure.py:1379 delegates to the shared classifier but silently narrows what counts as a named file.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:4187 and :4745 still judge the armed command's own population per revision.",
+    "reuse": "reckon/crew/landing_measure.py:1382 now calls promotion_records.py:874 _partition_command_words instead of re-deriving that split.",
+    "scope_discipline": "the gained commits change only reckon/crew/landing_measure.py:1382, the gate test and the s8 fragment."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that a landing's own base arm never names a file its revision lacks; the gained commits keep that at reckon/crew/landing_measure.py:4187 and :4745 and add the coverage the earlier review found missing.\nVERDICT done_when: The done_when's temporary-repository measure is now asserted across seven cases at tests/test_a_landing_splits_the_whole_armed_population.py, including the landing pass's own path and both empty-arm branches, and I re-ran that gate green at the reviewed head.\nVERDICT write_paths: The declared paths are the s8 evidence fragment and its figure directory; the gained commits touch those plus two mergeable paths (landing_measure.py and the gate test), and no other excluded kind.\nVERDICT manifest: Read; it now carries baseline_suite (14 failures) and after_suite (13 failures) for the armed population, the gate at 7 passed, one red control and six per-branch mutation logs.\nVERDICT diff: Read the gained range 0f90964c39..9dffe42dc9 commit by commit: one test commit adding five cases, one code commit replacing the hand-rolled word filter with _partition_command_words, and four evidence commits.\nCALL_SITES: reckon/crew/promotion_records.py:1683, reckon/crew/queue_landing.py:1779, reckon/crew/landing_measure.py:4028, reckon/crew/landing_measure.py:4566\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:4187 and :4745 still judge the armed command's own population per revision, so a base arm keeps only files its revision carries.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: logs/gate.log records 7 passed EXIT=0 and the arm logs reconcile with the manifest's 14 vs 13 failure ids, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s8.html:28 states an armed population of 85 files where the cited commands name 81 and 82.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the gained commits change only reckon/crew/landing_measure.py:1382, the gate test and the s8 fragment, all inside this section's expected scope.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_landing_splits_the_whole_armed_population.py:185-370 now guards the landing pass path and both empty-arm branches, and I confirmed the declared mutation reddens three of them.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: command_test_files at reckon/crew/landing_measure.py:1379 delegates to the shared classifier, matching the module's existing private-helper import idiom, but the delegation silently narrows what counts as a named file.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/landing_measure.py:1382 now calls promotion_records.py:874 _partition_command_words instead of re-deriving that split, so the earlier duplication is resolved.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s8.html:28 non-blocking: the regression paragraph states \"an armed population of 85 ... test files\", but the commands it cites name 81 files at the base and 82 at the head, so the record carries a count a reader cannot reconcile with its own evidence.\nFINDING reckon/crew/landing_measure.py:1382 non-blocking: delegating to _partition_command_words drops the earlier reduction of a test-id-qualified target, so a command naming tests/test_a.py::test_one leaves that token in both arms and the file is never judged by revision, which keeps this section's exit-4 defect reachable for that spelling and is covered by none of the seven cases.\nREDERIVED: the fragment claims the gate reached 7 passed in 2.89s; logs/gate.log:5 reads exactly 7 passed in 2.89s, my re-run at 9dffe42dc9 reached 7 passed in 2.88s, and the arm claims reconcile: logs/base-arm.log:5 reads 14 failed, 631 passed and logs/after-arm.log:5 reads 13 failed, 639 passed, whose id sets differ by one cleared failure and no added one.\nGATE_RERUN: PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_splits_the_whole_armed_population.py at 9dffe42dc958a6b2b17d7b9032471c5f8358c1d2: passed (7 passed in 2.88s, EXIT=0)\nCONTROL_CHECK: splitting only the declared test files by revision and passing the rest of the armed population through unchanged (population = node_tests) at both measurement paths: reddened (3 failed, 4 passed, EXIT=1, exactly the three ids the record names)\n",
+  "rederived_number": "the fragment claims the gate reached 7 passed in 2.89s; logs/gate.log:5 reads exactly 7 passed in 2.89s, my re-run at 9dffe42dc9 reached 7 passed in 2.88s, and logs/base-arm.log:5 (14 failed, 631 passed) against logs/after-arm.log:5 (13 failed, 639 passed) differ by one cleared failure and no added one.",
+  "review_run_id": "r-20261214T092252269536-review-of-a-run-recovers-without-a-hand-edit-s8-9dffe42dc958",
+  "reviewed_base_sha": "6253ef5de0e3d49c456f164d34fd6d39b962878c",
+  "reviewed_head_sha": "9dffe42dc958a6b2b17d7b9032471c5f8358c1d2",
+  "reviewed_run_id": "r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T09:27:00.951090+00:00",
+  "total": 111
+}
