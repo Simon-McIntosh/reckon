@@ -1,0 +1,66 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T15:04:51Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-run-recovers-without-a-hand-edit/r-20261214T150139553147-plan-review-of-a-run-recovers-without-a-hand-edit/plan.html:289",
+      "id": "done_when-1",
+      "reason": "a worker writing the base arm from that sentence gets a red assertion for a non-defect, and the one token that pins \"a qualified target whose file is not collectible stays out\" is the control that stops the fix from counting every `::` token.",
+      "text": "\"At the dispatch base the qualified targets are among the partition's other words while the command reader counts them as files\" does not hold for one of the five tokens the fixture names, \"a non-collectible module qualified by an id\": the landing's command reader counts a qualified token only when the file it names is collectible (`_qualified_file` then `is_collectible_test_path`, reckon/crew/landing_measure.py:1423), and the existing test asserts exactly that \u2014 `command_test_files(\"pytest tests/helper.py::test_one\") == []` (tests/test_a_qualified_target_is_judged_by_its_file.py:143) \u2014 so at the base that token is among the partition's other words and is counted by neither reader, and the sentence states a base state that is the opposite of what the code and the existing test show.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-run-recovers-without-a-hand-edit/r-20261214T150139553147-plan-review-of-a-run-recovers-without-a-hand-edit/plan.html:284",
+      "id": "reasoning-1",
+      "reason": "without a requirement that the pair comparison probe the file a token names rather than the token, the stated change silently widens the promotion's suite-pair acceptance, which is a wrong answer from the same partition the section is making single-owner.",
+      "text": "the deliverable moves a test-id-qualified token from the partition's other words into its test-file set, and that partition's second consumer probes each named entry as a path in the tree: `_pair_differs_only_by_unheld_tests` canonicalises both arms' commands and asks `_paths_present_in_tree` about the entries one names and the other does not (reckon/crew/promotion_records.py:1534, probe at 1098), and a qualified token is never a path (`HEAD:reckon/crew/node.py::test_one` answers `missing`, measured in this tree), so a base arm recorded without the qualified target \u2014 the `left_out` case the landing already exercises, the very case \u00a711 and \u00a713 exist to handle \u2014 against a head arm that carries it moves from `base_others != head_others`, which refuses, to \"named only by the head and absent from the base\", which accepts the pair as one suite. A head that ran `tests/test_a.py::test_one` would then be judged against a base that ran the whole file, so a failure the head no longer runs cannot be added and the delta reads cleaner than the arms' coverage.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "plan_fingerprint": "cd8e4de37d4aa388080f21d369b9f5d4a17abcda8ff08a2d26417a61f2b8e221",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 38,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T150139553147-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "ef349f79bba40347b469cc00f7f0d93fed24b26e",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the \u00a711 review it folds exists, and the file \u00a711 created for this subject (`tests/test_a_qualified_target_is_judged_by_its_file.py`) is present and carries the two tests the section's premise rests on.",
+    "done_when": "a finding \u2014 \u00a713's base-state sentence (line 289) is false for the non-collectible qualified token the fixture names at line 288.",
+    "evidence_paths": "pass \u2014 \u00a713 names no evidence path; its gate is a test in the repository, which the landing records on the run's own durable paths.",
+    "naming": "pass \u2014 \u00a713 names mechanisms (the shared partition, the landing's command reader, a qualified target) and carries no plan labels, ticket numbers or changelog prose.",
+    "reasoning": "a finding \u2014 the deliverable's change to the shared partition is read by a second consumer, the suite-pair comparison, which probes each named entry as a tree path; a qualified token is never a path, so the change widens that comparison's acceptance and \u00a713 states no requirement covering it.",
+    "single_goal": "pass \u2014 \u00a713 delivers one thing (the shared partition owns the reading of a qualified target) with a no-regression clause on the existing command-matching tests, and the clause measures the same change.",
+    "wiring": "pass \u2014 s13 declares no waits of its own and the plan's three declared waits (s6\u2192s1, s7\u2192s2, s9\u2192s5) all resolve to sections that exist and are done at this revision."
+  },
+  "section_digests": {
+    "_document": "980b7abd49200f0b165ef2fc2b511b2ef3231d6664c12bb814d8a7e50a9222a1",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s13": "93b1205f75d4508525a377335d7b4ab7a69e9bb7f4fd19bc22102cf8ed191bb8",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:15:57.897946+00:00",
+  "total": null
+}
