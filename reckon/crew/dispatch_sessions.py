@@ -1189,44 +1189,69 @@ def _relaunch_backend_settings(
     backend: dict[str, Any],
     config: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """The settings a resume launches with, following a launcher that moved.
+    """The settings a resume launches with, following the flight layer's move.
 
     A run pointer records the absolute path its first launch resolved, and a
-    launcher installed elsewhere leaves that path behind while the flight layer
-    resolves the same backend to its new one. The recorded command is launched
-    where it still resolves, so a resume of an unchanged install composes what
-    it always did; where it resolves nowhere, the entry the flight layer
-    declares for the run's backend is composed instead, exactly as a fresh
-    dispatch composes from it.
+    launcher installed elsewhere leaves that path behind — sometimes still an
+    executable, when the old install's binary was not removed — while the flight
+    layer resolves the same backend to its new one. Trusting a recorded path
+    because it resolves launches the launcher the run has been moved off, which
+    is wrong for the same reason the moved-path refusal was: only the flight
+    layer answers what this backend resolves to now.
 
-    The flight layer's command is adopted only when it resolves: a backend that
-    resolves nowhere is left to the pre-flight, whose refusal names the
-    recorded path and every search path it consulted.
+    So the flight layer's entry for the run's backend is composed exactly as a
+    fresh dispatch composes from it, and its resolution is adopted whenever it
+    differs from the one the recorded command produces. The two are compared as
+    resolved executables rather than as strings, because a record may name a
+    bare command while the flight layer names an absolute path to the same
+    binary — a difference in spelling, not in the launcher that runs.
+
+    The recorded command stays the composition when the flight layer resolves
+    to the same executable, so a resume of an unchanged install composes what it
+    always did. A flight layer that names no command for the backend, or names
+    one that resolves nowhere, leaves the recorded command to the pre-flight,
+    whose refusal names the recorded path and every search path it consulted.
     """
     backend_name = str(record.get("backend") or "")
     try:
-        preflight_launch_command(backend_name, backend, fence=FENCE_WORKERS)
-        return backend
-    except LaunchResolutionError as recorded_refusal:
-        backends = (config or {}).get("backends") or {}
-        configured = backends.get(record.get("backend"))
-        if not isinstance(configured, Mapping):
-            raise
+        recorded_resolved: str | None = preflight_launch_command(
+            backend_name, backend, fence=FENCE_WORKERS
+        )
+        recorded_refusal: LaunchResolutionError | None = None
+    except LaunchResolutionError as refusal:
+        recorded_resolved = None
+        recorded_refusal = refusal
+
+    candidate: dict[str, Any] | None = None
+    live_resolved: str | None = None
+    backends = (config or {}).get("backends") or {}
+    configured = backends.get(record.get("backend"))
+    if isinstance(configured, Mapping):
         live_command = str(configured.get("command") or "").strip()
-        if not live_command:
-            raise
-        # The replacement's own declaration is what a fresh dispatch would
-        # search, so a directory the moved install added reaches this read
-        # rather than the one the run's first launch resolved.
-        candidate = {**backend, "command": live_command}
-        for key in ("search_path", "environment"):
-            if configured.get(key):
-                candidate[key] = configured[key]
-        try:
-            preflight_launch_command(backend_name, candidate, fence=FENCE_WORKERS)
-        except LaunchResolutionError:
-            raise recorded_refusal from None
+        if live_command:
+            # The replacement's own declaration is what a fresh dispatch would
+            # search, so a directory the moved install added reaches this read
+            # rather than the one the run's first launch resolved.
+            proposed = {**backend, "command": live_command}
+            for key in ("search_path", "environment"):
+                if configured.get(key):
+                    proposed[key] = configured[key]
+            try:
+                live_resolved = preflight_launch_command(
+                    backend_name, proposed, fence=FENCE_WORKERS
+                )
+                candidate = proposed
+            except LaunchResolutionError:
+                candidate = None
+                live_resolved = None
+
+    if candidate is not None and live_resolved != recorded_resolved:
         return candidate
+    if recorded_resolved is not None:
+        return backend
+    if recorded_refusal is not None:
+        raise recorded_refusal
+    return backend
 
 
 def _recorded_manifest_path(record: Mapping[str, Any], run_id: str) -> str:
