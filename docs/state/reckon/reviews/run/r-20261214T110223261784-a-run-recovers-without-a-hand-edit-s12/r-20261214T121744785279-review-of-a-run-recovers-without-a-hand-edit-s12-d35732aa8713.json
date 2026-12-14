@@ -1,0 +1,76 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "derived from the run's own arm logs, because its suite fence was unarmed and the manifest carries no baseline_suite/after_suite objects: logs/base_arm.log at c412c44617 reports `17 failed, 946 passed` and logs/head_arm.log at 78e9cd50db reports `17 failed, 949 passed`; the FAILED id sets are identical (17 each, empty diff), so the added delta is zero.",
+  "call_site_count": 2,
+  "call_sites": [
+    "reckon/crew/landing_measure.py:4601 (_measure_run calls _population_arm for the base share)",
+    "reckon/crew/landing_measure.py:4629 (_measure_run calls _population_arm for the head share)"
+  ],
+  "completed_at": "",
+  "control_check": "replacing arm_size with the flat shape (minimum workers, the floor as bound) in a control driver: reddened \u2014 test_the_head_arm_fits_its_population_and_takes_the_long_partition failed at tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 with `AssertionError: 1`, 1 failed and 2 passed, EXIT=1, at the head this review read.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T12:18:22Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s12.html",
+      "line": "28",
+      "severity": "non-blocking",
+      "text": "non-blocking: the paragraph states the importer population \"was run at both revisions with `-n 4`\", but both logs' own `# command:` headers carry no worker option and their runtimes (865.40 s and 879.30 s over about 950 tests) are serial readings, so the stated instrument is contradicted by the receipt it cites even though the identical-failure-set conclusion is unaffected."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md",
+      "line": "10",
+      "severity": "non-blocking",
+      "text": "non-blocking: `retry_failures: none` while the checkpoint on line 7 discloses that the first head-arm attempt was stopped by the harness background limit at about 74% and rerun, and no `failure_attribution` records it as scaffolding, so a reader of the retry field sees no retry at all."
+    }
+  ],
+  "gate_rerun": "python -m pytest -p no:cacheprovider -q tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_landing_arm_fits_its_population_within_its_bound.py tests/test_a_landing_splits_the_whole_armed_population.py tests/test_landings_measure_at_the_lander_width.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_large_population_arm_submits.py tests/test_a_landing_attempt_is_not_run_twice.py at d35732aa8713e4bc76a0f86c82ffef672b114474: passed \u2014 47 passed in 9.56s, EXIT=0.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 2 production call site(s)",
+    "diff": "read commit by commit over f0e34b1642..d35732aa87 \u2014 one argument-name change in an existing test (`bound=lambda count: 60` to `floor=60.0`, behaviour identical because a rate of None yields the same 60 s bound at eight workers) and five lines of fragment text naming the new gate head, the caller repair, the importer arms and the five logs.",
+    "done_when": "the source done_when is unchanged and was judged at the earlier review; for this delta, tests/test_a_landing_attempt_is_not_run_twice.py:77 now passes `floor=60.0` to the production signature at reckon/crew/landing_measure.py:3285, and the manifest records the 47-passed gate at 0895a2c814 plus the two importer arms, both logs on disk.",
+    "goal": "this review covers only the three commits gained since the previous review at f0e34b1642 \u2014 0895a2c814 repairs the one existing test caller broken by the `_population_arm` signature change, and 78e9cd50db and d35732aa87 record the caller repair, the share-concurrency control and the two importer arms in the s12 fragment.",
+    "manifest": "read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md; it states 47 passed at 0895a2c814, the concurrency control's 1 failed/1 passed, and the two importer arms' counts, but line 10 reads `retry_failures: none` while line 7 discloses a stopped and rerun head arm.",
+    "write_paths": "the declared paths are the s12 fragment and the s12 figure directory; the delta edits that fragment and one existing test file, which is a mergeable path a node never declares, so nothing is written outside the expected scope."
+  },
+  "justifications": {
+    "durability": "the share-concurrency control forces population_concurrent_shares to 1 and reddens the repaired case's own peak assertion at tests/test_a_landing_attempt_is_not_run_twice.py:84 (1 failed, 1 passed), so the repaired caller is shown still to test concurrency rather than merely to pass.",
+    "evidence": "the delta's claims are checkable against the named logs \u2014 gate.log closes `47 passed in 8.92s` at 0895a2c814 and the two arm logs carry identical 17-failure sets \u2014 but the fragment at line 28 states the arms ran with `-n 4`, which neither log's command header shows.",
+    "fit": "the repaired call at tests/test_a_landing_attempt_is_not_run_twice.py:77 uses the keyword the production signature names, and the fragment's new paragraphs follow the surrounding evidence style.",
+    "goal_fidelity": "tests/test_a_landing_attempt_is_not_run_twice.py:77 passes the floor the new signature declares, restoring the dispatch case the importer arm caught, and the fragment at line 26 records the importer evidence that found it.",
+    "reuse": "the delta adds no definition; it adapts a caller to reckon/crew/landing_measure.py:3285 and records results, so nothing is forked.",
+    "scope_discipline": "the delta's two paths are the declared fragment and one existing test file, and it adds no new mechanism or write."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: this review covers only the three commits gained since the previous review at f0e34b1642 \u2014 0895a2c814 repairs the one existing test caller broken by the `_population_arm` signature change, and 78e9cd50db and d35732aa87 record the caller repair, the share-concurrency control and the two importer arms in the s12 fragment.\nVERDICT done_when: the source done_when is unchanged and was judged at the earlier review; for this delta, tests/test_a_landing_attempt_is_not_run_twice.py:77 now passes `floor=60.0` to the production signature at reckon/crew/landing_measure.py:3285, and the manifest records the 47-passed gate at 0895a2c814 plus the two importer arms, both logs on disk.\nVERDICT write_paths: the declared paths are the s12 fragment and the s12 figure directory; the delta edits that fragment and one existing test file, which is a mergeable path a node never declares, so nothing is written outside the expected scope.\nVERDICT manifest: read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md; it states 47 passed at 0895a2c814, the concurrency control's 1 failed/1 passed, and the two importer arms' counts, but line 10 reads `retry_failures: none` while line 7 discloses a stopped and rerun head arm.\nVERDICT diff: read commit by commit over f0e34b1642..d35732aa87 \u2014 one argument-name change in an existing test (`bound=lambda count: 60` to `floor=60.0`, behaviour identical because a rate of None yields the same 60 s bound at eight workers) and five lines of fragment text naming the new gate head, the caller repair, the importer arms and the five logs.\nCALL_SITES: reckon/crew/landing_measure.py:4601 (_measure_run calls _population_arm for the base share), reckon/crew/landing_measure.py:4629 (_measure_run calls _population_arm for the head share)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: tests/test_a_landing_attempt_is_not_run_twice.py:77 passes the floor the new signature declares, restoring the dispatch case the importer arm caught, and the fragment at line 26 records the importer evidence that found it.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: the delta's claims are checkable against the named logs \u2014 gate.log closes `47 passed in 8.92s` at 0895a2c814 and the two arm logs carry identical 17-failure sets \u2014 but the fragment at line 28 states the arms ran with `-n 4`, which neither log's command header shows.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the delta's two paths are the declared fragment and one existing test file, and it adds no new mechanism or write.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: the share-concurrency control forces population_concurrent_shares to 1 and reddens the repaired case's own peak assertion at tests/test_a_landing_attempt_is_not_run_twice.py:84 (1 failed, 1 passed), so the repaired caller is shown still to test concurrency rather than merely to pass.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the repaired call at tests/test_a_landing_attempt_is_not_run_twice.py:77 uses the keyword the production signature names, and the fragment's new paragraphs follow the surrounding evidence style.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: the delta adds no definition; it adapts a caller to reckon/crew/landing_measure.py:3285 and records results, so nothing is forked.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s12.html:28 non-blocking: the paragraph states the importer population \"was run at both revisions with `-n 4`\", but both logs' own `# command:` headers carry no worker option and their runtimes (865.40 s and 879.30 s over about 950 tests) are serial readings, so the stated instrument is contradicted by the receipt it cites even though the identical-failure-set conclusion is unaffected.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md:10 non-blocking: `retry_failures: none` while the checkpoint on line 7 discloses that the first head-arm attempt was stopped by the harness background limit at about 74% and rerun, and no `failure_attribution` records it as scaffolding, so a reader of the retry field sees no retry at all.\nREDERIVED: the delta's claim of an identical failure set re-derives as exactly that \u2014 `grep '^FAILED '` over logs/base_arm.log and logs/head_arm.log yields 17 ids each and `diff` of the sorted lists is empty \u2014 and the head's three extra passes (946 to 949) equal the three test functions in tests/test_a_landing_arm_fits_its_population_within_its_bound.py, read from the two logs' summary lines.\nGATE_RERUN: python -m pytest -p no:cacheprovider -q tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_landing_arm_fits_its_population_within_its_bound.py tests/test_a_landing_splits_the_whole_armed_population.py tests/test_landings_measure_at_the_lander_width.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_large_population_arm_submits.py tests/test_a_landing_attempt_is_not_run_twice.py at d35732aa8713e4bc76a0f86c82ffef672b114474: passed \u2014 47 passed in 9.56s, EXIT=0.\nCONTROL_CHECK: replacing arm_size with the flat shape (minimum workers, the floor as bound) in a control driver: reddened \u2014 test_the_head_arm_fits_its_population_and_takes_the_long_partition failed at tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 with `AssertionError: 1`, 1 failed and 2 passed, EXIT=1, at the head this review read.",
+  "rederived_number": "the delta's claim of an identical failure set re-derives as exactly that \u2014 `grep '^FAILED '` over logs/base_arm.log and logs/head_arm.log yields 17 ids each and `diff` of the sorted lists is empty \u2014 and the head's three extra passes (946 to 949) equal the three test functions in tests/test_a_landing_arm_fits_its_population_within_its_bound.py, read from the two logs' summary lines.",
+  "review_run_id": "r-20261214T121744785279-review-of-a-run-recovers-without-a-hand-edit-s12-d35732aa8713",
+  "reviewed_base_sha": "f0e34b16420abd4ef46f416c87fe37a42a926bfd",
+  "reviewed_head_sha": "d35732aa8713e4bc76a0f86c82ffef672b114474",
+  "reviewed_node": "a-run-recovers-without-a-hand-edit-s12",
+  "reviewed_run_id": "r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12",
+  "reviewed_scope_note": "delta review: read only f0e34b16420abd4ef46f416c87fe37a42a926bfd..d35732aa8713e4bc76a0f86c82ffef672b114474; the node's dispatch base c412c44617b98f9327a38230ed5bf5448fe49359 and the production change at 3ea9c0dd07 were reviewed by the run r-20261214T112515947219, whose record is stored at the same plain path and at .at-f0e34b16420abd4ef46f416c87fe37a42a926bfd.json.",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T12:21:42.687008+00:00",
+  "total": 111
+}

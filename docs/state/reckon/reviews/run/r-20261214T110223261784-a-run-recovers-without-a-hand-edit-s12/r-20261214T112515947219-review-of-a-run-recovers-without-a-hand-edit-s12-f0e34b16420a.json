@@ -1,0 +1,95 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "the source run armed no suite pair (baseline_suite and after_suite are both none), and its gate log closes `41 passed in 8.03s` with EXIT=0, so no failure was added or removed.",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:2010",
+    "reckon/crew/landing_measure.py:4319 (_measure_run rate)",
+    "reckon/crew/landing_measure.py:3307 (_population_arm share sizing)",
+    "reckon/crew/landing_measure.py:4194 (arm_refusal overrun text)"
+  ],
+  "completed_at": "",
+  "control_check": "replacing arm_size with the flat shape (minimum workers, the floor as bound) in a control driver: reddened \u2014 test_the_head_arm_fits_its_population_and_takes_the_long_partition failed at tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 with `AssertionError: 1`, 1 failed and 2 passed, EXIT=1, the ids the node's own red log names.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T11:27:45Z",
+  "findings": [
+    {
+      "file": "tests/test_a_landing_arm_fits_its_population_within_its_bound.py",
+      "line": "153",
+      "severity": "non-blocking",
+      "text": "non-blocking: the stored record marks the population arm `workers: 1` with 16,000 s over 200 files, so the pre-change rate is also 80 s per file and the base revision's bound() would size max(1800, 2*200*80) = 32,000 s and send it to rigel at one worker, where it would have finished; the done_when's \"at the dispatch base the arm is submitted serially under the flat timeout\" is therefore not reproduced by this fixture, and line 242 measures the no-rate fallback instead."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "4125",
+      "severity": "non-blocking",
+      "text": "non-blocking: every arm carrying a rate is bounded at twice its projection (arm_bound's `multiple` of 2), so a real timeout has elapsed near the bound and near twice estimated_seconds, the ratio clamps to 1.0, and the refusal always reports 100% of its population \u2014 the discrimination the docstring at line 4101 promises cannot occur."
+    },
+    {
+      "file": "tests/test_a_landing_arm_fits_its_population_within_its_bound.py",
+      "line": "267",
+      "severity": "non-blocking",
+      "text": "non-blocking: the overrun case drives a mock clock to 840 s against a 4,000 s bound, a state the production path cannot reach because that bound is only hit at about 4,000 s, so the 42% asserted at line 292 verifies the formatter and would not catch the always-100% defect above."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "2629",
+      "severity": "non-blocking",
+      "text": "non-blocking: `_names_workers` re-implements the worker-option recognition that reckon/crew/fleet_supervisor.py:984 already holds and deliberately diverges (it treats `-n auto` as naming a count where the owner requires a decimal), so a later spelling change in one will not reach the other."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md",
+      "line": "16",
+      "severity": "non-blocking",
+      "text": "non-blocking: the `tests:` line is a prose description of the gate rather than the literal command a shell ran, and reckon/crew/promotion_records.py:616 falls back to that line as the re-runnable command when a run declares no gate, leaving the command recoverable only from the log's own `# command:` header."
+    }
+  ],
+  "gate_rerun": "python -m pytest -p no:cacheprovider -q tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_landing_arm_fits_its_population_within_its_bound.py tests/test_a_landing_splits_the_whole_armed_population.py tests/test_landings_measure_at_the_lander_width.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_large_population_arm_submits.py at f0e34b16420abd4ef46f416c87fe37a42a926bfd: passed \u2014 41 passed in 8.42s, EXIT=0.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit from c412c44617b98f9327a38230ed5bf5448fe49359 \u2014 3ea9c0dd07 changes reckon/crew/landing_measure.py (+224/-28), reckon/crew/queue_landing.py (one unpack), three tests and adds the population-bound test, and f0e34b1642 adds the evidence fragment; every path is inside the section's expected scope.",
+    "done_when": "the done_when's head clause and its overrun clause are asserted from the submission argv and the refusal text in tests/test_a_landing_arm_fits_its_population_within_its_bound.py:195-292, but its \"at the dispatch base the arm is submitted serially under the flat timeout\" clause is not reproduced: with the fixture's recorded rate the base revision sizes a 32,000 s bound, not the flat 1,800 s.",
+    "goal": "the node goal is that a landing's own arm over a large population finishes inside its bound; reckon/crew/landing_measure.py:2576 `arm_size` sizes the worker count and bound from the population's recorded serial rate, and reckon/crew/landing_measure.py:4431 appends that count to each suite arm, which is what the goal asks for.",
+    "manifest": "read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md; it states 41 passed and 1 failed under the control and names both logs, but its `tests:` line (line 16) is a sentence rather than the literal command, and its status line was reset to in-progress by a resume attempt started at 11:32:57Z while this review ran.",
+    "write_paths": "the manifest declares docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s12.html and the node's figure directory; the diff adds exactly that fragment (32 lines) and no figure, and its source and test files are mergeable kinds a node never declares."
+  },
+  "justifications": {
+    "durability": "the control reddens tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 on the flat mutation, but line 267 fabricates an elapsed the production path cannot produce and line 238 asserts a constant inequality that no code change can fail.",
+    "evidence": "tests/test_a_landing_arm_fits_its_population_within_its_bound.py:219-222 assert the head arm's bound and partition from the recorder's argv, but line 242's base shape is the no-rate fallback rather than the base revision's arithmetic, so one done-when clause is unmeasured.",
+    "fit": "reckon/crew/landing_measure.py:2576-2660 follows the module's documented-helper idiom and names each primitive by what it measures, with no plan label or ticket reference.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:4431 sizes each suite arm's worker count and reckon/crew/landing_measure.py:4125 names the bound and a percentage on an overrun, but the percentage is degenerate, so the last clause is satisfied in letter only.",
+    "reuse": "the change reuses arm_bound, partition_for_bound, _arm and _combine_share_arms, but reckon/crew/landing_measure.py:2629 re-states the worker-option recognition that reckon/crew/fleet_supervisor.py:984 already owns, and diverges on `-n auto`.",
+    "scope_discipline": "the diff's six paths are the one helper module, its caller's one-line unpack, three focused tests and the declared fragment, with no plan edit and no figure."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a landing's own arm over a large population finishes inside its bound; reckon/crew/landing_measure.py:2576 `arm_size` sizes the worker count and bound from the population's recorded serial rate, and reckon/crew/landing_measure.py:4431 appends that count to each suite arm, which is what the goal asks for.\nVERDICT done_when: the done_when's head clause and its overrun clause are asserted from the submission argv and the refusal text in tests/test_a_landing_arm_fits_its_population_within_its_bound.py:195-292, but its \"at the dispatch base the arm is submitted serially under the flat timeout\" clause is not reproduced: with the fixture's recorded rate the base revision sizes a 32,000 s bound, not the flat 1,800 s.\nVERDICT write_paths: the manifest declares docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s12.html and the node's figure directory; the diff adds exactly that fragment (32 lines) and no figure, and its source and test files are mergeable kinds a node never declares.\nVERDICT manifest: read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md; it states 41 passed and 1 failed under the control and names both logs, but its `tests:` line (line 16) is a sentence rather than the literal command, and its status line was reset to in-progress by a resume attempt started at 11:32:57Z while this review ran.\nVERDICT diff: read commit by commit from c412c44617b98f9327a38230ed5bf5448fe49359 \u2014 3ea9c0dd07 changes reckon/crew/landing_measure.py (+224/-28), reckon/crew/queue_landing.py (one unpack), three tests and adds the population-bound test, and f0e34b1642 adds the evidence fragment; every path is inside the section's expected scope.\nCALL_SITES: reckon/crew/queue_landing.py:2010, reckon/crew/landing_measure.py:4319 (_measure_run rate), reckon/crew/landing_measure.py:3307 (_population_arm share sizing), reckon/crew/landing_measure.py:4194 (arm_refusal overrun text)\nSCORE goal_fidelity: 17\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:4431 sizes each suite arm's worker count and reckon/crew/landing_measure.py:4125 names the bound and a percentage on an overrun, but the percentage is degenerate, so the last clause is satisfied in letter only.\nOWNER goal_fidelity: worker\nSCORE evidence: 13\nJUSTIFICATION evidence: tests/test_a_landing_arm_fits_its_population_within_its_bound.py:219-222 assert the head arm's bound and partition from the recorder's argv, but line 242's base shape is the no-rate fallback rather than the base revision's arithmetic, so one done-when clause is unmeasured.\nOWNER evidence: coordinator\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the diff's six paths are the one helper module, its caller's one-line unpack, three focused tests and the declared fragment, with no plan edit and no figure.\nOWNER scope_discipline: worker\nSCORE durability: 14\nJUSTIFICATION durability: the control reddens tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 on the flat mutation, but line 267 fabricates an elapsed the production path cannot produce and line 238 asserts a constant inequality that no code change can fail.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/landing_measure.py:2576-2660 follows the module's documented-helper idiom and names each primitive by what it measures, with no plan label or ticket reference.\nOWNER fit: worker\nSCORE reuse: 17\nJUSTIFICATION reuse: the change reuses arm_bound, partition_for_bound, _arm and _combine_share_arms, but reckon/crew/landing_measure.py:2629 re-states the worker-option recognition that reckon/crew/fleet_supervisor.py:984 already owns, and diverges on `-n auto`.\nOWNER reuse: worker\nFINDING tests/test_a_landing_arm_fits_its_population_within_its_bound.py:153 non-blocking: the stored record marks the population arm `workers: 1` with 16,000 s over 200 files, so the pre-change rate is also 80 s per file and the base revision's bound() would size max(1800, 2*200*80) = 32,000 s and send it to rigel at one worker, where it would have finished; the done_when's \"at the dispatch base the arm is submitted serially under the flat timeout\" is therefore not reproduced by this fixture, and line 242 measures the no-rate fallback instead.\nFINDING reckon/crew/landing_measure.py:4125 non-blocking: every arm carrying a rate is bounded at twice its projection (arm_bound's `multiple` of 2), so a real timeout has elapsed near the bound and near twice estimated_seconds, the ratio clamps to 1.0, and the refusal always reports 100% of its population \u2014 the discrimination the docstring at line 4101 promises cannot occur.\nFINDING tests/test_a_landing_arm_fits_its_population_within_its_bound.py:267 non-blocking: the overrun case drives a mock clock to 840 s against a 4,000 s bound, a state the production path cannot reach because that bound is only hit at about 4,000 s, so the 42% asserted at line 292 verifies the formatter and would not catch the always-100% defect above.\nFINDING reckon/crew/landing_measure.py:2629 non-blocking: `_names_workers` re-implements the worker-option recognition that reckon/crew/fleet_supervisor.py:984 already holds and deliberately diverges (it treats `-n auto` as naming a count where the owner requires a decimal), so a later spelling change in one will not reach the other.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/manifest.md:16 non-blocking: the `tests:` line is a prose description of the gate rather than the literal command a shell ran, and reckon/crew/promotion_records.py:616 falls back to that line as the re-runnable command when a run declares no gate, leaving the command recoverable only from the log's own `# command:` header.\nREDERIVED: the manifest's head-arm figures 8 workers, 4,000 s bound and 2,000 s projection re-derive exactly from `arm_size(1800.0, 200, 80.0)` on the delivered module (workers 8, bound 4000.0, projection 2000.0), and the gate's own summary line reads `41 passed in 8.03s` at the head of /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/logs/gate.log.\nGATE_RERUN: python -m pytest -p no:cacheprovider -q tests/test_a_landing_measure_is_bounded_by_what_it_measures.py tests/test_a_timed_out_population_widens_its_own_retry.py tests/test_a_landing_arm_fits_its_population_within_its_bound.py tests/test_a_landing_splits_the_whole_armed_population.py tests/test_landings_measure_at_the_lander_width.py tests/test_a_partitioned_landing_builds_no_base_tree.py tests/test_a_large_population_arm_submits.py at f0e34b16420abd4ef46f416c87fe37a42a926bfd: passed \u2014 41 passed in 8.42s, EXIT=0.\nCONTROL_CHECK: replacing arm_size with the flat shape (minimum workers, the floor as bound) in a control driver: reddened \u2014 test_the_head_arm_fits_its_population_and_takes_the_long_partition failed at tests/test_a_landing_arm_fits_its_population_within_its_bound.py:213 with `AssertionError: 1`, 1 failed and 2 passed, EXIT=1, the ids the node's own red log names.",
+  "rederived_number": "the manifest's head-arm figures 8 workers, 4,000 s bound and 2,000 s projection re-derive exactly from `arm_size(1800.0, 200, 80.0)` on the delivered module (workers 8, bound 4000.0, projection 2000.0), and the gate's own summary line reads `41 passed in 8.03s` at the head of /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12/logs/gate.log.",
+  "review_run_id": "r-20261214T112515947219-review-of-a-run-recovers-without-a-hand-edit-s12-f0e34b16420a",
+  "reviewed_base_sha": "c412c44617b98f9327a38230ed5bf5448fe49359",
+  "reviewed_head_sha": "f0e34b16420abd4ef46f416c87fe37a42a926bfd",
+  "reviewed_node": "a-run-recovers-without-a-hand-edit-s12",
+  "reviewed_run_id": "r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12",
+  "scores": {
+    "durability": 14,
+    "evidence": 13,
+    "fit": 18,
+    "goal_fidelity": 17,
+    "reuse": 17,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T11:36:13.423861+00:00",
+  "total": 98
+}
