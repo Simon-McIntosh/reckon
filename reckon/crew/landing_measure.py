@@ -1360,6 +1360,29 @@ def revision_holds(repo: Path, revision: str, relative: str) -> bool:
     return held.returncode == 0
 
 
+def command_test_files(command: str, test_files: Iterable[str] = ()) -> list[str]:
+    """The test files an armed command names, declared or not.
+
+    The run declares the files its node wrote, while the command usually names
+    a wider population: the tests that import the modules the change touched,
+    and any sibling file the node measured with. Only the declared files were
+    split by revision, so every other file the command named went into both
+    arms — and a base arm that named a file its revision does not carry stopped
+    on pytest's unmatched path with exit 4, which the landing read as missing
+    suite evidence.
+
+    The command is expanded the way an arm runs it, with its environment
+    assignments removed and ``{node_test_files}`` resolved, and the words that
+    name test files are read by the one classification every reader of a suite
+    command shares.
+    """
+    from reckon.crew.promotion_records import _partition_command_words
+
+    _environment, argv = armed_argv(command, test_files)
+    _others, named = _partition_command_words(argv)
+    return list(named)
+
+
 def arm_test_files(
     test_files: Iterable[str],
     *,
@@ -4158,16 +4181,26 @@ def _measure_run(
         )
         runner.partitioned = True
     scoped = _SCOPED_PLACEHOLDER in (command or "")
+    # What the arms run is what the command names, not only what the run
+    # declared: a command carrying a wider population left every undeclared
+    # file in both arms, so a base arm named one its revision does not carry.
+    armed_population = _distinct_files(
+        [*node_tests, *command_test_files(command, node_tests)]
+    )
     base_tests, head_tests, left_out = arm_test_files(
-        node_tests,
+        armed_population,
         base_tree=base_tree,
         tree=tree,
         base_revision=base_sha if partition else "",
         head_revision=head_sha if partition else "",
         repo=(repo or tree) if partition else None,
     )
-    base_argv = _scoped_arm_argv(command, base_tests, node_tests)
-    head_argv = _scoped_arm_argv(command, head_tests, node_tests)
+    base_argv = _scoped_arm_argv(command, base_tests, armed_population)
+    head_argv = _scoped_arm_argv(command, head_tests, armed_population)
+    # An arm whose named files are all left out would start the whole suite
+    # with no target. Only a command naming no file at all keeps its argv.
+    base_runs = bool(base_tests) or not (scoped or armed_population)
+    head_runs = bool(head_tests) or not (scoped or armed_population)
     from reckon.crew.promotion_gate import _unused_log_path
 
     logs = Path(logs_dir)
@@ -4238,7 +4271,7 @@ def _measure_run(
             revision=base_sha,
             reuse=reusable,
         )
-        if base_tests or not scoped
+        if base_runs
         else _empty_arm(base_argv)
     )
     unreadable, deciding_node = arm_refusal(
@@ -4271,7 +4304,7 @@ def _measure_run(
                 revision=head_sha,
                 reuse=reusable,
             )
-            if head_tests or not scoped
+            if head_runs
             else _empty_arm(head_argv)
         )
         unreadable, deciding_node = arm_refusal(
@@ -4705,16 +4738,28 @@ def armed_observations(
         if foreign:
             return {"unreadable": foreign}
     scoped = _SCOPED_PLACEHOLDER in (command or "")
+    # The command, not the declared list, says what the arms actually run. A
+    # run declares the files its node wrote while its command names a wider
+    # population, so judging only the declared ones left the rest in every arm
+    # — including a base arm naming a file its revision does not carry.
+    population = _distinct_files(
+        [*node_tests, *command_test_files(command, node_tests)]
+    )
     base_tests, head_tests, left_out = arm_test_files(
-        node_tests,
+        population,
         base_tree=base_tree,
         tree=tree,
         base_revision=base_sha if partition else "",
         head_revision=head_sha if partition else "",
         repo=tree if partition else None,
     )
-    base_argv = _scoped_arm_argv(command, base_tests, node_tests)
-    head_argv = _scoped_arm_argv(command, head_tests, node_tests)
+    base_argv = _scoped_arm_argv(command, base_tests, population)
+    head_argv = _scoped_arm_argv(command, head_tests, population)
+    # A command that names files none of which an arm may run would otherwise
+    # start the whole suite with no target, which measures something other than
+    # this delivery. Only a command naming no file at all keeps its own argv.
+    base_runs = bool(base_tests) or not (scoped or population)
+    head_runs = bool(head_tests) or not (scoped or population)
     from reckon.crew.promotion_gate import _unused_log_path
 
     logs = Path(logs_dir)
@@ -4729,7 +4774,7 @@ def armed_observations(
             file_count=len(base_tests),
             revision=base_sha,
         )
-        if base_tests or not scoped
+        if base_runs
         else _empty_arm(base_argv)
     )
     # Read each arm as soon as it is produced, so a baseline that already ended
@@ -4752,7 +4797,7 @@ def armed_observations(
                 file_count=len(head_tests),
                 revision=head_sha,
             )
-            if head_tests or not scoped
+            if head_runs
             else _empty_arm(head_argv)
         )
         unreadable, _storage_node = arm_refusal(
@@ -4774,7 +4819,7 @@ def armed_observations(
             base_arm,
             left_out=left_out_of("base"),
         )
-        if base_tests or not scoped
+        if base_runs
         else "none"
     )
     return {

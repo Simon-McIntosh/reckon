@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="A landing's own base arm never names a file its revision lacks">
+  <meta name="plan-summary" content="A landing splits every test file its armed command names by revision, not only the run's declared test files, so a base arm never names a file its own revision does not carry.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s8">
+  <meta name="plan-recorded-at" content="2026-12-14">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,landing,measurement,suite-arms">
+  <title>A landing's own base arm never names a file its revision lacks — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s8-record" data-node="a-run-recovers-without-a-hand-edit-s8" data-reckon="landed" data-when="2026-12-14">
+  <h2 id="a-run-recovers-without-a-hand-edit-s8-heading">A landing's own base arm never names a file its revision lacks</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s8-defect">A landing split its arms by revision using only the run's declared test files, while the armed command usually names a wider population: the tests importing the modules the change touched, and sibling files the node measured with. Every file the command named beyond the declared set stayed in both arms. A base arm handed a file its own revision does not carry stopped on pytest's unmatched-path error with exit 4 and no failure id, and the landing read that as an unreadable arm and refused the run as <em>missing suite evidence</em>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s8-reproduced">The defect was reproduced before repair against the dispatch base revision <code>6253ef5de0e3d49c456f164d34fd6d39b962878c</code>, with a temporary repository whose head adds <code>tests/test_added.py</code> and changes a module that file and two existing tests import. The armed command names all three files and the run declares one of the existing two: <code>{'unreadable': 'could not start (measured baseline arm): ERROR: file or directory not found: tests/test_added.py'}</code>, two cases failed, <code>EXIT=1</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s8-change">The arm population now comes from the command itself. A new helper reads the armed command the way an arm runs it — its environment assignments removed and <code>{node_test_files}</code> resolved — and hands its words to <code>_partition_command_words</code>, the one classification every reader of a suite command already shares. The union of that set and the declared files is judged against each arm's own revision, and each arm's argv keeps only the files its revision carries. Both the landing's own arm measurement (<code>armed_observations</code>) and the landing pass's suite measurement (<code>measure_run</code>) read the same population, so the two paths cannot disagree. An arm whose named files are all left out is recorded as an empty arm rather than started with no target, which would otherwise run the whole suite. The base arm's record names the file it left out under <code>left_out</code>, so a reader sees what the arm did not run.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s8-gate">At the head <code>30475f649f4982a35226a10a74013884c6f84b8f</code> the base arm reaches a pytest summary over the two existing files (<code>2 passed</code>), the head arm runs all three (<code>3 passed</code>), and the base arm's record names <code>tests/test_added.py</code> as left out while the head arm names nothing. Both arms' failure ids are empty, so the pair is judged by ids the base arm could contribute. The gate is <code>tests/test_a_landing_splits_the_whole_armed_population.py</code>, and it reads the pair through the landing pass itself (<code>measure_run</code>) as well as through the landing's arm measurement, plus an arm with no runnable file on each path. It is <code>7 passed in 2.89s</code>, <code>EXIT=0</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s8-negative">The negative control restores the defect — only the declared files split by revision, the rest of the armed population passed through unchanged — in the working tree at the delivered revision <code>30475f649f4982a35226a10a74013884c6f84b8f</code>. The base arm exits 4 naming <code>tests/test_added.py</code> as not found and three cases fail: <code>3 failed, 4 passed in 2.21s</code>, <code>EXIT=1</code>. Each of the six changed branches was mutated on its own and reddened a case: the landing pass's population (1 failed), its base-arm guard (2 failed), its head-arm guard (1 failed), the arm measurement's base-arm guard (2 failed), its head-arm guard (1 failed), and the command classification (3 failed).</p>
+  <p id="a-run-recovers-without-a-hand-edit-s8-regression">The gate log is at <code>logs/gate.log</code> and the red control at <code>logs/negative-control.log</code>. The armed population of 85 landing, arm, partition, receipt and coordinator test files ran at the delivered head <code>13 failed, 639 passed in 387.79s (0:06:27)</code> and at the dispatch base <code>6253ef5de0e3d49c456f164d34fd6d39b962878c</code> <code>14 failed, 631 passed in 388.74s (0:06:28)</code>. Compared by failure id, the head adds none and clears one (<code>test_a_preexisting_failure_in_the_same_file_does_not_mask_a_regression</code>), so this change adds no failure.</p>
+</article>
+</body>
+</html>
