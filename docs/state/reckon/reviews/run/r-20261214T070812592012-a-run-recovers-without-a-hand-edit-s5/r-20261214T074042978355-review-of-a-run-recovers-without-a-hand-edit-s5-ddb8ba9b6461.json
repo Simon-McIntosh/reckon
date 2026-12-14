@@ -1,0 +1,84 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 6,
+  "call_sites": [
+    "reckon/crew/dispatch_batch.py:1469",
+    "reckon/crew/dispatch_batch.py:1780",
+    "reckon/crew/dispatch_batch.py:1998",
+    "reckon/crew/admission/release.py:652",
+    "reckon/crew/lost_session_work.py:737",
+    "reckon/crew/plan_coordinator.py:462"
+  ],
+  "completed_at": "",
+  "control_check": "the declared base arm, the same gate file run against base revision 3222079520 while the head's source is reverted: reddened \u2014 all four ids failed, with \"queued: 0\" on the take-on case, \"which no live process carries\" on the adopt case, the stale \"not running\" regex on the refusal case, and \"queued: 3\" on the live-coordinator case.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T07:41:19Z",
+  "findings": [
+    {
+      "file": "reckon/crew/lost_sessions.py",
+      "line": "132",
+      "severity": "non-blocking",
+      "text": "non-blocking: session_running is defined and never called from reckon/ or tests/, and its name collides with fleet_supervisor.session_running (a zellij server check), so an unused helper invites a wrong import and the one-answer invariant is carried by running_sessions alone."
+    },
+    {
+      "file": "reckon/crew/lost_session_work.py",
+      "line": "534",
+      "severity": "non-blocking",
+      "text": "non-blocking: the automatic lost-session pass still selects a coordinator with row.get(\"live\") (dispatching now) although the manual adopt path now uses running, so a running-but-idle session is offered adoption by one surface and not the other; the divergence predates this node but the node is what made both surfaces answer the same question."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s5.html",
+      "line": "26",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment states the three broad-set failures \"fail identically at the base revision\" while the run kept no base-revision broad log, so the claim has no receipt a later reader could open; this review re-derived it and found 3 failed and 1 passed at 3222079520."
+    }
+  ],
+  "gate_rerun": "TMPDIR=/tmp PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_live_session_takes_over_an_ended_sessions_plan.py at ddb8ba9b646178d94538d01d3d49445468fe7866: passed \u2014 4 passed in 1.45s, with reckon.crew.lost_sessions resolving to this worktree.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 6 production call site(s)",
+    "diff": "read commit by commit against 3222079520; the source commit adds session_host.census_running_sessions, harness_sessions.session_by_pid and lost_sessions.running_sessions/session_running, points coordinator_in_force and _refuse_unlive_adopters at them, and adds took_from to the take-on row; the test commit adds one gate file and one fixture; the evidence commit adds the fragment.",
+    "done_when": "the done_when's five clauses are carried by the four cases at tests/test_a_live_session_takes_over_an_ended_sessions_plan.py:257,283,303,324, and the file passes 4/4 at the head and fails 4/4 at the base revision (base-arm.log).",
+    "goal": "the node's goal is that a plan whose coordinating session has ended can be taken on by a live session's whole-plan dispatch whatever pointers the ended session holds; reckon/crew/plan_coordinator.py:329 and reckon/crew/lost_session_work.py:715 now read one census-backed running answer, and reckon/crew/dispatch_batch.py:1998 writes the take-on row naming both sessions.",
+    "manifest": "read; it records commits 263d9d462b/069dace68d/ddb8ba9b64, the gate at 4 passed, the base arm at 4 failed, and a broad affected set of 487 passed and 3 failed, with gate.log, base-arm.log and broad.log named.",
+    "write_paths": "the declared exclusive paths are the evidence fragment and the figures directory; the diff touches docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s5.html inside that declaration and no other exclusive path, and every remaining path is a mergeable source or test file."
+  },
+  "justifications": {
+    "durability": "tests/test_a_live_session_takes_over_an_ended_sessions_plan.py:283 fails if adoption reverts to the process-table-only reading, which the base arm shows by reddening with \"which no live process carries\".",
+    "evidence": "the gate at tests/test_a_live_session_takes_over_an_ended_sessions_plan.py runs the done_when's five clauses and its 4-passed result is recorded in the run's gate.log, but the manifest's \"reproduce identically at the base revision\" claim for the three broad-set failures cites no base-revision broad log.",
+    "fit": "the change sits in the modules that already own session liveness, but reckon/crew/lost_sessions.py:132 defines session_running with no caller and a name that fleet_supervisor.py:3668 already gives a different meaning.",
+    "goal_fidelity": "reckon/crew/plan_coordinator.py:462 reads the census-backed running field for plan ownership and reckon/crew/lost_session_work.py:737 reads the same function for adoption, which is the node's stated single-answer deliverable.",
+    "reuse": "reckon/crew/harness_sessions.py:117 extends its module's own _records/_preference reading and reckon/crew/session_host.py:585 wraps live_census rather than re-deriving liveness; a search for an existing running-session answer found only fleet_supervisor.session_running, which answers zellij server presence and not a harness session id.",
+    "scope_discipline": "every changed path is inside the declared evidence fragment or is a mergeable module and test file, though reckon/crew/lost_sessions.py:132 adds a public helper the goal does not use."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a plan whose coordinating session has ended can be taken on by a live session's whole-plan dispatch whatever pointers the ended session holds; reckon/crew/plan_coordinator.py:329 and reckon/crew/lost_session_work.py:715 now read one census-backed running answer, and reckon/crew/dispatch_batch.py:1998 writes the take-on row naming both sessions.\nVERDICT done_when: the done_when's five clauses are carried by the four cases at tests/test_a_live_session_takes_over_an_ended_sessions_plan.py:257,283,303,324, and the file passes 4/4 at the head and fails 4/4 at the base revision (base-arm.log).\nVERDICT write_paths: the declared exclusive paths are the evidence fragment and the figures directory; the diff touches docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s5.html inside that declaration and no other exclusive path, and every remaining path is a mergeable source or test file.\nVERDICT manifest: read; it records commits 263d9d462b/069dace68d/ddb8ba9b64, the gate at 4 passed, the base arm at 4 failed, and a broad affected set of 487 passed and 3 failed, with gate.log, base-arm.log and broad.log named.\nVERDICT diff: read commit by commit against 3222079520; the source commit adds session_host.census_running_sessions, harness_sessions.session_by_pid and lost_sessions.running_sessions/session_running, points coordinator_in_force and _refuse_unlive_adopters at them, and adds took_from to the take-on row; the test commit adds one gate file and one fixture; the evidence commit adds the fragment.\nCALL_SITES: reckon/crew/dispatch_batch.py:1469, reckon/crew/dispatch_batch.py:1780, reckon/crew/dispatch_batch.py:1998, reckon/crew/admission/release.py:652, reckon/crew/lost_session_work.py:737, reckon/crew/plan_coordinator.py:462\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/plan_coordinator.py:462 reads the census-backed running field for plan ownership and reckon/crew/lost_session_work.py:737 reads the same function for adoption, which is the node's stated single-answer deliverable.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: the gate at tests/test_a_live_session_takes_over_an_ended_sessions_plan.py runs the done_when's five clauses and its 4-passed result is recorded in the run's gate.log, but the manifest's \"reproduce identically at the base revision\" claim for the three broad-set failures cites no base-revision broad log.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every changed path is inside the declared evidence fragment or is a mergeable module and test file, though reckon/crew/lost_sessions.py:132 adds a public helper the goal does not use.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_live_session_takes_over_an_ended_sessions_plan.py:283 fails if adoption reverts to the process-table-only reading, which the base arm shows by reddening with \"which no live process carries\".\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: the change sits in the modules that already own session liveness, but reckon/crew/lost_sessions.py:132 defines session_running with no caller and a name that fleet_supervisor.py:3668 already gives a different meaning.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/crew/harness_sessions.py:117 extends its module's own _records/_preference reading and reckon/crew/session_host.py:585 wraps live_census rather than re-deriving liveness; a search for an existing running-session answer found only fleet_supervisor.session_running, which answers zellij server presence and not a harness session id.\nOWNER reuse: worker\nFINDING reckon/crew/lost_sessions.py:132 non-blocking: session_running is defined and never called from reckon/ or tests/, and its name collides with fleet_supervisor.session_running (a zellij server check), so an unused helper invites a wrong import and the one-answer invariant is carried by running_sessions alone.\nFINDING reckon/crew/lost_session_work.py:534 non-blocking: the automatic lost-session pass still selects a coordinator with row.get(\"live\") (dispatching now) although the manual adopt path now uses running, so a running-but-idle session is offered adoption by one surface and not the other; the divergence predates this node but the node is what made both surfaces answer the same question.\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s5.html:26 non-blocking: the fragment states the three broad-set failures \"fail identically at the base revision\" while the run kept no base-revision broad log, so the claim has no receipt a later reader could open; this review re-derived it and found 3 failed and 1 passed at 3222079520.\nREDERIVED: gate.log records \"4 passed in 1.46s\" and base-arm.log records \"4 failed\" for the same file; re-read from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5/gate.log and .../base-arm.log, and the 4 passed was reproduced by this review at the head.\nGATE_RERUN: TMPDIR=/tmp PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_live_session_takes_over_an_ended_sessions_plan.py at ddb8ba9b646178d94538d01d3d49445468fe7866: passed \u2014 4 passed in 1.45s, with reckon.crew.lost_sessions resolving to this worktree.\nCONTROL_CHECK: the declared base arm, the same gate file run against base revision 3222079520 while the head's source is reverted: reddened \u2014 all four ids failed, with \"queued: 0\" on the take-on case, \"which no live process carries\" on the adopt case, the stale \"not running\" regex on the refusal case, and \"queued: 3\" on the live-coordinator case.",
+  "rederived_number": "gate.log records \"4 passed in 1.46s\" and base-arm.log records \"4 failed\" for the same file; re-read from /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5/gate.log and .../base-arm.log, and the 4 passed was reproduced by this review at the head.",
+  "review_run_id": "r-20261214T074042978355-review-of-a-run-recovers-without-a-hand-edit-s5-ddb8ba9b6461",
+  "reviewed_base_sha": "32220795209cc2273bf5c8303cdb53fa5aa76429",
+  "reviewed_head_sha": "ddb8ba9b646178d94538d01d3d49445468fe7866",
+  "reviewed_run_id": "r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T07:47:40.847303+00:00",
+  "total": 107
+}
