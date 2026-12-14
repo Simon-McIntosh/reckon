@@ -2460,6 +2460,108 @@ def _refuse_a_comment_the_plan_cannot_hold(
         )
 
 
+def _the_plan_at_head(snapshot: _PlanWriteSnapshot) -> bytes | None:
+    """The plan's committed bytes, or None when HEAD does not hold the path."""
+    relative = snapshot.path.relative_to(snapshot.checkout).as_posix()
+    shown = _git(snapshot.checkout, "show", f"HEAD:{relative}", check=False)
+    if shown.returncode:
+        return None
+    return shown.stdout.encode("utf-8")
+
+
+def _intended_landing_comment(
+    snapshot: _PlanWriteSnapshot,
+) -> dict[str, Any] | None:
+    """This run's landing comment as the snapshot intended to write it."""
+    from reckon import _plan_html
+
+    for source in (snapshot.expected_content, snapshot.content):
+        if not source:
+            continue
+        try:
+            state = _plan_html.read_state(source.decode("utf-8"))
+        except (TypeError, ValueError, UnicodeDecodeError):
+            continue
+        entries = (state.get("comments") or {}).get(snapshot.comment_anchor or "", [])
+        for entry in entries:
+            if str(entry.get("id") or "") == snapshot.comment_id:
+                return dict(entry)
+    return None
+
+
+def _adopt_the_committed_plan(
+    snapshot: _PlanWriteSnapshot, current: bytes, head_bytes: bytes
+) -> _PlanWriteSnapshot | None:
+    """Take a committed plan that no longer holds this run's comment.
+
+    A second writer may commit the plan from a copy it read before this landing
+    wrote its comment, so the committed document is the whole of the bytes on
+    disk and the landing's comment is gone. The comment is this run's record on
+    the plan, so it is appended to the committed document again and the commit
+    proceeds; refusing would leave the ledger row untracked and the reviewed
+    head unmerged for a coordinator to finish by hand.
+
+    Nothing is appended when the plan no longer declares the run's section: the
+    comment has nowhere to go, and the landing keeps its refusal.
+    """
+    from reckon import _plan_html
+
+    try:
+        text = current.decode("utf-8")
+        state = _plan_html.read_state(text)
+    except (TypeError, ValueError, UnicodeDecodeError):
+        return None
+    preimage = current
+    anchor = snapshot.comment_anchor or ""
+    entries = (state.get("comments") or {}).get(anchor, [])
+    if not any(str(item.get("id") or "") == snapshot.comment_id for item in entries):
+        # Only a comment this landing rendered itself is re-appended: a landing
+        # whose comment a worker recorded in its own plan commit (`landing`
+        # with no rendered payload) owns no bytes to rewrite here, and the
+        # merge that carries the worker's record keeps its refusal.
+        intended = _intended_landing_comment(snapshot)
+        if (
+            intended is None
+            or snapshot.expected_content is None
+            or anchor not in _declared_sections(state)
+        ):
+            return None
+        comments = {
+            key: list(items) for key, items in (state.get("comments") or {}).items()
+        }
+        comments.setdefault(anchor, []).append(intended)
+        payload = {
+            **state,
+            "comments": comments,
+            "version": int(state.get("version") or 0) + 1,
+            "modified": _store.date.today().isoformat(),
+        }
+        try:
+            rendered = _plan_html.write_state(
+                text, payload, drop_authored_impl_meta=True
+            )
+        except ValueError:
+            return None
+        _store.write_atomically(
+            snapshot.path,
+            lambda target: target.write(rendered.encode("utf-8")),
+            binary=True,
+            mode=snapshot.path.stat().st_mode,
+        )
+        current = rendered.encode("utf-8")
+    return replace(
+        snapshot,
+        content=preimage,
+        mode=snapshot.path.stat().st_mode,
+        index=snapshot.index_entry(),
+        head_entry=snapshot.committed_entry(),
+        head_content=head_bytes,
+        expected_content=current,
+        rollback_content=None,
+        commit_attempted=False,
+    )
+
+
 def _adopt_a_plan_edited_after_the_snapshot(
     snapshot: _PlanWriteSnapshot, current: bytes
 ) -> _PlanWriteSnapshot | None:
@@ -2470,7 +2572,27 @@ def _adopt_a_plan_edited_after_the_snapshot(
     HEAD and the snapshot both predate the write the editor already completed.
     State-only changes must reproduce from HEAD; structural changes require
     the store's content-bound receipt. Unrecorded authored edits still refuse.
+
+    A document on disk that is exactly HEAD's plan is a committed document,
+    whatever it holds: a landing writes nothing over it, so its bytes become
+    the commit's base, and a comment this run had already written and a second
+    writer's commit dropped is appended to them again.
     """
+    head_bytes = _the_plan_at_head(snapshot)
+    if head_bytes is not None and current == head_bytes:
+        if not snapshot.comment_id:
+            return replace(
+                snapshot,
+                content=current,
+                mode=snapshot.path.stat().st_mode,
+                index=snapshot.index_entry(),
+                head_entry=snapshot.committed_entry(),
+                head_content=head_bytes,
+                expected_content=current,
+                rollback_content=None,
+                commit_attempted=False,
+            )
+        return _adopt_the_committed_plan(snapshot, current, head_bytes)
     if not snapshot.comment_id:
         return None
     try:
@@ -2638,6 +2760,10 @@ def _commit_with_plan_snapshot(
         adopted = _adopt_a_plan_edited_after_the_snapshot(snapshot, current)
         if adopted is not None:
             checkpoint = adopted
+            # An adopted committed plan may have had this run's comment
+            # appended to it, so the commit's expected bytes are the document
+            # on disk now rather than the preimage that met the refusal.
+            current = checkpoint.path.read_bytes()
         else:
             from bs4 import BeautifulSoup
 
