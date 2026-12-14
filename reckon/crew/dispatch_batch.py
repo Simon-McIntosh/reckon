@@ -1282,20 +1282,26 @@ def _coordinated_answer(session: str) -> str:
 
 
 def plan_taken_on_row(
-    project: str, plan: str, session: str, *, at: str | None = None
+    project: str,
+    plan: str,
+    session: str,
+    *,
+    at: str | None = None,
+    took_from: str = "",
 ) -> dict[str, Any]:
-    """One watch row naming the plan a session took on and the session.
+    """One watch row naming the plan a session took on and who it came from.
 
     The row carries no ``session``: it is a broadcast about a plan rather than
     one coordinator's run, so a follower on every live session in the project
     reads it, the taking session's own pane included. The taking session rides
-    ``took_by`` as a structured field beside the free-text ``detail`` clause a
-    formatter may render, so a reader that must know who took the plan reads the
-    field rather than parsing the clause.
+    ``took_by`` and the session it was taken from rides ``took_from``, each a
+    structured field beside the free-text ``detail`` clause a formatter may
+    render, so a reader that must know who took the plan, or which ended session
+    had coordinated it, reads the field rather than parsing the clause.
     """
     from datetime import UTC, datetime
 
-    return {
+    row = {
         "project": project,
         "event": PLAN_TAKEN_ON_EVENT,
         "kind": PLAN_TAKEN_ON_EVENT,
@@ -1304,6 +1310,10 @@ def plan_taken_on_row(
         "took_by": session,
         "detail": f"session {session} took on plan {plan}",
     }
+    if took_from and took_from != session:
+        row["took_from"] = took_from
+        row["detail"] = f"session {session} took on plan {plan} from session {took_from}"
+    return row
 
 
 class _QueueReads:
@@ -1985,7 +1995,7 @@ def queue_plan(
         with contextlib.suppress(Exception):
             runs._append_watch_lines(
                 runs.watch_stream_path(project),
-                [plan_taken_on_row(project, plan, session)],
+                [plan_taken_on_row(project, plan, session, took_from=prior_coordinator)],
             )
     return {
         "ok": result["ok"],
