@@ -1,0 +1,73 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/manifest_faults.py:_gate_command_faults",
+    "reckon/crew/promotion_gate.py:_require_runnable_gate_command",
+    "reckon/crew/promotion_gate.py:1321",
+    "reckon/crew/review_landing.py:168"
+  ],
+  "completed_at": "",
+  "control_check": "restoring the bracketed exemption (adding (){}[] back to _COMMAND_SYNTAX, the classification the plan names as section 3's) reddened - 6 failed, 8 passed, EXIT=1, the six being the two new sentences across the classifier, delivery and replay cases while the eight pre-existing cases stayed green, matching base-arm.log exactly",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T15:16:03Z",
+  "findings": [
+    {
+      "file": "tests/test_a_gate_line_that_is_a_sentence_is_never_run.py",
+      "line": "336",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assertion `argv[2].endswith(command.split(\" \", 1)[1]) or command in argv[2]` compares the recorded argv against the command string the test itself passed in, so it is near-tautological and holds for most manglings of the line; the discriminating assertions are the `len(run.calls) == 1` and `integrated_verdict == \"passed\"` lines beside it, so the durability score rests on those rather than on this one."
+    },
+    {
+      "file": "docs/plans/a-run-recovers-without-a-hand-edit.html",
+      "line": "327",
+      "severity": "non-blocking",
+      "text": "non-blocking: the s15 done_when says that at the dispatch base the two new sentences are \"replayed\", but the delivered base arm shows both were already refused at the merge by later rules (program-not-found for the findings paragraph, parenthetical prose selection for the revision-and-count line) and no process started, so the landed behaviour change is the delivery-time naming and the uniform refusal reason, not the prevention of a replay; the worker's own evidence fragment states this correctly, so the wording is the plan's to correct."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_gate_line_that_is_a_sentence_is_never_run.py tests/test_a_gate_that_only_submits_measures_nothing.py tests/test_a_manifest_is_refused_for_what_promotion_refuses.py tests/test_a_suite_arm_is_repointed_keeping_the_delivered_file.py at 6fa29c12b527e7a1d4c665a0d6ec1517b74b51d8: passed - 49 passed in 3.48s, EXIT=0",
+  "item_verdicts": {
+    "diff": "read commit by commit against 256d484d: 295d6ecd changes the classifier, facb9512 and 6fa29c12 land the evidence fragment, +129/-9 across three files",
+    "done_when": "the done_when names the two sentences and section 3's three shapes; the new test module asserts both at delivery and at replay, and the gate ran 49 passed / EXIT=0 at the head",
+    "goal": "the node goal is that a tests: line reporting a result in parentheses is named a defect at delivery and never run; reckon/crew/manifest_faults.py:99 and :279 deliver exactly that",
+    "manifest": "read; it records status complete, three commits, the literal gate command, head-gate.log 49 passed EXIT=0 and base-arm.log 6 failed EXIT=1",
+    "write_paths": "declared paths were the s15 evidence fragment and its figure directory; the evidence fragment is inside them and no figure was required or added"
+  },
+  "justifications": {
+    "durability": "tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:156 fails when the brackets are restored (reproduced: 6 red, the 8 pre-existing cases green), and :210/:261 assert run.calls == [] so a replay that starts a shell reddens them.",
+    "evidence": "The gate at 6fa29c12b527 passed 49 tests, 0 failed, EXIT=0 (head-gate.log line 4 and my re-run), and the base arm at 256d484d shows the same file 6 failed / 8 passed (base-arm.log), matching the declared control.",
+    "fit": "The change widens the existing exemption set and updates the comment above reckon/crew/manifest_faults.py:99 in the module's own idiom rather than adding a second classifier, and the added file and symbol names carry no plan or stage label.",
+    "goal_fidelity": "reckon/crew/manifest_faults.py:99 drops the grouping brackets from _COMMAND_SYNTAX, so gate_command_sentence returns both prose shapes and manifest_faults.py:279 names each a manifest defect while promotion_gate.py:1321 and review_landing.py:168 start no process for either.",
+    "reuse": "The repair extends the owner of the capability (manifest_faults.gate_command_sentence, used by all four promotion and landing paths); the neighbouring parenthetical-prose rule at reckon/crew/promotion_gate.py:356 is narrowed by a shell-operator guard for its own readers and is not duplicated by this edit.",
+    "scope_discipline": "The diff touches three paths, +129/-9: the declared evidence fragment plus reckon/crew/manifest_faults.py and the new test module, the source and test files a section-level change to this classifier necessarily reaches; no plan document, state, lock or figure was touched."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a tests: line reporting a check's result in parentheses is named a manifest defect at delivery and never run; reckon/crew/manifest_faults.py:99 removes the brackets from the command-syntax exemption and :279 returns the sentence fault.\nVERDICT done_when: the done_when names the two prose shapes plus section 3's three shapes; tests/test_a_gate_line_that_is_a_sentence_is_never_run.py asserts all of them at delivery and at replay, and the manifest records 49 passed / EXIT=0 at the head.\nVERDICT write_paths: declared paths are the s15 evidence fragment and its figure directory; the fragment is inside them, no figure was required, and the two source-side files the section's change needs are mergeable paths a review does not treat as a scope breach.\nVERDICT manifest: read; it states complete, three commits, the literal gate command, head-gate.log at 49 passed EXIT=0 and base-arm.log at 6 failed EXIT=1 with the mutation it names.\nVERDICT diff: read commit by commit against 256d484d: 295d6ecd changes the classifier and its docstring, facb9512 and 6fa29c12 land and then correct the evidence fragment, +129/-9 across three files.\nCALL_SITES: reckon/crew/manifest_faults.py:_gate_command_faults, reckon/crew/promotion_gate.py:_require_runnable_gate_command, reckon/crew/promotion_gate.py:1321, reckon/crew/review_landing.py:168\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/manifest_faults.py:99 drops the grouping brackets from _COMMAND_SYNTAX, so both prose shapes are returned by gate_command_sentence and named a defect, while no replay path starts a process for either.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: the head gate at 6fa29c12b527 is 49 passed / EXIT=0 (head-gate.log line 4) and the base arm at 256d484d is 6 failed / 8 passed (base-arm.log), both re-derived.\nOWNER evidence: coordinator\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the diff touches three paths, +129/-9, all of them the classifier, its test module and the declared evidence fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s15.html.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:156 reddens when the brackets are restored (reproduced: 6 failed, 8 passed) and :210/:261 assert run.calls == [] so a shell started for a sentence fails.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the edit widens the existing exemption set and rewrites the comment above reckon/crew/manifest_faults.py:99 in the module's own idiom, and neither the added file nor its symbols carry a plan or stage label.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: the repair extends the owner every promotion path already calls; the narrower parenthetical-prose rule at reckon/crew/promotion_gate.py:356 keeps its own shell-operator guard and is not duplicated by this edit.\nOWNER reuse: worker\nFINDING tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:336 non-blocking: the argv assertion compares the recorded line against the command the test itself passed in, so it is near-tautological; the len(run.calls) and integrated_verdict assertions beside it carry the durability.\nFINDING docs/plans/a-run-recovers-without-a-hand-edit.html:327 non-blocking: the done_when says the two sentences are replayed at the base, but the base arm shows both were already refused at the merge by later rules and no process started; the delivered evidence states this correctly.\nREDERIVED: the manifest claims 14 passed for the gate file alone; re-running tests/test_a_gate_line_that_is_a_sentence_is_never_run.py at 6fa29c12b527 gives 14 passed in 1.27s, EXIT=0, and head-gate.log line 4 records '49 passed in 3.35s' for the surrounding set.\nGATE_RERUN: the four-file gate command the manifest names at 6fa29c12b527e7a1d4c665a0d6ec1517b74b51d8: passed - 49 passed in 3.48s, EXIT=0.\nCONTROL_CHECK: restoring the bracketed exemption to _COMMAND_SYNTAX, the section-3 classification: reddened - 6 failed, 8 passed, EXIT=1, the six new-sentence cases across classifier, delivery and replay, matching base-arm.log.\n",
+  "rederived_number": "the manifest's artifacts line claims 14 passed for tests/test_a_gate_line_that_is_a_sentence_is_never_run.py alone; re-deriving it at 6fa29c12b527 by running that file alone gives 14 passed in 1.27s, EXIT=0, and the surrounding set gives 49 passed, matching head-gate.log line 4 '49 passed in 3.35s' and EXIT=0 on line 5",
+  "review_run_id": "r-20261214T151529299277-review-of-a-run-recovers-without-a-hand-edit-s15-6fa29c12b527",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "6fa29c12b527e7a1d4c665a0d6ec1517b74b51d8",
+  "reviewed_run_id": "r-20261214T150121987204-a-run-recovers-without-a-hand-edit-s15",
+  "rubric": "",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 18,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:23:23.118003+00:00",
+  "total": 105
+}
