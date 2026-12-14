@@ -1188,8 +1188,8 @@ def _relaunch_backend_settings(
     record: Mapping[str, Any],
     backend: dict[str, Any],
     config: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    """The settings a resume launches with, following the flight layer's move.
+) -> tuple[dict[str, Any], bool]:
+    """The settings a resume launches with, and whether its launcher moved.
 
     A run pointer records the absolute path its first launch resolved, and a
     launcher installed elsewhere leaves that path behind — sometimes still an
@@ -1211,6 +1211,10 @@ def _relaunch_backend_settings(
     always did. A flight layer that names no command for the backend, or names
     one that resolves nowhere, leaves the recorded command to the pre-flight,
     whose refusal names the recorded path and every search path it consulted.
+
+    The choice has exactly three cases, and the second value says whether the
+    launch moved from the recorded command, so the run record keeps that fact
+    rather than leaving a reader to compare two spellings of one binary.
     """
     backend_name = str(record.get("backend") or "")
     try:
@@ -1245,13 +1249,20 @@ def _relaunch_backend_settings(
                 candidate = None
                 live_resolved = None
 
-    if candidate is not None and live_resolved != recorded_resolved:
-        return candidate
+    if candidate is not None and (
+        recorded_resolved is None or live_resolved != recorded_resolved
+    ):
+        # Case one: the flight layer resolves this backend to a different
+        # executable than the recorded command does, so its entry is launched.
+        return candidate, True
     if recorded_resolved is not None:
-        return backend
-    if recorded_refusal is not None:
-        raise recorded_refusal
-    return backend
+        # Case two: both spellings resolve to one executable, so the recorded
+        # composition stands and the launch has not moved.
+        return backend, False
+    # Case three: neither resolves. The pre-flight's refusal names the recorded
+    # path and every search path it consulted.
+    assert recorded_refusal is not None, "a recorded command either resolves or refuses"
+    raise recorded_refusal
 
 
 def _recorded_manifest_path(record: Mapping[str, Any], run_id: str) -> str:
@@ -1630,7 +1641,7 @@ def resume_plan(
     # refuses a dispatch: no pointer field, no advice file, no stream. A
     # recorded command the launcher has left behind is replaced here by the one
     # the flight layer resolves for this backend now.
-    backend = _relaunch_backend_settings(record, backend, config)
+    backend, launcher_moved = _relaunch_backend_settings(record, backend, config)
     attempt_started_at = _utc_now()
     manifest_path = _recorded_manifest_path(record, run_id)
     # A refusal that was carrying advice while the run's previous attempt still
@@ -1718,6 +1729,10 @@ def resume_plan(
         # recorded; this names what the attempt actually runs, so a launcher
         # that moved is visible without reading the launch log.
         current["launched_command"] = launched_command
+        # Whether the launcher-move decision changed the executable. Recorded
+        # from the choice itself, which compares resolved executables, so a
+        # reader is not left to compare two spellings of the same binary.
+        current["launcher_moved"] = launcher_moved
         current["session_resumed"] = _launched_prior_session(plan) is not None
         # A capacity swap moved the model, not the lane, so the record gains a
         # model_changes entry beside lane_changes rather than a lane change: the
