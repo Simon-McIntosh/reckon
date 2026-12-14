@@ -32,6 +32,7 @@ from reckon.cli import main as cli_main
 from reckon.crew import landing_measure, promotion_requests, queue_landing
 from reckon.crew import review as review_module
 from reckon.crew.node import CrewError
+from reckon.crew.promotion_records import SUITE_DELTA_WAIVER_RULE
 from reckon.crew.runs import _write_json, pointer_path
 from tests.helpers.git import git as _git
 from tests.helpers.landing_repository import in_place_scheduler
@@ -109,8 +110,21 @@ def _write_run(
     run_id: str,
     *,
     head_failure_ids: list[str] | None = None,
+    arm_command: str = ARMS_RECORDED,
+    declared_command: str = DECLARED_COMMAND,
+    separate_arm_log: bool = False,
 ) -> dict[str, object]:
-    """A live run whose arms ran their own command, not the armed one."""
+    """A live run whose arms ran ``arm_command``.
+
+    By default the arms ran their own command, not the armed one, so the pair is
+    an arm mismatch. Passing the armed command for both ``arm_command`` and
+    ``declared_command`` builds a complete, matched pair instead.
+
+    A matched pair that adds a failure must cite its own arm log: the promotion
+    gate and the failing arm are then two records rather than one, so the gate
+    stays the passing one the completion presents while the arm reports the
+    failure it measured.
+    """
     config_home = tmp_path / "config"
     config_home.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(config_home))
@@ -145,6 +159,21 @@ def _write_run(
     head = _git(worktree, "rev-parse", "HEAD")
     gate_log = tmp_path / f"gate-{run_id}.log"
     gate_log.write_text("1 passed\nEXIT=0\n", encoding="utf-8")
+    log_for_arms = gate_log
+    if separate_arm_log:
+        log_for_arms = tmp_path / f"arm-{run_id}.log"
+        if head_failure_ids:
+            log_for_arms.write_text(
+                "".join(
+                    f"FAILED {failure} - AssertionError\n"
+                    for failure in head_failure_ids
+                )
+                + f"========================= {len(head_failure_ids)} failed in "
+                "0.01s =========================\nEXIT=1\n",
+                encoding="utf-8",
+            )
+        else:
+            log_for_arms.write_text("1 passed\nEXIT=0\n", encoding="utf-8")
     manifest = tmp_path / f"manifest-{run_id}.md"
     manifest.write_text(
         "\n".join(
@@ -154,12 +183,11 @@ def _write_run(
                 f"commits: {head}",
                 f"tests: {ARMED_COMMAND}",
                 f"test_logs: [{gate_log}]",
-                "baseline_suite: "
-                + json.dumps(_suite_observation(ARMS_RECORDED, base)),
+                "baseline_suite: " + json.dumps(_suite_observation(arm_command, base)),
                 "after_suite: "
                 + json.dumps(
                     _suite_observation(
-                        ARMS_RECORDED, head, head_failure_ids, str(gate_log)
+                        arm_command, head, head_failure_ids, str(log_for_arms)
                     )
                 ),
             ]
@@ -177,7 +205,7 @@ def _write_run(
             "base_sha": base,
             "suite_command": ARMED_COMMAND,
             "gate_declaration": {
-                "command": DECLARED_COMMAND,
+                "command": declared_command,
                 "reason": "the node's programs only run where this tree is",
             },
             "launch": "in-harness",
@@ -357,3 +385,68 @@ def test_a_waiver_never_covers_a_failure_the_held_arms_add(
 
     assert added in str(refused.value)
     assert not _on_primary(run["repository"], str(run["head"]))
+
+
+def _scratch(tmp_path: Path, name: str) -> Path:
+    """A fresh directory for one run, so several runs share one tmp_path."""
+    directory = tmp_path / name
+    directory.mkdir()
+    return directory
+
+
+def _one_line(text: str) -> str:
+    """Fold help-text wrapping to single spaces before matching a rule."""
+    return " ".join(text.split())
+
+
+def test_the_help_and_the_refusal_state_one_waiver_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The flag's help, the refusal and the behaviour all state one rule.
+
+    The two cases the rule distinguishes both promote: a complete, matched pair
+    that adds a failure is waived by the reason the coordinator gives, and a
+    waiver given for arms that ran a different command records those arms as
+    unmeasured.
+    """
+    helped = CliRunner().invoke(cli_main, ["crew", "complete", "--help"])
+    assert helped.exit_code == 0, helped.output
+    assert _one_line(SUITE_DELTA_WAIVER_RULE) in _one_line(helped.output)
+
+    # The refusal a mismatched pair with no waiver reaches names the same rule.
+    unmatched = _write_run(_scratch(tmp_path, "unmatched"), monkeypatch, "r-n1")
+    _store_review(unmatched)
+    with pytest.raises(CrewError) as refused:
+        _land_by_the_pass(str(unmatched["run_id"]))
+    assert _one_line(SUITE_DELTA_WAIVER_RULE) in _one_line(str(refused.value))
+
+    # A complete, matched pair that adds a failure is waived and lands.
+    added = "tests/test_one.py::test_new"
+    matched = _write_run(
+        _scratch(tmp_path, "matched"),
+        monkeypatch,
+        "r-n2",
+        head_failure_ids=[added],
+        arm_command=ARMED_COMMAND,
+        declared_command=ARMED_COMMAND,
+        separate_arm_log=True,
+    )
+    _store_review(matched)
+    landed = _complete(matched, "--waive-suite-delta", WAIVER_REASON)
+    assert landed.exit_code == 0, landed.output
+    row = _row(matched["repository"], str(matched["run_id"]))
+    assert row["suite_delta"]["status"] == "waived"
+    assert row["suite_delta"]["added_failure_ids"] == [added]
+    assert row["suite_delta"]["waiver_covered_fields"] == []
+    assert _on_primary(matched["repository"], str(matched["head"]))
+
+    # Arms that ran only a different command are waived as unmeasured and land.
+    differing = _write_run(_scratch(tmp_path, "differing"), monkeypatch, "r-n3")
+    _store_review(differing)
+    landed = _complete(differing, "--waive-suite-delta", WAIVER_REASON)
+    assert landed.exit_code == 0, landed.output
+    row = _row(differing["repository"], str(differing["run_id"]))
+    assert row["suite_delta"]["status"] == "waived"
+    assert row["suite_delta"]["added_failure_ids"] == []
+    assert row["suite_delta"]["waiver_covered_fields"]
+    assert _on_primary(differing["repository"], str(differing["head"]))
