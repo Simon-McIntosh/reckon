@@ -1,0 +1,34 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "Restricting the plan adoption to a comment this attempt rendered (the guard at the dispatch base) reddened test_a_review_promotion_meets_a_committed_plan_write \u2014 gate-base.log at 256d484d shows it failing with 'plan content changed after the snapshot; preserving the other writer's plan' at 1 failed, 1 passed, EXIT=1, exactly the case the declaration names.",
+  "dispatched_at": "2026-12-14T15:47:07Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s16.html",
+      "line": 26,
+      "severity": "non-blocking",
+      "text": "the fragment states the six neighbouring files are `22 passed in 10.83s` at the dispatch base, but the run directory holds no base-revision log over those six files: gate-base.log runs only the new test file, so the base result for the neighbours is asserted without a receipt (the head result, 22 of the gate's 24 passed, is in gate-head.log)."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<review worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_review_promotion_meets_a_concurrent_plan_write.py tests/test_a_landing_meets_a_concurrent_plan_write.py tests/test_a_landing_survives_a_plan_edit.py tests/test_no_promotion_leaves_an_uncommitted_plan.py tests/test_a_review_named_by_node_promotes.py tests/test_a_promoted_plan_review_is_committed.py tests/test_a_figure_review_promotes_without_text_scores.py at 2a9ce27640e83ce338ddd6c568280feb3019329b: passed \u2014 24 passed in 13.71s, EXIT=0 (log /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T154628671670-review-of-a-run-recovers-without-a-hand-edit-s16-2a9ce27640e8/gate-rerun-head.log).",
+  "project": "reckon",
+  "rederived_number": "24 passed \u2014 gate-head.log's summary line reads `24 passed in 13.03s` and its progress line carries 24 marks; re-derived independently as 2 test functions in tests/test_a_review_promotion_meets_a_concurrent_plan_write.py plus 22 across the six neighbouring files (grep -c '^def test_'), which is 24.",
+  "review_run_id": "r-20261214T154628671670-review-of-a-run-recovers-without-a-hand-edit-s16-2a9ce27640e8",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "2a9ce27640e83ce338ddd6c568280feb3019329b",
+  "reviewed_run_id": "r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T16:05:00Z",
+  "total": 113
+}
