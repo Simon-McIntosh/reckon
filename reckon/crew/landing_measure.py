@@ -4319,8 +4319,22 @@ def _measure_run(
     rate = sized_rate(median_seconds_per_file(stored), previous)
 
     def sized(file_count: int) -> tuple[int, float]:
-        """The worker count and bound one arm over this population is given."""
-        return arm_size(timeout, file_count, rate)
+        """The worker count and bound one arm over this population is given.
+
+        A population of several files is read at least as wide as the importer
+        population, so a project with no recorded measurement to price its
+        files from reads a large armed population across workers under the
+        floor rather than one file at a time, and a pair priced from history is
+        sized from the same projection the population arm uses.
+
+        A single file is not a population to spread: a worker count buys it no
+        wall clock, and its bound stays sized from its own cost instead of
+        being pinned to the floor. The isolated re-run of one added failure is
+        exactly that case, and a failure that legitimately takes longer than
+        the floor would otherwise be ended mid-run and its landing refused.
+        """
+        minimum = POPULATION_WORKERS if file_count > 1 else 1
+        return arm_size(timeout, file_count, rate, minimum_workers=minimum)
 
     environment, argv = armed_argv(command, node_tests)
     if not argv:
