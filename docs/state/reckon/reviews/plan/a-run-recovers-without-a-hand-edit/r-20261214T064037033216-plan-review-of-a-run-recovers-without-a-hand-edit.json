@@ -1,0 +1,59 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T06:41:20Z",
+  "findings": [
+    {
+      "anchor": "reckon/crew/lost_sessions.py:55",
+      "id": "duplicate_owner-1",
+      "reason": "\u00a75's negative control is stated against a \"live session record\" that no reader in the tree defines, so the deliverable must name the census record and require the coordinated-by check and the adopt check to share one answer, or the plan sanctions a fork of the liveness rule.",
+      "text": "\u00a75 needs one answer to \"is this session live\" and the tree already answers it twice with different reach: `live_process_sessions` (:55) scans the process table for the session id as a whole argument, and `live_census_pairs` (:110) reads the session-host census, whose own docstring states the test is \"the pair's presence rather than a running follower\" \u2014 exactly \u00a75's \"before its follower is armed\"; the current adopt check uses only the process-table reader (reckon/crew/lost_session_work.py:734, reached from `_refuse_unlive_adopters` at :715), while whole-plan ownership is derived separately from live pointers (reckon/crew/dispatch_batch.py:1366), so a node implementing \u00a75 as written adds a third reading and the two surfaces can disagree about the same session",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/promotion.py:2141",
+      "id": "duplicate_owner-2",
+      "reason": "the deliverable must require the existing write guard and its retry to carry the re-read, or the node grows a second landing path whose retry policy drifts from the first.",
+      "text": "\u00a74's endpoint (finish against the newer plan, keep the other writer's content, commit the ledger row, retire the pointer) needs a re-read-and-reapply and an index-lock wait, both of which the landing already owns: `_PlanWriteSnapshot.require_owned_content` (:2141) is the refusal to lift, `_restore_landing_writes` (reckon/crew/promotion_scope.py:2612) is the rollback the base path already performs, `merge._run_waiting_out_a_held_index_lock` bounds the index writes (`_INDEX_LOCK_RETRY_ATTEMPTS`, reckon/crew/promotion_scope.py:2849), and reckon/_plan_html.py owns plan-HTML writing; a node that implements \"land under a concurrent write\" as a new path forks all four, and the ledger commit in \u00a74's done-when would be produced by a writer those owners do not reconcile",
+      "type": "duplicate_owner",
+      "would_change": true
+    },
+    {
+      "anchor": "reckon/crew/manifest_faults.py:262",
+      "id": "duplicate_owner-3",
+      "reason": "the section's deliverable states both behaviours without stating that they are one predicate, and a node can satisfy its done-when with two independent checks that disagree on the boundary case.",
+      "text": "\u00a73 requires the same classification of a `tests:` line at two moments \u2014 a delivery-time manifest defect and a landing that refuses to execute the line \u2014 and the tree already parses such a line in `detached_submission` (:262), which lexes segments, walks pass-through wrappers and `sh -c` bodies, and states that \"whether it runs is another rule's question\"; the gate that would execute it is the `sh -c` arm at reckon/crew/review_landing.py:223 built through landing_measure (reckon/crew/landing_measure.py:3361); two classifiers at those two sites drift, so one predicate must be the owner",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2fa9dca1cfa7615ca2925585caca86356cab0f3d",
+  "plan_fingerprint": "bb73309d877fc4cb0bd1fd46013cf9fd0bcf5ef701172206ab3282b3c65f84fb",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T064037033216-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "d4cc12a2aa64e672b054c728877223dfdfb366f4",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 each endpoint reduces to one narrow interface over machinery that already exists (one resolver call plus a record field in \u00a71, one predicate-map entry plus one repair field in \u00a72, one shared command classifier in \u00a73, one re-read inside the existing write guard in \u00a74, one liveness answer in \u00a75); none spreads behaviour across parallel wrappers.",
+    "duplicate_owner": "a finding \u2014 three mechanisms the endpoint needs already have owners, and each section as written admits a second implementation of one of them (\u00a75's session liveness, \u00a74's plan write and index lock, \u00a73's manifest-line classification).",
+    "interface_budget": "pass \u2014 public_definitions 3509, cli_options 569, mcp_views 15, refusal_families 25; no section adds a counted family member: \u00a71 adds a run-record field, \u00a72 widens an existing `--set` field set, \u00a74 and \u00a75 add no surface, and \u00a73's one new landing outcome is stated as replacing the misreported \"failed gate\".",
+    "reuse_search": "pass \u2014 every endpoint has an existing owner: \u00a71's fresh-launch resolution is `preflight_launch_command` and `_unresolved_backend_command` (reckon/crew/dispatch_launch.py:1493), \u00a72's control-check predicate is the `_POSITIVE_CONTROL_TESTS` map and `_control_check_states_a_reddening` (reckon/crew/review.py:1919), \u00a73's command lexing is `detached_submission` (reckon/crew/manifest_faults.py:262) which already parses a manifest line and explicitly defers the \"whether it runs\" question this section answers, \u00a74's plan write and index lock are `_PlanWriteSnapshot.require_owned_content` (reckon/crew/promotion.py:2141), `_restore_landing_writes` (reckon/crew/promotion_scope.py:2612) and `merge._run_waiting_out_a_held_index_lock`, and \u00a75's liveness is `live_process_sessions` (reckon/crew/lost_sessions.py:55) and `live_census_pairs` (reckon/crew/lost_sessions.py:110); no section needs machinery the tree lacks.",
+    "thin_wrapper": "pass \u2014 no section proposes a new verb: \u00a72 extends `crew repair --review --set`, which already accepts a review field (reckon/crew_run_commands.py:1955), and \u00a75 extends the existing adoption refusal rather than adding an adopt command."
+  },
+  "section_digests": {
+    "_document": "d69b4c0561aa72c6c84d1f08483d8cae7ab6f87ad481a37f4926cf9faf0bdaad",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "3cfce2aadc2c5ada5f83c0ab5c257c27acdd564ccff2af3b666fa3b7ffc36cbd",
+    "s3": "dc97d8cc757a845b9bfacecf98eac4fb714c41c7ee933f42d92709fad92ca028",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "f47a1133f2ce44bf860cbf8809e95640b4c5c04b8c7b48678a58bddff67f520f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T06:44:56.356418+00:00",
+  "total": null
+}
