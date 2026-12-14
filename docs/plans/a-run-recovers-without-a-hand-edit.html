@@ -19,7 +19,8 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
@@ -138,6 +139,57 @@
       no follower process carrying its id and is accepted. Adoption under the ended session's own id, whose session
       record still persists, is refused, as is an id no record names, and a plan
       whose coordinator is still live keeps answering that it is coordinated.</p>
+
+    <h2 id="s6">§6 — A resume launches the flight layer's launcher even when the old one remains</h2>
+<section data-reckon="section" data-id="s6" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§1 landed with a narrower rule than its deliverable states: a resume re-resolves its launcher only when the
+      recorded path no longer resolves. Its review recorded two findings against that boundary (a launcher left on
+      disk by a moved install is still launched, and no test covers a recorded path that exists and differs from the
+      flight layer's), both folded here.</p>
+    <p><strong>Deliverable.</strong> A resume launches the command the flight layer resolves for its backend whenever
+      that differs from the recorded command, including when the recorded path still exists. The run record names
+      both, as §1 already does.</p>
+    <p><strong>Done when</strong> a test writes a pointer whose recorded <code>command</code> is an existing executable
+      stub, beside a flight layer that resolves the same backend to a second stub. At the dispatch base the resume
+      launches the first stub. At the head it launches the second, and the run record names both. §1's three cases
+      still pass unchanged.</p>
+    <p><strong>Negative control.</strong> Restoring the rule that a recorded path which resolves wins makes the new case
+      fail by launching the first stub.</p>
+
+    <h2 id="s7">§7 — A control that holds is accepted however it is phrased</h2>
+<section data-reckon="section" data-id="s7" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§2's review found that its accepted outcomes match only the literal word <em>held</em>, so a control check
+      reading “the control holds” is refused although §2 names a held outcome as acceptable. That finding is folded
+      here.</p>
+    <p><strong>Deliverable.</strong> A control check stating that a control holds, in any tense, is accepted as stating
+      an outcome, and one that names a control with no outcome is still refused.</p>
+    <p><strong>Done when</strong> a test stores parsed reviews whose control checks read “the shuffled-label control
+      holds at p = 0.41” and “the null hypothesis holds”. At the dispatch base both are refused as lacking a control
+      check. At the head both are accepted, §2's accepted and refused cases keep their verdicts, and a check that names
+      a control with no outcome is still refused.</p>
+    <p><strong>Negative control.</strong> Restoring the outcome vocabulary to the literal <em>held</em> makes both new
+      cases fail.</p>
+
+    <h2 id="s8">§8 — A landing's own base arm never names a file its revision lacks</h2>
+<section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>On 14 December the lander refused §1, §2, §4 and §5 with <em>armed promotion requires complete baseline and
+      after suite evidence</em>. For §1 it had measured the arms itself, and its base arm at
+      <code>2f7976dbbe</code> named <code>tests/test_a_resume_follows_the_launchers_move.py</code>, a file only the
+      delivered head carries. pytest stopped with <em>file or directory not found</em> and exit 4, and the landing read
+      that as missing evidence. Each of the four was landed only after the coordinator measured both arms by hand and
+      wrote them into the manifest. The worker's manifest named its test file by absolute worktree path, and the
+      lander's split of files by revision drops such a file correctly when given the repository-relative path.</p>
+    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, its base arm runs only the test files
+      the base revision carries and reaches a pytest summary, and its head arm runs every file the head carries,
+      whatever form the manifest uses to name them. A file left out of an arm is named on the arm's record.</p>
+    <p><strong>Done when</strong> a test builds a temporary repository whose delivered head adds one test file and
+      changes a module other existing test files import, with a run record whose <code>tests:</code> line names the new
+      file by its absolute worktree path, and has the landing measure that run's arms. At the dispatch base the base
+      arm exits 4 naming the new file as not found and the landing refuses the run as missing suite evidence. At the
+      head the base arm reaches a pytest summary without the new file, the head arm runs it, the base arm's record names
+      it as left out, and the pair is judged by its failure ids.</p>
+    <p><strong>Negative control.</strong> Passing the manifest's absolute path through to the base arm unchanged makes
+      the test fail with the base arm's exit 4.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
