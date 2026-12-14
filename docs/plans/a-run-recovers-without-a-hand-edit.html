@@ -21,7 +21,7 @@
   <meta name="plan-tags" content="crew,reckon-tooling">
   <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
-  <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
+  <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
@@ -207,7 +207,8 @@
       plan ownership and manual adoption read, so the three never disagree about one session. No unused helper of the
       same name is left beside it.</p>
     <p><strong>Done when</strong> a test builds a temporary crew home holding a session whose census host is live and
-      owned by it with no project followed, and a second session with no live host. At the dispatch base the automatic
+      owned by it with no project followed and whose harness record names a live process, so the pass can reach it,
+      and a second session with no live host. At the dispatch base the automatic
       pass treats the first as not running. At the head the automatic pass, plan ownership and manual adoption all treat
       the first as running and the second as not. §5's gate file still passes.</p>
     <p><strong>Negative control.</strong> Restoring the automatic pass's dispatching-now check makes the first session
