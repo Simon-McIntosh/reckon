@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="7">
+<meta name="plan-version" content="8">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -123,7 +123,7 @@
       untracked ledger file, and the second writer's change is present in the committed plan.</p>
 
     <h2 id="s5">§5 — A live session can take over an ended session's plans</h2>
-<section data-reckon="section" data-id="s5" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s5" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> A plan whose coordinating session has ended can be taken on by a live session's
       whole-plan dispatch, whatever pointers the ended session still holds, complete-phase ones included. Its sections
       queue under the new session, and the plan-taken-on row names both sessions. A session can adopt the ended
@@ -219,7 +219,10 @@
     <div class="r-comment-body"><p>Review of r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5 at ddb8ba9b64 (base 3222079520): scores 19/16/18/19/16/19 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse), added_failure_count 0, gate re-ran green, declared base-arm control reddened, three non-blocking findings.</p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5" data-who="reckon-build" data-when="2026-12-14T07:40:39.835Z">
-    <div class="r-comment-body"><p>A plan whose coordinating session has ended now queues under a live session&#x27;s whole-plan dispatch — running is one census-backed answer read by both plan ownership and adoption, complete-phase pointers hold nothing, and the take-on row names both sessions; gate tests/test_a_live_session_takes_over_an_ended_sessions_plan.py 4 passed, base arm 4 failed.</p></div>
+    <div class="r-comment-body"><p>A plan whose coordinating session has ended now queues under a live session's whole-plan dispatch — running is one census-backed answer read by both plan ownership and adoption, complete-phase pointers hold nothing, and the take-on row names both sessions; gate tests/test_a_live_session_takes_over_an_ended_sessions_plan.py 4 passed, base arm 4 failed.</p></div>
+</div>
+<div class="r-comment" data-section="s5" data-id="c-close-s5" data-who="reckon-build" data-when="2026-12-14T08:05:48.902984+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s5">evidence</a></p></div>
 </div>
 </section>
 </main>
