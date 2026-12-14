@@ -1,0 +1,40 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T08:29:13Z",
+  "findings": [],
+  "plan_commit": "6253ef5de0e3d49c456f164d34fd6d39b962878c",
+  "plan_fingerprint": "76f815dc1096f3e1fc3dffe9bc678610642d7596de4400554dfba0c606e0f4ae",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 9,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T082724718217-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "840fe65076cab52442dcf2a3dca891bd8801d797",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the \u00a79 text cites no file; the s6 comment it adds resolves to the s6 section, and the plan's other citations were unchanged by this round.",
+    "done_when": "pass \u2014 \u00a79's fixture now gives the running session a live harness record beside its live census host, so the automatic pass's reachability gate can pass at the head; at the base the dispatching-now filter still excludes it, and the declared negative control restores that filter to fail the test.",
+    "evidence_paths": "pass \u2014 the reviewed change is prose in the plan document and a review comment under the s6 section; no gate evidence is written to a scratch path, and this report sits under the run's report directory.",
+    "naming": "pass \u2014 the changed text carries no plan labels, gate IDs, ticket numbers or changelog prose; `session_running` and the note about `fleet_supervisor.session_running` name a mechanism collision, not a tracker entry.",
+    "reasoning": "pass \u2014 \u00a79's two premises hold in the code (the automatic pass filters on the dispatching-now reading at `reckon/crew/lost_session_work.py:541` over the field `plan_coordinator.py:314` defines, and `lost_sessions.session_running` at `reckon/crew/lost_sessions.py:132` has no caller while `fleet_supervisor.session_running` exists at `reckon/crew/fleet_supervisor.py:3668`), and with the harness record added the head behaviour is obtainable: `harness_sessions.sessions_dir()` is overridable, so a test can write a record naming a live process for the first session while the second still fails the running answer.",
+    "single_goal": "pass \u2014 \u00a79 states one repair (the automatic lost-session pass reads the same running answer as plan ownership and manual adoption) with its own negative control.",
+    "wiring": "pass \u2014 `plan-section-depends-on` names three intra-plan waits (s6\u2192s1, s7\u2192s2, s9\u2192s5) that all resolve, the declarations match the section states (s1 and s5 done), and no plan document in docs/plans references this plan, so the revised `plan-standalone` sentence (\"no other plan waits on this one, and its sections wait only on sections of this plan\") is true."
+  },
+  "section_digests": {
+    "_document": "a3c27afadb0373795a60da91b32933223f929eef86b7e5c043aba1692e3aae41",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:31:14.482578+00:00",
+  "total": null
+}
