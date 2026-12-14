@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="22">
+<meta name="plan-version" content="23">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -171,7 +171,7 @@
       cases fail.</p>
 
     <h2 id="s8">§8 — A landing's own base arm never names a file its revision lacks</h2>
-<section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 14 December the lander refused §1, §2 and §4 with <em>armed promotion requires complete baseline and
       after suite evidence; missing baseline_suite, after_suite</em>. It had measured §1's and §2's arms itself. In
       both, the base arm at <code>2f7976dbbe</code> ran an armed command naming the run's new test file
@@ -278,7 +278,10 @@
     <div class="r-comment-body"><p>Independent review of r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8 at 9dffe42dc9 (base 6253ef5de0, gained range 0f90964c39..9dffe42dc9) — parsed, six dimensions scored goal_fidelity 19, evidence 17, scope_discipline 20, durability 19, fit 16, reuse 20 (total 111), added_failure_count 0, two non-blocking findings; the gate re-ran green at the reviewed head and the declared mutation reddened the same three cases the record names.</p></div>
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8" data-who="reckon-build" data-when="2026-12-14T09:22:39Z">
-    <div class="r-comment-body"><p>A landing&#x27;s arms now split by revision every test file its armed command names, not only the run&#x27;s declared files — a command naming a wider population produced a base arm naming a file its revision lacks (pytest exit 4, refused as missing suite evidence; reproduced at the base) and at the head the base arm reaches a 2-passed summary over the two existing files, the head arm runs all three (3 passed), and the base arm names tests/test_added.py under left_out, with the pair&#x27;s failure ids both empty; the gate measures that pair through the landing pass (measure_run) as well as through armed_observations, covers an arm with no runnable file on both paths, and reads test words through _partition_command_words.</p></div>
+    <div class="r-comment-body"><p>A landing's arms now split by revision every test file its armed command names, not only the run's declared files — a command naming a wider population produced a base arm naming a file its revision lacks (pytest exit 4, refused as missing suite evidence; reproduced at the base) and at the head the base arm reaches a 2-passed summary over the two existing files, the head arm runs all three (3 passed), and the base arm names tests/test_added.py under left_out, with the pair's failure ids both empty; the gate measures that pair through the landing pass (measure_run) as well as through armed_observations, covers an arm with no runnable file on both paths, and reads test words through _partition_command_words.</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-close-s8" data-who="reckon-build" data-when="2026-12-14T09:30:41.422194+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s8">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261214T084749530014-review-of-a-run-recovers-without-a-hand-edit-s9-22f1556fe1e1" data-who="reckon-build" data-when="2026-12-14T08:52:48.773Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 at 22f1556fe1e1390e64390821b54c602dadfc80b2 against base adfc5da109d7a40dddd506cc7ab9fa706e39ba84: goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 17, reuse 5 (total 97/120), 0 added failures, one non-blocking finding (the new test file duplicates the shared a_running_session fixture at tests/conftest.py:1688); gate re-ran green (7 passed) and the declared dispatching-now mutation reddened the automatic-pass case alone.</p></div>
