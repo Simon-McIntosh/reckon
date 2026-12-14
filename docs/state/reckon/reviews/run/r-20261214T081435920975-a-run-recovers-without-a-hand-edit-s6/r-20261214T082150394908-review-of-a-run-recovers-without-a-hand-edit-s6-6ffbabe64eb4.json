@@ -1,0 +1,58 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "restoring the rule that a recorded path which resolves wins (early return before candidate adoption): reddened \u2014 test_a_recorded_path_that_still_exists_follows_the_flight_layer failed with plan.argv[0] resolving to clive-at-the-old-prefix, 1 failed 1 passed, EXIT=1, matching the node's declaration",
+  "dispatched_at": "2026-12-14T08:22:22Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_sessions.py",
+      "line": "1254",
+      "severity": "non-blocking",
+      "text": "the trailing `return backend` is unreachable: recorded_resolved is not None returns at 1251 and a recorded refusal raises at 1253, so no path reaches it; dead code in a function whose branch set is the change's whole subject."
+    },
+    {
+      "file": "tests/test_a_resume_launches_the_flight_layers_launcher.py",
+      "line": "161",
+      "severity": "non-blocking",
+      "text": "no test covers the documented bare-command-versus-absolute-path equivalence (commit body and dispatch_sessions.py:1211 claim a recorded bare command and the flight layer's absolute path to the same binary are not a move); a string comparison regression would pass both cases."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T081435920975-a-run-recovers-without-a-hand-edit-s6/logs/negative-control.log",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "the negative-control log's traceback points at test line 170 while the delivered test asserts at line 172 and is 193 lines against the manifest's stated 192, so the recorded red log was produced against a slightly earlier copy of the test; I re-applied the same mutation at 6ffbabe and it reddened the same case, so the control itself holds."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_resume_launches_the_flight_layers_launcher.py tests/test_a_resume_follows_the_launchers_move.py at 6ffbabe64eb4aac2ce73890eeafe86c2a357d9dd: passed \u2014 5 passed in 1.79s, EXIT=0, and the same pair reports 5 passed at the reviewed gate log",
+  "item_verdicts": {},
+  "justifications": {
+    "durability": "tests/test_a_resume_launches_the_flight_layers_launcher.py:172 reddens (launches clive-at-the-old-prefix) when the resolve-wins early return is restored, which I reproduced in-tree.",
+    "evidence": "The gate at 6ffbabe (logs/gate-rerun.log) reports 5 passed EXIT=0 over the new file and tests/test_a_resume_follows_the_launchers_move.py, and the negative control reddens only the new case.",
+    "fit": "reckon/crew/dispatch_sessions.py:1254 leaves an unreachable return after the raise, but the rewrite otherwise follows the function's own idiom and reuses LaunchResolutionError.",
+    "goal_fidelity": "reckon/crew/dispatch_sessions.py:1229 adopts the flight layer's resolved executable whenever it differs, including when the recorded path still exists, and dispatch_sessions.py:1720 records launched_command beside command.",
+    "reuse": "The change extends the existing _relaunch_backend_settings in place and calls the owned resolver reckon/crew/dispatch_launch.py:1505 preflight_launch_command rather than adding a second one.",
+    "scope_discipline": "The diff touches only reckon/crew/dispatch_sessions.py (56/31) and the new tests/test_a_resume_launches_the_flight_layers_launcher.py; no plan, state or figure path is changed."
+  },
+  "project": "reckon",
+  "rederived_number": "the manifest states 56 insertions / 31 deletions in reckon/crew/dispatch_sessions.py; `git show 6ffbabe64eb4 --numstat` reads 56 and 31 (git object 6ffbabe64eb4, path reckon/crew/dispatch_sessions.py)",
+  "review_run_id": "r-20261214T082150394908-review-of-a-run-recovers-without-a-hand-edit-s6-6ffbabe64eb4",
+  "reviewed_base_sha": "cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49",
+  "reviewed_head_sha": "6ffbabe64eb4aac2ce73890eeafe86c2a357d9dd",
+  "reviewed_run_id": "r-20261214T081435920975-a-run-recovers-without-a-hand-edit-s6",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 17,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:26:59.308779+00:00",
+  "total": 112
+}
