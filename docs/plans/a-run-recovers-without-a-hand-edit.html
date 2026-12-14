@@ -173,23 +173,28 @@
     <h2 id="s8">§8 — A landing's own base arm never names a file its revision lacks</h2>
 <section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p>On 14 December the lander refused §1, §2 and §4 with <em>armed promotion requires complete baseline and
-      after suite evidence; missing baseline_suite, after_suite</em>. For §1 it had measured the arms itself, and its base arm at
-      <code>2f7976dbbe</code> named <code>tests/test_a_resume_follows_the_launchers_move.py</code>, a file only the
-      delivered head carries. pytest stopped with <em>file or directory not found</em> and exit 4, and the landing read
-      that as missing evidence; §2's and §4's own arm logs were not read. §1 landed only after the coordinator measured both
-      arms by hand and wrote them into the manifest. The worker's manifest named its test file by absolute worktree path, and the
-      lander's split of files by revision drops such a file correctly when given the repository-relative path.</p>
-    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, its base arm runs only the test files
-      the base revision carries and reaches a pytest summary, and its head arm runs every file the head carries,
-      whatever form the manifest uses to name them. A file left out of an arm is named on the arm's record.</p>
+      after suite evidence; missing baseline_suite, after_suite</em>. It had measured §1's and §2's arms itself. In
+      both, the base arm at <code>2f7976dbbe</code> ran an armed command naming the run's new test file
+      (<code>tests/test_a_resume_follows_the_launchers_move.py</code> and
+      <code>tests/test_a_statistical_control_stands_as_a_control_check.py</code>, each repository-relative) among a
+      wider population of test files. Only the delivered head carries those files, so pytest stopped with <em>file or
+      directory not found</em> and exit 4, and the landing read that as missing evidence. The step that splits files by
+      revision is handed only the node's declared test files, while the armed command names that wider population,
+      which nothing splits. §1 and §5 landed only after the coordinator measured both arms by hand and wrote them into
+      the manifest.</p>
+    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, every test file its armed command
+      names is judged against each arm's own revision, the declared ones and the wider population alike. The base arm
+      runs only files the base revision carries and reaches a pytest summary, and the head arm runs every file the head
+      carries. A file left out of an arm is named on the arm's record.</p>
     <p><strong>Done when</strong> a test builds a temporary repository whose delivered head adds one test file and
-      changes a module other existing test files import, with a run record whose <code>tests:</code> line names the new
-      file by its absolute worktree path, and has the landing measure that run's arms. At the dispatch base the base
-      arm exits 4 naming the new file as not found and the landing refuses the run as missing suite evidence. At the
-      head the base arm reaches a pytest summary without the new file, the head arm runs it, the base arm's record names
-      it as left out, and the pair is judged by its failure ids.</p>
-    <p><strong>Negative control.</strong> Passing the manifest's absolute path through to the base arm unchanged makes
-      the test fail with the base arm's exit 4.</p>
+      changes a module that file and two existing test files import, with an armed command naming all three files and a
+      run record whose declared test files name only one of the existing two, and has the landing measure that run's
+      arms. At the dispatch base the base arm exits 4 naming the new file as not found and the landing refuses the run
+      as missing suite evidence. At the head the base arm reaches a pytest summary over the two existing files, the head
+      arm runs all three, the base arm's record names the new file as left out, and the pair is judged by its failure
+      ids.</p>
+    <p><strong>Negative control.</strong> Splitting only the declared test files by revision, and passing the rest of
+      the armed population through unchanged, makes the base arm exit 4 again and the test fail.</p>
 
     <h2 id="s9">§9 — Every adoption surface reads the one running answer</h2>
 <section data-reckon="section" data-id="s9" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
