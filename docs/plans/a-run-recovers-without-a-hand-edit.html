@@ -25,7 +25,7 @@
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="12">
+<meta name="plan-version" content="13">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -258,6 +258,9 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261214T084749530014-review-of-a-run-recovers-without-a-hand-edit-s9-22f1556fe1e1" data-who="reckon-build" data-when="2026-12-14T08:52:48.773Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 at 22f1556fe1e1390e64390821b54c602dadfc80b2 against base adfc5da109d7a40dddd506cc7ab9fa706e39ba84: goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 17, reuse 5 (total 97/120), 0 added failures, one non-blocking finding (the new test file duplicates the shared a_running_session fixture at tests/conftest.py:1688); gate re-ran green (7 passed) and the declared dispatching-now mutation reddened the automatic-pass case alone.</p></div>
+</div>
+<div class="r-comment" data-section="s9" data-id="c-run-r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9" data-who="reckon-build" data-when="2026-12-14T08:47:32.046Z">
+    <div class="r-comment-body"><p>The automatic lost-session pass now reads the census-backed `running` answer from `resolve_plan_coordinators` instead of the dispatching-now `live` reading, so a running but idle session is offered adoption by the pass, by plan ownership and by manual adoption alike; the reachability pre-filter that could only narrow that answer and the unused `session_running` helper in `reckon/crew/lost_sessions.py` are removed. Gate tests/test_adoption_surfaces_read_one_running_answer.py 3 passed at the head, 1 failed/2 passed at the dispatch base with the automatic-pass case red and §5&#x27;s gate file still green (4 passed).</p></div>
 </div>
 </section>
 </main>
