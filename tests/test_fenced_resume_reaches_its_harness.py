@@ -171,7 +171,7 @@ def _take_the_recorded_field_as_the_harness(
     monkeypatch.setattr(
         dispatch_sessions_module,
         "_relaunch_backend_settings",
-        lambda record, backend, config: backend,
+        lambda record, backend, config: (backend, False),
     )
 
 
@@ -316,7 +316,7 @@ def _negative_control_report(root: Path) -> list[str]:
     dispatch_sessions_module.FENCE_WORKERS = True
     dispatch_sessions_module._names_the_fence = lambda command: False
     dispatch_sessions_module._relaunch_backend_settings = (
-        lambda record, backend, config: backend
+        lambda record, backend, config: (backend, False)
     )
     try:
         record, plan = fixture.resume(fence=True)
