@@ -216,6 +216,74 @@ def _recorded_gate_passed(
     return gate_check, tuple(commits)
 
 
+def _landed_while_attempting(
+    project: str, run_id: str, checkout: Path | None
+) -> dict[str, Any] | None:
+    """The landing a delivery received while its acceptance attempt ran.
+
+    A sweep measures the gate against the merged head and only then reaches the
+    run's record. A landing that promotes and merges the same run inside that
+    window retires the pointer the attempt is about to read, so the read fails
+    on a missing file for a run that has arrived.
+
+    The promotion the store holds is the landing's own record, and the branch
+    is asked whether it carries the promoted head. No recorded promotion, a
+    rejected gate, or a head no branch carries answers ``None`` so the missing
+    record is refused in the caller's own words.
+    """
+    from reckon.crew import merge, pending_landing, promotion_requests, review_landing
+
+    try:
+        recorded = promotion_requests._recorded_promotion(
+            {"run_id": run_id, "project": project}
+        )
+    except (CrewError, OSError, ValueError):
+        return None
+    if recorded is None:
+        return None
+    row = recorded.get("record")
+    row = row if isinstance(row, Mapping) else {}
+    # A promotion that recorded a gate other than an accepted one rejected the
+    # delivery; the run's head being on the branch does not make it landed.
+    if str(row.get("gate") or "").strip().lower() not in (
+        review_landing.ACCEPTED_GATE_VERDICTS
+    ):
+        return None
+    head = str(
+        recorded.get("promoted_revision") or row.get("promoted_revision") or ""
+    ).strip()
+    repository = checkout
+    if repository is None:
+        named = str(row.get("repo") or "").strip()
+        repository = Path(named).expanduser() if named else None
+    if not head or repository is None or not repository.is_dir():
+        return None
+    try:
+        primary = merge._rev_parse(repository, "HEAD")
+    except (OSError, merge.MergeError):
+        return None
+    try:
+        if not primary or not merge._is_ancestor(repository, head, primary):
+            return None
+        land_commit = pending_landing._carrying_commit(repository, head, primary)
+    except (OSError, ValueError):
+        return None
+    return {
+        "run_id": run_id,
+        "accepted": True,
+        "promoted": True,
+        "landed": True,
+        "land_commit": land_commit,
+        "commits": [head],
+        "promoted_revision": head,
+        "record": dict(row),
+        "ledger": {
+            "path": str((recorded.get("ledger") or {}).get("path") or ""),
+            "promoted_by": str(row.get("promoted_by") or ""),
+        },
+    }
+
+
 def _gate_beside_red_suite_arms(
     record: Mapping[str, Any], gate_check: Mapping[str, Any]
 ) -> dict[str, Any] | None:
@@ -833,9 +901,21 @@ def accept_clean_review(
         with promotion_module._promotion_host_lease(run_id):
             # Manifest-backed runs are live deliveries. Reconstructed records
             # supplied directly without a manifest keep complete's own resolver.
-            current = (
-                runs.read_pointer(run_id) if pointer.get("manifest_path") else pointer
-            )
+            # A landing that settled the run while this attempt measured its
+            # gate has retired the pointer, so the run is read from the
+            # promotion it left and settles as landed rather than refused for
+            # the record the landing has already written elsewhere.
+            try:
+                current = (
+                    runs.read_pointer(run_id)
+                    if pointer.get("manifest_path")
+                    else pointer
+                )
+            except (CrewError, OSError):
+                landed = _landed_while_attempting(project, run_id, checkout)
+                if landed is not None:
+                    return landed
+                raise
             current = {**current, **runs.read_dispatch_detail(current)}
             from .recovery_memo import _classification_input_tick
             from .recovery_review_dispatch import _resolve_review_head_and_tree
