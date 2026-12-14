@@ -80,10 +80,12 @@
       guard against a field filled with a word stays. A coordinator can also amend a stored review's control check
       through <code>crew repair</code>. The amendment records the old text, the new text, the session and a reason,
       and the promotion check reads the amended record.</p>
-    <p><strong>Done when</strong> a test stores three parsed reviews of one run in a temporary crew home. One has a
-      control check stating that a shuffled-label control was rejected, with its statistic. One states that a mutation
-      reddened a named test. One names a control and states no outcome. At the dispatch base the first is refused as
-      lacking a control check. At the head the first two are accepted and the third is still refused. In the same file
+    <p><strong>Done when</strong> a test stores four parsed reviews of one run in a temporary crew home, whose manifest
+      declares a shuffled-label control and a named mutation. One has a control check stating that the shuffled-label
+      control was rejected, with its statistic. One states that the declared mutation reddened a named test. One names
+      a control and states no outcome. One states, with a statistic, that a control the manifest did not declare was
+      rejected. At the dispatch base the first is refused as lacking a control check. At the head the first two are
+      accepted and the third and fourth are refused. In the same file
       a refused review is amended through <code>crew repair</code>, the amendment's four fields are read back from the
       stored record, and the promotion check then accepts it.</p>
 
@@ -119,13 +121,14 @@
     <p><strong>Deliverable.</strong> A plan whose coordinating session has ended can be taken on by a live session's
       whole-plan dispatch, whatever pointers the ended session still holds, complete-phase ones included. Its sections
       queue under the new session, and the plan-taken-on row names both sessions. A session can adopt the ended
-      session's work under its own id before its follower is armed. A session id that no live session record names is
-      still refused, so adoption cannot be claimed for a session that is not running.</p>
+      session's work under its own id before its follower is armed. An id that names no running session is still refused,
+      the ended session's own id included, so adoption cannot be claimed for a session that is not running.</p>
     <p><strong>Done when</strong> a test builds a temporary crew home in which an ended session coordinates a plan and
       holds one working and one complete-phase pointer. At the dispatch base a whole-plan dispatch from a live session
       is answered <em>plan coordinated by session &lt;ended&gt;</em>. At the head it queues every implementable section
       under the live session and writes the plan-taken-on row naming both. In the same file the live session adopts with
-      no follower process carrying its id and is accepted, an id with no live session record is refused, and a plan
+      no follower process carrying its id and is accepted. Adoption under the ended session's own id, whose session
+      record still persists, is refused, as is an id no record names, and a plan
       whose coordinator is still live keeps answering that it is coordinated.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
