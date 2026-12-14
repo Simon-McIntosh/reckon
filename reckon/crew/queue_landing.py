@@ -20,7 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from reckon import checkout_trust, ledger
-from reckon.crew import landing_measure, recovery, reports, runs
+from reckon.crew import (
+    landing_measure,
+    measurement_history,
+    recovery,
+    reports,
+    runs,
+)
 from reckon.crew.node import CrewError
 from reckon.crew.open_run_index import operational_read
 from reckon.crew.recovery_review_acceptance import _review_accepts_promotion
@@ -1290,6 +1296,10 @@ def _record_suite_evidence(
     (directory / "measurement.json").write_text(
         json.dumps(record, indent=2, sort_keys=True), encoding="utf-8"
     )
+    # The population rate outlives the run: a later landing sizes its first arm
+    # from what this project's populations actually cost, even after this run's
+    # pointer has been retired and nothing of it is live.
+    measurement_history.record(record, str(record.get("project") or ""))
 
     def mutation(pointer: dict[str, Any]) -> dict[str, Any]:
         pointer["suite_evidence"] = record
@@ -1388,7 +1398,7 @@ def _pass_history(
     number of reads is the project's run count rather than the directory's
     entry count.
     """
-    records: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = measurement_history.stored(project)
     if not project:
         return records
     for pointer in pointers:
@@ -1615,7 +1625,7 @@ def _measure_delivery(
     run_id: str,
     head: str,
     tree: str,
-    stored: Sequence[Mapping[str, Any]] = (),
+    stored: Sequence[Mapping[str, Any]] | None = None,
     *,
     promoted: bool = False,
     request: Mapping[str, Any] | None = None,
@@ -1633,9 +1643,14 @@ def _measure_delivery(
     at current primary, never at the dispatch revision.
 
     ``stored`` is the project's measurement history, read by the pass once for
-    all its runs; a caller that names none measures with the floor as its only
-    bound.
+    all its runs. A caller that names none — a coordinator's own hand landing,
+    a group's combined candidate — measures from the record this project's
+    earlier landings left behind, so its first population arm is priced the
+    same way the pass prices one. Only a project whose landings have left no
+    rate keeps the floor.
     """
+    if not stored:
+        stored = measurement_history.stored(str(pointer.get("project") or ""))
     command = _landing_command(pointer)
     if not command:
         measured = landing_measure.Measurement(
