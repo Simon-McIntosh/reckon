@@ -126,8 +126,9 @@
       queue under the new session, and the plan-taken-on row names both sessions. A session can adopt the ended
       session's work under its own id before its follower is armed. An id that names no running session is still refused,
       the ended session's own id included, so adoption cannot be claimed for a session that is not running. Whether a
-      session is running is one answer, read from the session-host census, and the coordinated-by answer and adoption
-      both use it, so the two never disagree about the same session.</p>
+      session is running is one answer, read from the session-host census: the session runs when the census names a
+      live host whose owner is that session, whether or not the host yet follows any project for it. The coordinated-by
+      answer and adoption both use it, so the two never disagree about the same session.</p>
     <p><strong>Done when</strong> a test builds a temporary crew home in which an ended session coordinates a plan and
       holds one working and one complete-phase pointer. At the dispatch base a whole-plan dispatch from a live session
       is answered that the plan is coordinated by the ended session's id. At the head it queues every implementable section
