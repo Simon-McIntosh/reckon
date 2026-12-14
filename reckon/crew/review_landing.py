@@ -161,15 +161,28 @@ def replay_candidate(
     from reckon.crew.manifest_faults import (
         detached_submission,
         detached_submission_reason,
+        gate_command_sentence,
     )
 
+    recorded_command = str(gate_check.get("command") or command)
+    sentence = gate_command_sentence(command)
     submission = detached_submission(command)
-    if submission:
-        # The command's status would be the scheduler's receipt for a queued
-        # job, so a pass here would say nothing about the merged head, and
-        # running it would queue one more job per replay. Nothing is run.
-        recorded_command = str(gate_check.get("command") or command)
-        why = detached_submission_reason(recorded_command, submission)
+    if sentence is not None or submission:
+        # Neither a description nor a batch submission measures the merged
+        # head: a sentence reports a result rather than naming a program, so a
+        # shell would start its first word as one, and an ``sbatch`` submission
+        # exits once the job is queued. Nothing is run in either case.
+        if sentence is not None:
+            why = (
+                f"the run records no runnable gate: the tests: line {sentence!r} "
+                "is a sentence rather than a command. It reports the check's "
+                "result instead of naming the program and arguments that "
+                "produced it, so nothing was started here; running the "
+                "description would report a failure the merged revision did not "
+                "cause"
+            )
+        else:
+            why = detached_submission_reason(recorded_command, submission)
         report = {
             "base_verdict": "passed",
             "integrated_revision": candidate,
@@ -185,12 +198,11 @@ def replay_candidate(
             "timed_out": False,
             "ok": False,
             "reason": f"{landing_measure.MERGED_GATE_COULD_NOT_START}: {why}",
-            "detached_submission": submission,
             "finding": {
                 "base_verdict": "passed",
                 "integrated_verdict": "unmeasured",
                 "integrated_revision": candidate,
-                "reason": submission,
+                "reason": sentence or submission,
                 "message": (
                     "nothing was measured at the merged revision "
                     f"{candidate[:12]}: {why}. This is not a finding about the "
@@ -199,6 +211,8 @@ def replay_candidate(
                 "gate_not_started": True,
             },
         }
+        if submission:
+            report["detached_submission"] = submission
         directory = runs.run_dir(run_id) / "review-landing"
         runs._write_json(directory / "gate-report.json", report)
         return report

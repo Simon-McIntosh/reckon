@@ -400,6 +400,20 @@ def _require_runnable_gate_command(
     if not isinstance(gate_check, Mapping):
         return
     command = str(gate_check.get("command") or "").strip()
+    from reckon.crew.manifest_faults import gate_command_sentence
+
+    sentence = gate_command_sentence(command)
+    if sentence is not None:
+        raise CrewError(
+            f"run {run_id!r} records no runnable gate: the tests: line "
+            f"{sentence!r} is a sentence rather than a command. It reports the "
+            "check's result instead of naming the program and arguments that "
+            "produced it, so the integration re-run cannot execute it and a "
+            "landing would report a failure the merge did not cause. Record the "
+            "literal command that ran — the program and its arguments, not a "
+            "description of them — and put the readable result in --outcome or "
+            "the gate log"
+        )
     prose = gate_command_prose(command)
     if prose is None:
         return
@@ -1301,11 +1315,21 @@ def _rerun_gate_at_integrated_revision(
     from reckon.crew.manifest_faults import (
         detached_submission,
         detached_submission_reason,
+        gate_command_sentence,
     )
 
+    sentence = gate_command_sentence(command) if command else None
     submission = detached_submission(command) if command else ""
     if not command:
         reason = "no gate command is stored to re-run"
+    elif sentence is not None:
+        reason = (
+            f"the run records no runnable gate: the tests: line {sentence!r} is "
+            "a sentence rather than a command. It reports the check's result "
+            "instead of naming the program and arguments that produced it, so "
+            "nothing was started here; running the description would report a "
+            "failure the merged revision did not cause"
+        )
     elif prose is not None:
         token_class, token = prose
         reason = (

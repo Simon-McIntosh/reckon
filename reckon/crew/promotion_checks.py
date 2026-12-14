@@ -597,7 +597,7 @@ def _require_no_manifest_fault(run_id: str, record: Mapping[str, Any]) -> None:
     covers are the ones judged from the manifest alone — an arm revision that is
     prose or the beginning of an object id, and a gate command naming an
     absolute path under the temporary directory or no program a shell can
-    start.
+    start, or a gate line that is a sentence rather than a command.
 
     The rules are asked through :func:`manifest_faults.judged_faults`, so the
     run's own gate declaration stands in place of the recorded command and a
