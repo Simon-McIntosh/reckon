@@ -140,10 +140,7 @@ def test_the_command_names_a_qualified_target_by_the_file_it_qualifies() -> None
 
     assert _qualified() in named, named
     # A module pytest does not collect stays out even when it carries an id.
-    assert (
-        landing_measure.command_test_files("pytest tests/helper.py::test_one")
-        == []
-    )
+    assert landing_measure.command_test_files("pytest tests/helper.py::test_one") == []
 
 
 def test_the_landing_pass_judges_the_qualified_target_by_its_file(
