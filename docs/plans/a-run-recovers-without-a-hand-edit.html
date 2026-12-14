@@ -19,8 +19,8 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;}">
-  <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;]}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;implementable&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
@@ -190,6 +190,23 @@
       it as left out, and the pair is judged by its failure ids.</p>
     <p><strong>Negative control.</strong> Passing the manifest's absolute path through to the base arm unchanged makes
       the test fail with the base arm's exit 4.</p>
+
+    <h2 id="s9">§9 — Every adoption surface reads the one running answer</h2>
+<section data-reckon="section" data-id="s9" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§5 landed with plan ownership and manual adoption reading one census-backed answer to whether a session runs.
+      Its review found that the automatic lost-session pass still picks a coordinator by whether it is dispatching
+      now, so a running but idle session is offered adoption by one surface and not the other. It also found a
+      <code>session_running</code> helper defined and never called, whose name collides with
+      <code>fleet_supervisor.session_running</code>. Both findings are folded here.</p>
+    <p><strong>Deliverable.</strong> The automatic lost-session pass decides which sessions run from the same answer
+      plan ownership and manual adoption read, so the three never disagree about one session. No unused helper of the
+      same name is left beside it.</p>
+    <p><strong>Done when</strong> a test builds a temporary crew home holding a session whose census host is live and
+      owned by it with no project followed, and a second session with no live host. At the dispatch base the automatic
+      pass treats the first as not running. At the head the automatic pass, plan ownership and manual adoption all treat
+      the first as running and the second as not. §5's gate file still passes.</p>
+    <p><strong>Negative control.</strong> Restoring the automatic pass's dispatching-now check makes the first session
+      read as not running in that pass alone, and the test fails.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
