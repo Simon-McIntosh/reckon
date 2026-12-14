@@ -1,0 +1,58 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "the node's declared negative control, the dispatch-base composition recorded in gate-base.log, reddened: test_the_recorded_path_no_longer_resolving_still_resumes failed at dispatch_sessions.py:1561 with LaunchResolutionError 'backend command ... cannot be resolved on the PATH this launch would search', and test_a_recorded_path_that_still_resolves_resumes_as_before failed with KeyError: 'launched_command' at the new dual-record assertion, giving 2 failed, 1 passed, EXIT=1 - the same two ids and reasons the node declares.",
+  "dispatched_at": "2026-12-14T07:03:43Z",
+  "findings": [
+    {
+      "file": "reckon/crew/dispatch_sessions.py",
+      "line": 1209,
+      "severity": "non-blocking",
+      "text": "where the pointer's recorded command still resolves, the resume launches that path without consulting the flight layer, so a launcher left on disk by a moved install is still launched even though the flight layer names a different command; the section deliverable asks a resume to launch from what the flight layer resolves now. The evidence fragment records this as the chosen boundary, and the done_when only measures the case where the recorded path matches the flight layer, so it is recorded rather than blocking."
+    },
+    {
+      "file": "tests/test_a_resume_follows_the_launchers_move.py",
+      "line": 203,
+      "severity": "non-blocking",
+      "text": "no case exercises a recorded path that exists and differs from the flight layer's command, so the recorded-path-wins branch at dispatch_sessions.py:1209 is unguarded: a later change to flight-layer-first, or a change to the fallback merge, would not redden this file."
+    }
+  ],
+  "gate_rerun": "UV_PROJECT_ENVIRONMENT=/home/ITER/mcintos/Code/reckon/.venv PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s1-ea1bab08d8a7 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s1-ea1bab08d8a7/tests/test_a_resume_follows_the_launchers_move.py at ea1bab08d8a7dc2d50a62194a82e7ee45b0be6b7: passed - 3 passed in 1.19s, EXIT=0 (review-gate-head.log in this review run directory).",
+  "item_verdicts": {
+    "call_sites": "reckon/crew_run_commands.py:3203 builds the plan for a print-only resume and reckon/crew/resumption.py:2378 builds the plan the launched resume actually spawns; both pass config=config, so the fallback reads the same flight layer a fresh dispatch composes from.",
+    "diff": "Read ed8ffa5f9c through ea1bab08d8 against 2f7976dbbe commit by commit: the fix replaces the pre-flight at dispatch_sessions.py:1608 with _relaunch_backend_settings, records launched_command at :1695, imports LaunchResolutionError and harness_command_index, adds a 217-line test file, and lands a 72-line evidence fragment whose later commits correct the arm revision it cites.",
+    "done_when": "The done_when asks for a pointer whose recorded absolute path does not exist beside a flight layer resolving the backend to a stub, refused at base and launched at head with both paths recorded; tests/test_a_resume_follows_the_launchers_move.py:164-217 covers that plus the unresolvable-backend refusal and the still-resolving path, and I re-ran the gate at ea1bab08d8 for 3 passed, EXIT=0.",
+    "goal": "The node goal is that a resume relaunches after the backend's launcher moves; reckon/crew/dispatch_sessions.py:1187-1233 replaces a recorded command that resolves nowhere with the flight layer's command for the same backend, and records both paths at :1663 and :1695.",
+    "manifest": "The source manifest records commits ed8ffa5f9c, f3c2b3caf3, 5abf39aa47, ea1bab08d8, the three changed paths, the literal gate command, gate-head.log and gate-base.log, the base arm as its negative control, and the module/cwd of the extraction tree; its stated 3-passed/2-failed pair matches both logs at their summary lines.",
+    "write_paths": "The node declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s1.html and a figures directory; the diff adds the fragment and changes only two mergeable files, all in scope for the section, and the figures directory is untouched."
+  },
+  "justifications": {
+    "durability": "tests/test_a_resume_follows_the_launchers_move.py:176-183 redden at dispatch base 2f7976dbbe with the recorded refusal and with KeyError: 'launched_command', so the move-following and the dual-record assertions fail if the change regresses; the recorded-path-wins boundary at dispatch_sessions.py:1209 is asserted by no case where the two paths differ.",
+    "evidence": "tests/test_a_resume_follows_the_launchers_move.py carries one case per done-when bullet and I re-ran the manifest's gate at ea1bab08d8 for 3 passed, EXIT=0; the base arm gate-base.log gives 2 failed, 1 passed, EXIT=1 with the quoted 'cannot be resolved on the PATH' refusal, so the gate measures the stated measure and its result is recorded.",
+    "fit": "reckon/crew/dispatch_sessions.py:1211-1212 follows the existing _carry_declared_gate_documents lookup idiom at :1898-1902, and the new names _relaunch_backend_settings and launched_command state the mechanism with no plan, stage or version label.",
+    "goal_fidelity": "reckon/crew/dispatch_sessions.py:1208-1209 keeps the pointer's recorded command whenever it still resolves and only reaches the flight layer's entry when it does not, while the section deliverable asks a resume to launch from what the flight layer resolves now rather than the recorded path; the reported incident (the path no longer existing) is fixed.",
+    "reuse": "searched reckon/crew for an owner of 'compose a backend's launch settings from the flight layer by name': _backend_settings (:1100) prefers the record for stream reading, _carry_declared_gate_documents (:1898) carries only two keys, and dispatch_plan.py:468 reads budget layers; none resolves a moved launcher, so the new helper is the first owner rather than a fork.",
+    "scope_discipline": "The diff touches reckon/crew/dispatch_sessions.py, tests/test_a_resume_follows_the_launchers_move.py and the declared evidence fragment, none of which is an exclusive-path kind beyond the fragment the node declared, so a merge reconciles them and the section's expected scope is respected."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a resume relaunches after the backend launcher moves; reckon/crew/dispatch_sessions.py:1187-1233 replaces a recorded command that resolves nowhere with the flight layer's command and records both paths at :1663 and :1695.\nVERDICT done_when: the done_when names three cases over a fixture pointer and a temporary flight layer; tests/test_a_resume_follows_the_launchers_move.py:164-217 carries one test per case and re-ran 3 passed at ea1bab08d8, EXIT=0.\nVERDICT write_paths: the node declared the evidence fragment and a figures directory; the diff adds the fragment and changes two mergeable files, so every path is in the section's expected scope.\nVERDICT manifest: read; it records the four commits, the three paths, the literal gate command, both arm logs, the base arm as the negative control, and the extraction tree's module and cwd, and its stated 3-passed/2-failed pair matches both logs.\nVERDICT diff: read commit by commit against 2f7976dbbe; the source change is the _relaunch_backend_settings helper plus the launched_command record, with a 217-line test file and a 72-line evidence fragment.\nCALL_SITES: reckon/crew_run_commands.py:3203, reckon/crew/resumption.py:2378\nSCORE goal_fidelity: 15\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_sessions.py:1208-1209 keeps the recorded command whenever it still resolves, so the deliverable's 'from the command the flight layer resolves now' holds only where the recorded path is gone.\nOWNER goal_fidelity: coordinator\nSCORE evidence: 18\nJUSTIFICATION evidence: tests/test_a_resume_follows_the_launchers_move.py covers every done-when bullet and I re-ran the gate at ea1bab08d8 for 3 passed, EXIT=0, against gate-base.log's quoted 2 failed, 1 passed.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff touches only the two mergeable files and the declared evidence fragment, with no plan, state or dependency path changed.\nOWNER scope_discipline: worker\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_resume_follows_the_launchers_move.py:176-183 redden at dispatch base with the refusal and with KeyError on launched_command, though the recorded-path-wins branch at dispatch_sessions.py:1209 is unguarded by any differing-path case.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/dispatch_sessions.py:1211-1212 follows the _carry_declared_gate_documents lookup idiom at :1898-1902 and the new names state the mechanism with no plan label.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: no owner of 'compose launch settings from the flight layer by backend name' exists in reckon/crew/_backend_settings (:1100) or _carry_declared_gate_documents (:1898), so the helper is the first owner and extends _backend_settings' inputs rather than duplicating them.\nOWNER reuse: worker\nFINDING reckon/crew/dispatch_sessions.py:1209 non-blocking: a recorded command that still resolves wins over the flight layer, so a stale launcher left on disk is still launched, contrary to the section deliverable.\nFINDING tests/test_a_resume_follows_the_launchers_move.py:203 non-blocking: no case exercises a recorded path that differs from the flight layer while still resolving, so the recorded-path-wins branch is unguarded.",
+  "rederived_number": "the node's head-arm pass count and base-arm failure count, re-derived from its own gate logs: /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T064749737151-a-run-recovers-without-a-hand-edit-s1/gate-head.log last summary line reads '3 passed in 0.89s' with EXIT=0, and my re-run of the same command at ea1bab08d8 returned '3 passed in 1.19s'; gate-base.log reads '2 failed, 1 passed in 0.52s' with EXIT=1, matching the manifest's stated pair, so added_failure_count is 0 and added_failure_ids is empty.",
+  "review_run_id": "r-20261214T070309556918-review-of-a-run-recovers-without-a-hand-edit-s1-ea1bab08d8a7",
+  "reviewed_base_sha": "2f7976dbbe3f5cf914e54447ca1ae43ce596b78a",
+  "reviewed_head_sha": "ea1bab08d8a7dc2d50a62194a82e7ee45b0be6b7",
+  "reviewed_run_id": "r-20261214T064749737151-a-run-recovers-without-a-hand-edit-s1",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 15,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T07:08:51.649606+00:00",
+  "total": 104
+}
