@@ -481,7 +481,6 @@ def raise_lost_session_work(
     Project lookup and storage failures are isolated per request, so an
     unmounted project's work cannot stop the rest of an admission pass.
     """
-    from .obligations import _session_reachability
     from .plan_coordinator import resolve_plan_coordinators
 
     now = moment or datetime.now(UTC)
@@ -528,18 +527,15 @@ def raise_lost_session_work(
                         pointers=[p for p in live if p.get("project") == project],
                         now=now,
                     )
-                    named = {
-                        str(row.get("coordinator") or "")
-                        for row in resolved["plans"].values()
-                        if row.get("live")
-                    }
-                    reachable = _session_reachability(named)
+                    # ``running`` is the census-backed answer plan ownership and
+                    # manual adoption read, not the narrower dispatching-now
+                    # reading: a session that is up but holds no pointer right
+                    # now still coordinates its plan, and all three surfaces
+                    # must agree about it.
                     coordinators[project] = {
                         slug: row["coordinator"]
                         for slug, row in resolved["plans"].items()
-                        if row.get("live")
-                        and reachable.get(str(row.get("coordinator") or "")) is True
-                        and row.get("coordinator") not in lost
+                        if row.get("running") and row.get("coordinator") not in lost
                     }
                 coordinator = coordinators[project].get(plan)
                 if coordinator:
