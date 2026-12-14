@@ -172,12 +172,12 @@
 
     <h2 id="s8">§8 — A landing's own base arm never names a file its revision lacks</h2>
 <section data-reckon="section" data-id="s8" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p>On 14 December the lander refused §1, §2, §4 and §5 with <em>armed promotion requires complete baseline and
-      after suite evidence</em>. For §1 it had measured the arms itself, and its base arm at
+    <p>On 14 December the lander refused §1, §2 and §4 with <em>armed promotion requires complete baseline and
+      after suite evidence; missing baseline_suite, after_suite</em>. For §1 it had measured the arms itself, and its base arm at
       <code>2f7976dbbe</code> named <code>tests/test_a_resume_follows_the_launchers_move.py</code>, a file only the
       delivered head carries. pytest stopped with <em>file or directory not found</em> and exit 4, and the landing read
-      that as missing evidence. Each of the four was landed only after the coordinator measured both arms by hand and
-      wrote them into the manifest. The worker's manifest named its test file by absolute worktree path, and the
+      that as missing evidence; §2's and §4's own arm logs were not read. §1 landed only after the coordinator measured both
+      arms by hand and wrote them into the manifest. The worker's manifest named its test file by absolute worktree path, and the
       lander's split of files by revision drops such a file correctly when given the repository-relative path.</p>
     <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, its base arm runs only the test files
       the base revision carries and reaches a pytest summary, and its head arm runs every file the head carries,
