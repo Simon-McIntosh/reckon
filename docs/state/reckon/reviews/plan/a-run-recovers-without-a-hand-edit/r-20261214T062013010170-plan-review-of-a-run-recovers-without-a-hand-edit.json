@@ -1,0 +1,53 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T06:20:50Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:83",
+      "id": "done_when-1",
+      "reason": "the plan's own guard against a loose text test is the clause the done-when does not measure, so a node can satisfy the measure and deliver the widening the plan meant to prevent.",
+      "text": "\u00a72's deliverable makes acceptance depend on the control check stating the outcome \"of the control the node declared\" (line 77), but the done-when's three fixtures only vary the wording of the control check and never pair a review with a run whose manifest declared a different control, so a node implementing a bare outcome-word text predicate passes the gate while the declaration clause is untested",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:127",
+      "id": "done_when-2",
+      "reason": "the incident's substance is an ended session whose records still exist, so the control must refuse an id named only by an ended session's record, or the node ships a relaxation with no guard against the hazard it was raised for.",
+      "text": "\u00a75's deliverable relaxes adoption from \"a live process carries the session id\" to \"a live session record names the id\" (line 122), but its negative control is an id that no record names at all, which a persisted record for an ended session would pass, so the guard is tested against the case that never occurs rather than the ended-session id the section exists to distinguish",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "f48b113857c73e0424e8235384c475f4f2ca23b6",
+  "plan_fingerprint": "4323f092e408b48913e932c808a397a56a872a08ac8f28972647da7e22913847",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T062013010170-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "eda941570d4a11da521f88bb3501f7361cd4139c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 each cited refusal resolves in the tree (dispatch_launch.py:1492 and :1499 for `cannot be resolved on the PATH`, review.py:1920 for the redden test, review_landing.py:223 for the `sh -c` gate replay, promotion.py:2145 for `plan content changed after the snapshot`, dispatch_batch.py:1281 for `plan coordinated by session`); `crew repair --review` exists and is restricted to a review's status or missing subject; `crew complete --land --wait` and `crew merge` exist; and the cited run r-20261210T051906022696-sn-pipeline-hygiene-s7 resolves in imas-codex's committed record at docs/evidence/archive/sn-pipeline-hygiene-landed.html.",
+    "done_when": "a finding \u2014 \u00a72's done-when never exercises the \"control the node declared\" clause of its own deliverable, and \u00a75's negative control tests a session id no record names rather than an ended session's id, which is the case the section exists to admit.",
+    "evidence_paths": "pass \u2014 every done-when isolates into a temporary crew home or temporary repository, and the gate logs land in reckon's own run directory; no evidence is placed in a session scratchpad or a node-local temporary path.",
+    "naming": "pass \u2014 no section carries a plan label, stage name, ticket number or version tag into a symbol, file or comment, and no changelog prose appears; the sections name user-facing verbs and surfaces only.",
+    "reasoning": "pass \u2014 each stated root cause matches the code string its row cites (row 2's \"did not contain the word redden\" is exactly the `_control_check_states_a_reddening` predicate, row 3's `sh -c` is exactly the gate's replay form, rows 4 and 5 quote the refusal strings the code emits), and no section prescribes a code path, a step sequence or a formula to implement.",
+    "single_goal": "pass \u2014 each section names one recovery path; the amendment in \u00a72 and the adoption clause in \u00a75 are the same capability's recovery entrance and its control, not a second deliverable.",
+    "wiring": "pass \u2014 all five sections carry `data-links=\"\"`, the plan's `plan-standalone` meta states each repairs a recovery verb no other section touches, and the five repairs live in distinct modules (dispatch_launch, review, review_landing/manifest delivery, promotion, dispatch_batch/lost_session_work) so no ordering exists to declare."
+  },
+  "section_digests": {
+    "_document": "d69b4c0561aa72c6c84d1f08483d8cae7ab6f87ad481a37f4926cf9faf0bdaad",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "218fdb86e276afb52e75fb9686099f77ebac45fe51937d0b9cde041e3f418ac0",
+    "s3": "dc97d8cc757a845b9bfacecf98eac4fb714c41c7ee933f42d92709fad92ca028",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "7e6391a20c7ffa899eec747449b6179200276f5cc28a541dd3ff473d6e5aaef2"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T06:27:14.701257+00:00",
+  "total": null
+}
