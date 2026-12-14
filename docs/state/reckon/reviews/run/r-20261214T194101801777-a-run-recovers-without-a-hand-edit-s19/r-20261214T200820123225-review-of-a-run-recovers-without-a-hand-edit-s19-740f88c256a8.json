@@ -1,0 +1,97 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "base_log_revision": "3e748350da78782b29861b3d355369838742acd3",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:3639 _land_deliveries (the landing pass)",
+    "reckon/crew/queue_landing.py:1928 measure_a_coordinator_landing",
+    "reckon/crew/queue_landing.py:2065 _promoted_candidate",
+    "reckon/crew/queue_landing.py:2673 _verified_measurement",
+    "reckon/crew/queue_landing.py:3072 measure_landing_group",
+    "reckon/crew/queue_landing.py:1944 run_measurement_request",
+    "reckon/crew/queue_landing.py:1302 _record_suite_evidence"
+  ],
+  "completed_at": "",
+  "control_check": "the declared mutation \u2014 reading the history from live runs alone, with _pass_history starting from no records and _measure_delivery taking no stored history: reddened \u2014 test_a_retired_landing_leaves_the_rate_a_later_run_is_sized_from failed at assert arm[\"bound_seconds\"] > FLOOR_SECONDS with {'files': 221, 'workers': 8, 'bound_seconds': 1.0}, while the fresh-project case stayed green, EXIT=1, recorded in control-check.log.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T20:08:55Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html",
+      "id": "fa813656eb7",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the node's write paths named this evidence page and it landed none, while every sibling section s1-s18 has one, so the section's evidence lives only in the manifest's landing line; fold the page into the section's landing writeback."
+    },
+    {
+      "file": "reckon/crew/measurement_history.py",
+      "id": "fffdaa59cb6",
+      "line": "114",
+      "severity": "non-blocking",
+      "text": "non-blocking: _carries_a_rate repeats the rate-eligibility predicate that landing_measure.seconds_per_file already owns at reckon/crew/landing_measure.py:2489-2501, so the two copies can drift; the writer could keep every population arm and let the existing reader filter."
+    },
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19/logs/head-gate.log",
+      "id": "fa203574d49",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the green gate log's header stamps revision 3e748350da, the dispatch base, at which this test file does not exist, so a later reader attributes the green run to a revision that cannot have produced it; my re-run records the true head 740f88c256."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8 UV_PROJECT_ENVIRONMENT=/home/ITER/mcintos/Code/reckon/.venv /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8/tests/test_a_retired_landing_sizes_the_next_first_arm.py at 740f88c256a8396e347e77c3a6fc02ecbbf83fba: passed \u2014 2 passed in 34.97s, EXIT=0, recorded in gate-rerun.log beside this run.",
+  "head_log_revision": "740f88c256a8396e347e77c3a6fc02ecbbf83fba",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "read commit 740f88c256 against base 3e748350da: reckon/crew/measurement_history.py is a new 133-line module, reckon/crew/queue_landing.py changes 27 lines (one write in _record_suite_evidence at :1302, one read in _pass_history at :1401, one fallback read in _measure_delivery at :1652-1653), and tests/test_a_retired_landing_sizes_the_next_first_arm.py is a new 338-line test; no other path changed.",
+    "done_when": "the done_when asks for a temporary-repository test that lands one project's earlier runs and then measures two new runs, through the pass and through a hand landing, plus a project with no history; tests/test_a_retired_landing_sizes_the_next_first_arm.py:270-338 is that test and the manifest records it, with logs/head-gate.log reading 2 passed / EXIT=0, which I re-ran at the reviewed head, and logs/base-arm.log reading 1 failed / EXIT=1 on the same file at the dispatch base.",
+    "goal": "the node's goal is \u00a719 \u2014 a landing leaves the per-file rate its population arms measured in a project record that outlives the run, and every landing path sizes a first population arm from it; reckon/crew/measurement_history.py:41-56 defines that store under crew_home()/measurement-history, reckon/crew/queue_landing.py:1302 writes it at measurement time, and :1401 and :1652-1653 read it, which is the goal delivered.",
+    "manifest": "read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19/manifest.md; it states status complete, changed_paths of three files, the gate command and three log paths, and its negative_control_result (bound_seconds 1.0 at the floor) matches logs/negative-control.log.",
+    "write_paths": "the source dispatch declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html and docs/figures/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19; the diff touches neither, and changes three mergeable source/test files, which the contract treats as in scope \u2014 but the declared evidence page was not written."
+  },
+  "justifications": {
+    "durability": "tests/test_a_retired_landing_sizes_the_next_first_arm.py:290 reddens when the history read is removed \u2014 I applied the declared mutation and saw 1 failed at that assertion with bound_seconds 1.0 \u2014 but the three other landing paths that gained the fallback (queue_landing.py:2065, :2673, :3072) carry no assertion of their own.",
+    "evidence": "tests/test_a_retired_landing_sizes_the_next_first_arm.py:289-301 asserts the first arm's worker count, a bound above the floor and a projected cost inside that bound, measured by the recording scheduler through landing_measure's own sizing, and logs/head-gate.log records 2 passed / EXIT=0 which my re-run at 740f88c256 repeated.",
+    "fit": "reckon/crew/measurement_history.py follows the surrounding crew idiom \u2014 a crew_home() path at :41, an atomic scratch-and-replace at :103-109, and a module docstring stating the mechanism \u2014 and introduces no plan, version or ticket label.",
+    "goal_fidelity": "reckon/crew/queue_landing.py:1652-1653 sizes a hand or grouped landing from measurement_history.stored when its caller names none, and :1401 seeds the pass from the same record, so the first arm is priced from the project's history; only the declared evidence page is absent.",
+    "reuse": "the rate is not forked, since measurement_history.rates:125-133 delegates to landing_measure.seconds_per_file and the stored shape feeds median_seconds_per_file at reckon/crew/landing_measure.py:2517, but _carries_a_rate at reckon/crew/measurement_history.py:114-122 re-implements the eligibility predicate seconds_per_file already applies at landing_measure.py:2489-2501.",
+    "scope_discipline": "the diff touches only reckon/crew/measurement_history.py, reckon/crew/queue_landing.py and the new test, no declared exclusive path, but the declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html was not written."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is \u00a719 \u2014 a landing leaves the per-file rate its population arms measured in a project record that outlives the run, and every landing path sizes a first population arm from it; reckon/crew/measurement_history.py:41-56 defines that store under crew_home()/measurement-history, reckon/crew/queue_landing.py:1302 writes it at measurement time, and :1401 and :1652-1653 read it, which is the goal delivered.\nVERDICT done_when: the done_when asks for a temporary-repository test that lands one project's earlier runs and then measures two new runs, through the pass and through a hand landing, plus a project with no history; tests/test_a_retired_landing_sizes_the_next_first_arm.py:270-338 is that test and the manifest records it, with logs/head-gate.log reading 2 passed / EXIT=0, which I re-ran at the reviewed head, and logs/base-arm.log reading 1 failed / EXIT=1 on the same file at the dispatch base.\nVERDICT write_paths: the source dispatch declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html and docs/figures/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19; the diff touches neither, and changes three mergeable source/test files, which the contract treats as in scope \u2014 but the declared evidence page was not written.\nVERDICT manifest: read /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19/manifest.md; it states status complete, changed_paths of three files, the gate command and three log paths, and its negative_control_result (bound_seconds 1.0 at the floor) matches logs/negative-control.log.\nVERDICT diff: read commit 740f88c256 against base 3e748350da: reckon/crew/measurement_history.py is a new 133-line module, reckon/crew/queue_landing.py changes 27 lines (one write in _record_suite_evidence at :1302, one read in _pass_history at :1401, one fallback read in _measure_delivery at :1652-1653), and tests/test_a_retired_landing_sizes_the_next_first_arm.py is a new 338-line test; no other path changed.\nCALL_SITES: reckon/crew/queue_landing.py:3639 _land_deliveries (the landing pass), reckon/crew/queue_landing.py:1928 measure_a_coordinator_landing, reckon/crew/queue_landing.py:2065 _promoted_candidate, reckon/crew/queue_landing.py:2673 _verified_measurement, reckon/crew/queue_landing.py:3072 measure_landing_group, reckon/crew/queue_landing.py:1944 run_measurement_request, reckon/crew/queue_landing.py:1302 _record_suite_evidence\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/queue_landing.py:1652-1653 sizes a hand or grouped landing from measurement_history.stored when its caller names none, and :1401 seeds the pass from the same record, so the first arm is priced from the project's history; only the declared evidence page is absent.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_retired_landing_sizes_the_next_first_arm.py:289-301 asserts the first arm's worker count, a bound above the floor and a projected cost inside that bound, measured by the recording scheduler through landing_measure's own sizing, and logs/head-gate.log records 2 passed / EXIT=0 which my re-run at 740f88c256 repeated.\nOWNER evidence: worker\nSCORE scope_discipline: 16\nJUSTIFICATION scope_discipline: the diff touches only reckon/crew/measurement_history.py, reckon/crew/queue_landing.py and the new test, no declared exclusive path, but the declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html was not written.\nOWNER scope_discipline: worker\nSCORE durability: 16\nJUSTIFICATION durability: tests/test_a_retired_landing_sizes_the_next_first_arm.py:290 reddens when the history read is removed \u2014 I applied the declared mutation and saw 1 failed at that assertion with bound_seconds 1.0 \u2014 but the three other landing paths that gained the fallback (queue_landing.py:2065, :2673, :3072) carry no assertion of their own.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/measurement_history.py follows the surrounding crew idiom \u2014 a crew_home() path at :41, an atomic scratch-and-replace at :103-109, and a module docstring stating the mechanism \u2014 and introduces no plan, version or ticket label.\nOWNER fit: worker\nSCORE reuse: 15\nJUSTIFICATION reuse: the rate is not forked, since measurement_history.rates:125-133 delegates to landing_measure.seconds_per_file and the stored shape feeds median_seconds_per_file at reckon/crew/landing_measure.py:2517, but _carries_a_rate at reckon/crew/measurement_history.py:114-122 re-implements the eligibility predicate seconds_per_file already applies at landing_measure.py:2489-2501.\nOWNER reuse: worker\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s19.html:1 non-blocking: the node's write paths named this evidence page and it landed none, while every sibling section s1-s18 has one, so the section's evidence lives only in the manifest's landing line; fold the page into the section's landing writeback.\nFINDING reckon/crew/measurement_history.py:114 non-blocking: _carries_a_rate repeats the rate-eligibility predicate that landing_measure.seconds_per_file already owns at reckon/crew/landing_measure.py:2489-2501, so the two copies can drift; the writer could keep every population arm and let the existing reader filter.\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19/logs/head-gate.log:1 non-blocking: the green gate log's header stamps revision 3e748350da, the dispatch base, at which this test file does not exist, so a later reader attributes the green run to a revision that cannot have produced it; my re-run records the true head 740f88c256.\nREDERIVED: the run states the first population arm reads 221 files and is submitted at 8 workers; re-derived 221 = 220 importers plus one armed test from the fixture at tests/test_a_retired_landing_sizes_the_next_first_arm.py:50,160-162, and the head projection 221 x 0.1 / 8 = 2.7625 s bounded at 2 x 2.7625 = 5.525 s above the 1.0 s floor, against logs/base-arm.log whose last recorded arm is {'files': 221, 'workers': 8, 'bound_seconds': 1.0, 'population': True}.\nGATE_RERUN: PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8 UV_PROJECT_ENVIRONMENT=/home/ITER/mcintos/Code/reckon/.venv /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8/tests/test_a_retired_landing_sizes_the_next_first_arm.py at 740f88c256a8396e347e77c3a6fc02ecbbf83fba: passed \u2014 2 passed in 34.97s, EXIT=0, recorded in gate-rerun.log beside this run.\nCONTROL_CHECK: the declared mutation \u2014 reading the history from live runs alone, with _pass_history starting from no records and _measure_delivery taking no stored history: reddened \u2014 test_a_retired_landing_leaves_the_rate_a_later_run_is_sized_from failed at assert arm[\"bound_seconds\"] > FLOOR_SECONDS with {'files': 221, 'workers': 8, 'bound_seconds': 1.0}, while the fresh-project case stayed green, EXIT=1, recorded in control-check.log.",
+  "rederived_number": "the run states the first population arm reads 221 files and is submitted at 8 workers; re-derived 221 = 220 importers plus one armed test from the fixture at tests/test_a_retired_landing_sizes_the_next_first_arm.py:50,160-162, and the head projection 221 x 0.1 / 8 = 2.7625 s bounded at 2 x 2.7625 = 5.525 s above the 1.0 s floor, against logs/base-arm.log whose last recorded arm is {'files': 221, 'workers': 8, 'bound_seconds': 1.0, 'population': True}.",
+  "review_run_id": "r-20261214T200820123225-review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8",
+  "reviewed_base_sha": "3e748350da78782b29861b3d355369838742acd3",
+  "reviewed_head_sha": "740f88c256a8396e347e77c3a6fc02ecbbf83fba",
+  "reviewed_run_id": "r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19",
+  "reviewer": {
+    "backend": "clive",
+    "effort": "high",
+    "model": "deepseek-v4.1-flash",
+    "reviewer_run_id": "r-20261214T200820123225-review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8"
+  },
+  "reviewer_run_id": "r-20261214T200820123225-review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8",
+  "rubric": "landed",
+  "scores": {
+    "durability": 16,
+    "evidence": 17,
+    "fit": 19,
+    "goal_fidelity": 18,
+    "reuse": 15,
+    "scope_discipline": 16
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T20:16:37.144971+00:00",
+  "total": 101
+}
