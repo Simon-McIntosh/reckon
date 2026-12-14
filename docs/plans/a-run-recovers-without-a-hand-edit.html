@@ -25,7 +25,7 @@
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="21">
+<meta name="plan-version" content="22">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -239,7 +239,7 @@
     <div class="r-comment-body"><p>Reviewed r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3 at dec7489c5907dbd7abb502cdce486ff8ff35c7eb against base cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49: goal_fidelity 19, evidence 16, scope_discipline 19, durability 19, fit 18, reuse 17 (total 110/120), 0 added failures, two non-blocking findings (stale base-arm/control logs vs the committed test at line 190; triplicated refusal prose across the three callers); the gate re-ran green and the declared mutation reddened.</p></div>
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3" data-who="reckon-build" data-when="2026-12-14T08:32:59.026Z">
-    <div class="r-comment-body"><p>A tests: line that reports a check&#x27;s result instead of naming the command is now one classification, manifest_faults.gate_command_sentence, and is named a manifest defect at delivery, refused at promotion as &quot;records no runnable gate&quot;, and never started by either merged-head replay; the head gate is 8 passed EXIT=0, the dispatch base is 6 failed/2 passed EXIT=1 (the two real commands pass at both), and with the classification removed 5 failed/3 passed EXIT=1.</p></div>
+    <div class="r-comment-body"><p>A tests: line that reports a check's result instead of naming the command is now one classification, manifest_faults.gate_command_sentence, and is named a manifest defect at delivery, refused at promotion as "records no runnable gate", and never started by either merged-head replay; the head gate is 8 passed EXIT=0, the dispatch base is 6 failed/2 passed EXIT=1 (the two real commands pass at both), and with the classification removed 5 failed/3 passed EXIT=1.</p></div>
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261214T071217445753-review-of-a-run-recovers-without-a-hand-edit-s4-0a0378046100" data-who="reckon-build" data-when="2026-12-14T07:27:43.165Z">
     <div class="r-comment-body"><p>independent review of r-20261214T064801968735-a-run-recovers-without-a-hand-edit-s4 at 0a0378046100b132998e0cb98fdb81f22247bc28 — scores goal_fidelity 19, evidence 17, scope_discipline 16, durability 18, fit 18, reuse 18 (total 106); gate re-run green (3 passed), declared negative control reproduced red at the dispatch base (3 failed with the done-when message), two non-blocking findings</p></div>
@@ -276,6 +276,9 @@
 </div>
 <div class="r-comment" data-section="s8" data-id="c-run-r-20261214T092252269536-review-of-a-run-recovers-without-a-hand-edit-s8-9dffe42dc958" data-who="reckon-build" data-when="2026-12-14T09:26:47.758Z">
     <div class="r-comment-body"><p>Independent review of r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8 at 9dffe42dc9 (base 6253ef5de0, gained range 0f90964c39..9dffe42dc9) — parsed, six dimensions scored goal_fidelity 19, evidence 17, scope_discipline 20, durability 19, fit 16, reuse 20 (total 111), added_failure_count 0, two non-blocking findings; the gate re-ran green at the reviewed head and the declared mutation reddened the same three cases the record names.</p></div>
+</div>
+<div class="r-comment" data-section="s8" data-id="c-run-r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8" data-who="reckon-build" data-when="2026-12-14T09:22:39Z">
+    <div class="r-comment-body"><p>A landing&#x27;s arms now split by revision every test file its armed command names, not only the run&#x27;s declared files — a command naming a wider population produced a base arm naming a file its revision lacks (pytest exit 4, refused as missing suite evidence; reproduced at the base) and at the head the base arm reaches a 2-passed summary over the two existing files, the head arm runs all three (3 passed), and the base arm names tests/test_added.py under left_out, with the pair&#x27;s failure ids both empty; the gate measures that pair through the landing pass (measure_run) as well as through armed_observations, covers an arm with no runnable file on both paths, and reads test words through _partition_command_words.</p></div>
 </div>
 <div class="r-comment" data-section="s9" data-id="c-run-r-20261214T084749530014-review-of-a-run-recovers-without-a-hand-edit-s9-22f1556fe1e1" data-who="reckon-build" data-when="2026-12-14T08:52:48.773Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 at 22f1556fe1e1390e64390821b54c602dadfc80b2 against base adfc5da109d7a40dddd506cc7ab9fa706e39ba84: goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 17, reuse 5 (total 97/120), 0 added failures, one non-blocking finding (the new test file duplicates the shared a_running_session fixture at tests/conftest.py:1688); gate re-ran green (7 passed) and the declared dispatching-now mutation reddened the automatic-pass case alone.</p></div>
