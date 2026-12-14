@@ -1372,18 +1372,15 @@ def command_test_files(command: str, test_files: Iterable[str] = ()) -> list[str
     suite evidence.
 
     The command is expanded the way an arm runs it, with its environment
-    assignments removed and ``{node_test_files}`` resolved, and every argument
-    pytest would collect is returned.
+    assignments removed and ``{node_test_files}`` resolved, and the words that
+    name test files are read by the one classification every reader of a suite
+    command shares.
     """
-    from reckon.crew.node import is_collectible_test_path
+    from reckon.crew.promotion_records import _partition_command_words
 
     _environment, argv = armed_argv(command, test_files)
-    found: dict[str, None] = {}
-    for token in argv:
-        path = _target_name(token.partition("::")[0])
-        if path and is_collectible_test_path(path):
-            found.setdefault(path, None)
-    return list(found)
+    _others, named = _partition_command_words(argv)
+    return list(named)
 
 
 def arm_test_files(

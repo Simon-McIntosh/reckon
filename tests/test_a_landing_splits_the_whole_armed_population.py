@@ -96,15 +96,18 @@ def _no_outfitting_options(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
 
 
-def _measure(tmp_path: Path, declared: list[str]) -> dict:
-    repo, base, base_sha, head_sha = _repository(tmp_path)
-    _base_tree(repo, base_sha, base)
-    command = (
+def _command() -> str:
+    return (
         f"{sys.executable} -m pytest -p no:cacheprovider -q "
         "tests/test_first.py tests/test_second.py tests/test_added.py"
     )
+
+
+def _measure(tmp_path: Path, declared: list[str]) -> dict:
+    repo, base, base_sha, head_sha = _repository(tmp_path)
+    _base_tree(repo, base_sha, base)
     return landing_measure.armed_observations(
-        command=command,
+        command=_command(),
         tree=repo,
         base_tree=base,
         base_sha=base_sha,
@@ -116,13 +119,29 @@ def _measure(tmp_path: Path, declared: list[str]) -> dict:
     )
 
 
+def _landing_pass(tmp_path: Path, declared: list[str]) -> landing_measure.Measurement:
+    """The landing pass's own measurement of the pair, over the same trees."""
+    repo, base, base_sha, head_sha = _repository(tmp_path)
+    _base_tree(repo, base_sha, base)
+    return landing_measure.measure_run(
+        command=_command(),
+        tree=repo,
+        base_sha=base_sha,
+        head_sha=head_sha,
+        base_tree=base,
+        logs_dir=tmp_path / "logs",
+        test_files=declared,
+        timeout=180,
+        changed=[],
+        config={},
+    )
+
+
 def _named(observation: dict) -> list[str]:
     """The test files one arm's recorded command names."""
-    return [
-        word
-        for word in shlex.split(observation["command"])
-        if word.startswith("tests/")
-    ]
+    command = observation["command"]
+    words = command if isinstance(command, list) else shlex.split(command)
+    return [word for word in words if word.startswith("tests/")]
 
 
 def test_the_base_arm_leaves_out_a_file_the_command_names_and_its_revision_lacks(
@@ -163,3 +182,189 @@ def test_the_pair_is_judged_by_its_failure_ids(tmp_path: Path) -> None:
     assert measured["baseline_suite"].get("left_out") == ["tests/test_added.py"]
     assert measured["baseline_suite"]["failure_ids"] == []
     assert measured["after_suite"]["failure_ids"] == []
+
+
+def test_the_landing_pass_splits_the_whole_armed_population(
+    tmp_path: Path,
+) -> None:
+    """The landing pass's own measurement leaves the new file out of its base.
+
+    The refusals this section records came from the landing pass running the
+    armed command itself, so the same split has to hold there: its base arm
+    reaches a pytest summary over the files the base carries, and its head arm
+    runs all three. A file the base arm did not run is named on the pair's own
+    record.
+    """
+    measured = _landing_pass(tmp_path, ["tests/test_first.py"])
+
+    assert measured.unreadable == ""
+    base = measured.suite["base"]
+    head = measured.suite["head"]
+    assert base["file_count"] == 2, base
+    assert base["failure_ids"] == [], base
+    assert head["file_count"] == 3, head
+    assert head["failure_ids"] == [], head
+    assert measured.suite["left_out"] == {"tests/test_added.py": ["base"]}
+    assert _named(base) == ["tests/test_first.py", "tests/test_second.py"], base
+    assert _named(head) == [
+        "tests/test_first.py",
+        "tests/test_second.py",
+        "tests/test_added.py",
+    ], head
+    base_log = Path(base["log_path"]).read_text(encoding="utf-8")
+    assert "2 passed" in base_log, base_log
+    head_log = Path(head["log_path"]).read_text(encoding="utf-8")
+    assert "3 passed" in head_log, head_log
+
+
+class _RecordingRunner:
+    """A runner that answers like pytest and records every command it runs."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[list[str], str]] = []
+
+    def __call__(self, argv, *, cwd, **_kwargs):
+        self.calls.append((list(argv), str(cwd)))
+        return subprocess.CompletedProcess(argv, 0, "1 passed in 0.01s\n", "")
+
+
+def _trees(tmp_path: Path) -> tuple[Path, Path]:
+    base = tmp_path / "base"
+    head = tmp_path / "head"
+    for tree in (base, head):
+        _write(tree / "tests" / "test_first.py", "def test_first():\n    assert True\n")
+    return base, head
+
+
+def test_an_arm_that_may_run_none_of_its_files_is_not_started_with_no_target(
+    tmp_path: Path,
+) -> None:
+    """A base arm whose every named file is absent is an empty arm, not the suite.
+
+    The command names one file the head adds. The base arm would otherwise be
+    started with no test target at all, which runs the whole suite and measures
+    something other than this delivery.
+    """
+    base, head = _trees(tmp_path)
+    _write(head / "tests" / "test_added.py", "def test_added():\n    assert True\n")
+    runner = _RecordingRunner()
+
+    measured = landing_measure.armed_observations(
+        command=f"{sys.executable} -m pytest -q tests/test_added.py",
+        tree=head,
+        base_tree=base,
+        base_sha="base",
+        head_sha="head",
+        logs_dir=tmp_path / "logs",
+        test_files=["tests/test_added.py"],
+        run=runner,
+        timeout=180,
+        config={},
+    )
+
+    assert "unreadable" not in measured, measured
+    assert measured["baseline_suite"] == "none", measured["baseline_suite"]
+    assert _named(measured["after_suite"]) == ["tests/test_added.py"]
+    assert len(runner.calls) == 1, runner.calls
+    assert "tests/test_added.py" in runner.calls[0][0], runner.calls
+
+
+def test_a_head_arm_whose_every_named_file_is_gone_is_an_empty_arm(
+    tmp_path: Path,
+) -> None:
+    """A file the head drops runs in neither arm, and neither arm runs bare.
+
+    The command names one file the head deletes. With it gone the head arm has
+    no target, and starting it would run the whole suite instead of recording
+    that the pair measured nothing here.
+    """
+    base, head = _trees(tmp_path)
+    _write(base / "tests" / "test_gone.py", "def test_gone():\n    assert True\n")
+    runner = _RecordingRunner()
+
+    measured = landing_measure.armed_observations(
+        command=f"{sys.executable} -m pytest -q tests/test_gone.py",
+        tree=head,
+        base_tree=base,
+        base_sha="base",
+        head_sha="head",
+        logs_dir=tmp_path / "logs",
+        test_files=["tests/test_gone.py"],
+        run=runner,
+        timeout=180,
+        config={},
+    )
+
+    assert "unreadable" not in measured, measured
+    assert measured["baseline_suite"] == "none", measured["baseline_suite"]
+    assert _named(measured["after_suite"]) == []
+    assert measured["after_suite"].get("left_out") == ["tests/test_gone.py"]
+    assert runner.calls == [], runner.calls
+
+
+def test_the_landing_pass_does_not_start_a_base_arm_with_no_target(
+    tmp_path: Path,
+) -> None:
+    """The landing pass's base arm, with no file its tree holds, is left empty.
+
+    Starting it would run the whole suite in the base tree, which measures
+    something other than this delivery.
+    """
+    runner = _RecordingRunner()
+    base, head = _trees(tmp_path)
+    _write(head / "tests" / "test_added.py", "def test_added():\n    assert True\n")
+
+    measured = landing_measure.measure_run(
+        command=f"{sys.executable} -m pytest -q tests/test_added.py",
+        tree=head,
+        base_sha="base",
+        head_sha="head",
+        base_tree=base,
+        logs_dir=tmp_path / "logs",
+        test_files=["tests/test_added.py"],
+        run=runner,
+        timeout=180,
+        changed=[],
+        config={},
+    )
+
+    assert measured.unreadable == ""
+    assert measured.suite["base"]["file_count"] == 0, measured.suite["base"]
+    assert measured.suite["left_out"] == {"tests/test_added.py": ["base"]}
+    bare = [
+        call
+        for call in runner.calls
+        if not any(word.startswith("tests/") for word in call[0])
+    ]
+    assert bare == [], bare
+    assert len(runner.calls) == 1, runner.calls
+    assert "tests/test_added.py" in runner.calls[0][0], runner.calls
+
+
+def test_the_landing_pass_does_not_start_a_head_arm_with_no_target(
+    tmp_path: Path,
+) -> None:
+    """A file the head drops leaves the landing pass no target in either arm."""
+    runner = _RecordingRunner()
+    base, head = _trees(tmp_path)
+    _write(base / "tests" / "test_gone.py", "def test_gone():\n    assert True\n")
+
+    measured = landing_measure.measure_run(
+        command=f"{sys.executable} -m pytest -q tests/test_gone.py",
+        tree=head,
+        base_sha="base",
+        head_sha="head",
+        base_tree=base,
+        logs_dir=tmp_path / "logs",
+        test_files=["tests/test_gone.py"],
+        run=runner,
+        timeout=180,
+        changed=[],
+        config={},
+    )
+
+    assert measured.unreadable == ""
+    assert measured.suite["base"]["file_count"] == 0, measured.suite["base"]
+    assert measured.suite["head"]["file_count"] == 0, measured.suite["head"]
+    assert measured.suite["left_out"] == {"tests/test_gone.py": ["head"]}
+    assert runner.calls == [], runner.calls
