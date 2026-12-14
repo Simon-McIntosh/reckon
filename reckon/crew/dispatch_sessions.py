@@ -1184,6 +1184,51 @@ def _backend_settings(
     return settings
 
 
+def _relaunch_backend_settings(
+    record: Mapping[str, Any],
+    backend: dict[str, Any],
+    config: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """The settings a resume launches with, following a launcher that moved.
+
+    A run pointer records the absolute path its first launch resolved, and a
+    launcher installed elsewhere leaves that path behind while the flight layer
+    resolves the same backend to its new one. The recorded command is launched
+    where it still resolves, so a resume of an unchanged install composes what
+    it always did; where it resolves nowhere, the entry the flight layer
+    declares for the run's backend is composed instead, exactly as a fresh
+    dispatch composes from it.
+
+    The flight layer's command is adopted only when it resolves: a backend that
+    resolves nowhere is left to the pre-flight, whose refusal names the
+    recorded path and every search path it consulted.
+    """
+    backend_name = str(record.get("backend") or "")
+    try:
+        preflight_launch_command(backend_name, backend, fence=FENCE_WORKERS)
+        return backend
+    except LaunchResolutionError as recorded_refusal:
+        backends = (config or {}).get("backends") or {}
+        configured = backends.get(record.get("backend"))
+        if not isinstance(configured, Mapping):
+            raise
+        live_command = str(configured.get("command") or "").strip()
+        if not live_command:
+            raise
+        # The replacement's own declaration is what a fresh dispatch would
+        # search, so a directory the moved install added reaches this read
+        # rather than the one the run's first launch resolved.
+        candidate = {**backend, "command": live_command}
+        for key in ("search_path", "environment"):
+            if configured.get(key):
+                candidate[key] = configured[key]
+        try:
+            preflight_launch_command(backend_name, candidate, fence=FENCE_WORKERS)
+        except LaunchResolutionError:
+            raise recorded_refusal from None
+        return candidate
+
+
 def _recorded_manifest_path(record: Mapping[str, Any], run_id: str) -> str:
     """The manifest path a launch rebuilt from a live pointer must carry.
 
@@ -1557,10 +1602,10 @@ def resume_plan(
     backend.setdefault("sandbox", record.get("sandbox"))
     # The plan is built — and its executable resolved — before anything is
     # written, so an unresolvable backend refuses a resume exactly as it
-    # refuses a dispatch: no pointer field, no advice file, no stream.
-    preflight_launch_command(
-        str(record.get("backend") or ""), backend, fence=FENCE_WORKERS
-    )
+    # refuses a dispatch: no pointer field, no advice file, no stream. A
+    # recorded command the launcher has left behind is replaced here by the one
+    # the flight layer resolves for this backend now.
+    backend = _relaunch_backend_settings(record, backend, config)
     attempt_started_at = _utc_now()
     manifest_path = _recorded_manifest_path(record, run_id)
     # A refusal that was carrying advice while the run's previous attempt still
@@ -1612,6 +1657,10 @@ def resume_plan(
             masked_paths=_shadow_masks_for_record(record),
         )
     )
+    # The command this attempt launches, read from the composed argv before a
+    # placement prefixes a scheduler onto it. Recorded beside the pointer's own
+    # ``command``, so a launcher that moved is visible on the run afterwards.
+    launched_command = str(plan.argv[harness_command_index(plan.argv)])
     # A resume runs where a dispatch runs. A placement-declaring backend's
     # resumed worker must be a step in the one shared allocation a dispatch
     # joins, not a child of the coordinator, so the placement is resolved
@@ -1640,6 +1689,10 @@ def resume_plan(
         # the one before it, so a resumed run records what this composition did
         # exactly as the primary dispatch does.
         current["fenced"] = _plan_composed_the_fence(plan)
+        # The pointer's own ``command`` stays the path its first launch
+        # recorded; this names what the attempt actually runs, so a launcher
+        # that moved is visible without reading the launch log.
+        current["launched_command"] = launched_command
         current["session_resumed"] = _launched_prior_session(plan) is not None
         # A capacity swap moved the model, not the lane, so the record gains a
         # model_changes entry beside lane_changes rather than a lane change: the
@@ -3027,6 +3080,7 @@ from .dispatch_admission import (  # noqa: E402
 from .dispatch_launch import (  # noqa: E402
     LAUNCH_FAILED_PHASE,
     WORKER_RECORD_NAME,
+    LaunchResolutionError,
     _empty_stream_launch_failure,
     _launched_prior_session,
     _plan_composed_the_fence,
@@ -3035,6 +3089,7 @@ from .dispatch_launch import (  # noqa: E402
     _worker_runtime_environment,
     _worker_runtime_plan,
     coordinator_session,
+    harness_command_index,
     preflight_launch_command,
     resolve_backend_placement,
     resolve_launch_executable,
