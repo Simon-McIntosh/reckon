@@ -114,6 +114,29 @@ def ended(sessions: Iterable[str]) -> set[str]:
     }
 
 
+def session_by_pid() -> dict[int, str]:
+    """The session each harness record names, keyed by the process it names.
+
+    One process carries at most one session, and a session resumed into a new
+    process leaves the finished record behind, so a pid named twice resolves by
+    the same preference :func:`addresses` applies: a live process first, then
+    the newest start. A caller pairing this with its own reading of which
+    processes are live gets the session a running host serves; the mapping alone
+    says only which session a pid would carry, ended or not.
+    """
+    chosen: dict[int, tuple[tuple[bool, int], str]] = {}
+    for _path, record in _records():
+        pid = record.get("pid")
+        session = str(record.get("sessionId") or "")
+        if not isinstance(pid, int) or not session:
+            continue
+        order = _preference(record, process_alive(pid) is True)
+        prior = chosen.get(pid)
+        if prior is None or order >= prior[0]:
+            chosen[pid] = (order, session)
+    return {pid: held[1] for pid, held in chosen.items()}
+
+
 def live_sessions() -> list[tuple[str, str]]:
     """Every session whose process is still running, as (session id, peer name)."""
     return sorted(

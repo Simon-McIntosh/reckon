@@ -107,6 +107,33 @@ def live_process_sessions(
     return found
 
 
+def running_sessions(sessions: Iterable[str]) -> set[str]:
+    """Which of ``sessions`` are running, by one reading of the fleet.
+
+    The session-host census is the answer: a live host's owner is a live process
+    and the harness record names the session that process carries, so a session
+    whose host has not yet been asked to follow a project still reads as
+    running. A process that carries the id as a whole argument answers beside
+    it, which is the reading a session with no host of its own leaves, and is
+    the same fact :func:`live_process_sessions` reports alone.
+
+    Every surface that asks whether a session runs reads this one function —
+    plan ownership and adoption alike — so two of them cannot disagree about
+    the same session. Only the candidates are walked, so a caller that already
+    knows which sessions its answer can name pays for those and no others.
+    """
+    candidates = {str(session) for session in sessions if session}
+    if not candidates:
+        return set()
+    running = _session_host.census_running_sessions() & candidates
+    return running | live_process_sessions(candidates - running)
+
+
+def session_running(session: str) -> bool:
+    """Whether one session is running, by the same answer every surface reads."""
+    return str(session) in running_sessions([session])
+
+
 def live_census_pairs() -> set[tuple[str, str]]:
     """Project-and-session pairs a live session host names.
 

@@ -352,9 +352,11 @@ def test_an_open_decision_answers_for_every_section(repository: Path) -> None:
 
 def test_a_plan_another_session_coordinates_answers_naming_it(
     repository: Path,
+    a_running_session,
 ) -> None:
     """The read names the coordinating session, and both dispatches agree."""
     _find_run_for("plan-c", OTHER_SESSION)
+    a_running_session(OTHER_SESSION)
 
     answers = _read(repository, "plan-c")
     for section in SECTIONS:

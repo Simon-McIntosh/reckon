@@ -206,7 +206,7 @@ def test_an_adopt_naming_a_session_with_no_live_process_is_refused(
     record = _decisions()[0]
     before = runs.read_pointer("r-lost-queued")
 
-    with pytest.raises(ValueError, match="no live process"):
+    with pytest.raises(ValueError, match="not running"):
         raised.answer_decision(
             record["id"],
             {"r-lost-queued": {"action": "adopt", "session": "ghost-session"}},

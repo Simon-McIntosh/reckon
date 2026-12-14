@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="A live session takes over an ended session's plans">
+  <meta name="plan-summary" content="A plan whose coordinating session has ended queues under a live session's whole-plan dispatch, whatever pointers the ended session still holds. Whether a session is running is one answer read from the session-host census, and the coordinated-by answer and adoption both read it.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s5">
+  <meta name="plan-recorded-at" content="2026-12-14">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,sessions,plan-coordinator,adoption,census">
+  <title>A live session takes over an ended session's plans — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s5-record" data-node="a-run-recovers-without-a-hand-edit-s5" data-reckon="landed" data-when="2026-12-14">
+  <h2 id="a-run-recovers-without-a-hand-edit-s5-heading">A live session takes over an ended session's plans</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s5-defect">The queue read decided which plans a session still coordinated by asking whether that session held any run pointer. A session whose process had gone kept its plans for as long as one pointer remained, and a finished one counted: at the dispatch base, a plan coordinated by an ended session that also held one working and one complete-phase pointer answered <code>queued: 0</code> and skipped every section with <code>plan coordinated by session coordinator-ended</code>. Adoption had the matching defect from the other side: it accepted an adopter only when a process carried the session id as an argument, so a live session whose host had not yet been asked to follow a project was refused with <code>which no live process carries</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s5-change">Whether a session is running is now one answer read in one place. The session-host census keeps only records whose owner process is alive; the harness records map that process to the session it carries; and a process carrying the session id as a whole argument answers beside the census, which is the reading a session with no host of its own leaves. Plan ownership (<code>coordinator_in_force</code>) and adoption (<code>_refuse_unlive_adopters</code>) both read that function, so the two cannot disagree about the same session. The resolution row gains <code>running</code> beside <code>live</code> and <code>active</code>, and pointers in any phase — complete-phase ones included — hold nothing on their own. A whole-plan dispatch that takes on an ended coordinator's plan records the session it took the plan from beside the session that took it, so the take-on watch row names both.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s5-gate">The gate builds a temporary crew home in which an ended session coordinates <code>taken-plan</code> and holds a working pointer on <code>s8</code> and a complete-phase pointer on <code>s9</code>, sections the plan does not author. At the head a whole-plan dispatch from the live session queues all three implementable sections with <code>prior_coordinator</code> naming the ended session, the resolution then names the live session, and exactly one take-on row is written carrying <code>took_by</code>, <code>took_from</code> and both ids in its detail. In the same file the live session adopts held work with no follower process carrying its id and is accepted; adoption under the ended session's own id, whose harness record still persists, is refused, as is an id no record names; and a plan whose coordinator is still running keeps answering that it is coordinated by it.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s5-negative">The negative control is the same gate file against the dispatch base revision: <code>4 failed</code>, <code>EXIT=1</code>, with the first failure reading <code>queued: 0</code> and the adoption failure reading <code>adopt names session 'coordinator-live', which no live process carries</code>. The head arm is <code>4 passed</code>, <code>EXIT=0</code>. The affected set around the changed modules is 487 passed and 3 failed, and those three fail identically at the base revision (they read ambient checkouts), so this change adds no failure.</p>
+</article>
+</body>
+</html>

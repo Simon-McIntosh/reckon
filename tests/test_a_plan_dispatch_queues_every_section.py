@@ -130,8 +130,12 @@ def test_a_live_section_of_another_session_names_that_session(plan_repo):
     assert "another-session" in row["reason"]
 
 
-def test_the_resolved_plan_coordinator_owns_the_whole_call(plan_repo):
+def test_the_resolved_plan_coordinator_owns_the_whole_call(
+    plan_repo, a_running_session
+):
     _call(plan_repo)
+    # The dispatcher is still working, so its plan stays answered under it.
+    a_running_session(SESSION)
     result = _call(plan_repo, "--session", "foreign-session")
     assert result["queued"] == 0
     assert result["skipped"] == 7

@@ -24,7 +24,7 @@ SECTIONS = ("assembly", "verification")
 
 
 @pytest.fixture()
-def sprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def sprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, a_running_session) -> Path:
     home = tmp_path / "config"
     home.mkdir()
     monkeypatch.setenv("RECKON_HOME", str(home))
@@ -38,6 +38,7 @@ def sprint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     (home / "mounts.json").write_text(json.dumps({PROJECT: str(root / "docs")}))
     _seed_run(OWNED, OTHER_SESSION)
+    a_running_session(OTHER_SESSION)
     ownership = plan_coordinator.resolve_plan_coordinators(PROJECT, root=root)
     assert ownership["plans"][OWNED]["coordinator"] == OTHER_SESSION
     assert not any(

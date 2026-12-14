@@ -329,18 +329,36 @@ def _active_sessions(project: str, pointers: Iterable[Mapping[str, Any]]) -> set
 def coordinator_in_force(row: Mapping[str, Any] | None) -> str:
     """The session that holds a plan's queue, or ``""`` when none does.
 
-    A plan's coordinator holds its sections while that session still has a run
-    in the fleet — dispatching, waiting on admission, or between turns. A
-    session with no run pointer left has ended, so the plan reads as having no
-    coordinator — the state a plan nobody has taken is in — and the rule that
-    decides which other session may take an unowned plan decides this one too.
-    The resolver keeps naming the ended session, because a reader still needs
-    to say who coordinated the plan before the call; this answers only who
-    holds it now.
+    A plan's coordinator holds its sections while that session is running —
+    the fleet's one running-session answer, read from the session-host census
+    and shared with adoption. A session that is not running has ended, so the
+    plan reads as having no coordinator — the state a plan nobody has taken is
+    in — and the rule that decides which other session may take an unowned plan
+    decides this one too. Pointers the ended session still holds, complete-phase
+    ones included, hold nothing: they describe work that stopped caring, not a
+    session that is still there. The resolver keeps naming the ended session,
+    because a reader still needs to say who coordinated the plan before the
+    call; this answers only who holds it now.
     """
-    if not row or not row.get("active"):
+    if not row or not row.get("running"):
         return ""
     return str(row.get("coordinator") or "")
+
+
+def _running_sessions(sessions: Iterable[str]) -> set[str]:
+    """Which of the candidate sessions the fleet reads as running.
+
+    An unreadable census answers as no session running rather than as a
+    resolution failure: the plan reads as unowned and the fleet's ordinary
+    rule for taking an unowned plan decides, which is the safe reading while
+    the running-session answer cannot be read.
+    """
+    from reckon.crew import lost_sessions
+
+    try:
+        return lost_sessions.running_sessions(sessions)
+    except Exception:  # noqa: BLE001 - an unreadable census names no running session
+        return set()
 
 
 def _supersedes(
@@ -426,6 +444,10 @@ def resolve_plan_coordinators(
         winners[plan] = (instant, run_id, row, matched_by)
 
     owners = _plans_and_owners(_docs_dir_for_project(project, root))
+    candidates = {
+        str(winner[2].get("session") or "").strip() for winner in winners.values()
+    }
+    running_sessions = _running_sessions(session for session in candidates if session)
     plans: dict[str, dict[str, Any]] = {}
     for slug in sorted(set(owners) | set(winners)):
         winner = winners.get(slug)
@@ -437,6 +459,7 @@ def resolve_plan_coordinators(
             "tier": TIER_COORDINATOR if session else TIER_UNOWNED,
             "live": bool(session) and session in live_sessions,
             "active": bool(session) and session in active_sessions,
+            "running": bool(session) and session in running_sessions,
             "run_id": winner[1] if winner else None,
             "matched_by": winner[3] if winner else "",
             "dispatched_at": (

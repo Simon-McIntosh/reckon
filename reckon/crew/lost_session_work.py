@@ -713,12 +713,15 @@ def _answer_entries(answers: Any) -> dict[str, dict[str, Any]]:
 
 
 def _refuse_unlive_adopters(entries: Mapping[str, Mapping[str, Any]]) -> None:
-    """An adopt names a session a live process must carry, or it is refused.
+    """An adopt names a running session, or it is refused.
 
-    Adopting into a session nothing carries would move a record from a lost
+    Adopting into a session that is not running would move a record from a lost
     session to another lost one, which is the very state the decision exists to
-    resolve. The reading is the process table's own, so a name that merely
-    looks like a session cannot take ownership of anybody's work.
+    resolve. The reading is the fleet's one running-session answer, the same
+    answer plan ownership reads, so the two never disagree about the same
+    session. A session's own record outliving its process does not make it
+    running, and a name that merely looks like a session cannot take ownership
+    of anybody's work.
     """
     adopters = sorted(
         {
@@ -731,12 +734,10 @@ def _refuse_unlive_adopters(entries: Mapping[str, Mapping[str, Any]]) -> None:
         return
     from . import lost_sessions
 
-    live = lost_sessions.live_process_sessions(adopters)
+    running = lost_sessions.running_sessions(adopters)
     for adopter in adopters:
-        if adopter not in live:
-            raise ValueError(
-                f"adopt names session {adopter!r}, which no live process carries"
-            )
+        if adopter not in running:
+            raise ValueError(f"adopt names session {adopter!r}, which is not running")
 
 
 def answer_decision(
@@ -750,7 +751,7 @@ def answer_decision(
 
     An adopt moves the record's ownership to the named live session, so that
     session's view lists the run and the lost session's does not; an adopt
-    naming a session no live process carries is refused. A retire removes a
+    naming a session that is not running is refused. A retire removes a
     request with a discard record and records a run's disposition without
     promoting it. An answer naming a run whose pointer has gone is refused
     before anything is written. The record then carries its answers and is

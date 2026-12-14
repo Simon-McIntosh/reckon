@@ -582,6 +582,35 @@ def live_census(environ: Mapping[str, str] | None = None) -> list[dict[str, Any]
     return records
 
 
+def census_running_sessions(
+    environ: Mapping[str, str] | None = None,
+) -> set[str]:
+    """Session ids a live host runs, as the sessions its owners carry.
+
+    A host names its owner process, and the harness's own records name the
+    session each process carries, so the pair of readings answers which
+    sessions are running. Children are not consulted: a host whose pane has not
+    yet been asked to follow a project names no child for it, and the session it
+    serves is running all the same, which is the answer adoption needs before
+    its follower is armed. A record left by a finished process names its session
+    too, so the reading is bounded by the census's own liveness check rather
+    than by the record's existence.
+    """
+    from reckon.crew import harness_sessions
+
+    by_pid = harness_sessions.session_by_pid()
+    running: set[str] = set()
+    for record in live_census(environ):
+        owner = record.get("owner")
+        pid = owner.get("pid") if isinstance(owner, Mapping) else None
+        if not isinstance(pid, int):
+            continue
+        session = by_pid.get(pid) or ""
+        if session:
+            running.add(session)
+    return running
+
+
 def host_owner(
     pid: int, environ: Mapping[str, str] | None = None
 ) -> Mapping[str, Any] | None:
