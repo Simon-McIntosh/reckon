@@ -118,20 +118,16 @@ def running_sessions(sessions: Iterable[str]) -> set[str]:
     the same fact :func:`live_process_sessions` reports alone.
 
     Every surface that asks whether a session runs reads this one function —
-    plan ownership and adoption alike — so two of them cannot disagree about
-    the same session. Only the candidates are walked, so a caller that already
-    knows which sessions its answer can name pays for those and no others.
+    plan ownership, the automatic lost-session pass and adoption alike — so
+    two of them cannot disagree about the same session. Only the candidates
+    are walked, so a caller that already knows which sessions its answer can
+    name pays for those and no others.
     """
     candidates = {str(session) for session in sessions if session}
     if not candidates:
         return set()
     running = _session_host.census_running_sessions() & candidates
     return running | live_process_sessions(candidates - running)
-
-
-def session_running(session: str) -> bool:
-    """Whether one session is running, by the same answer every surface reads."""
-    return str(session) in running_sessions([session])
 
 
 def live_census_pairs() -> set[tuple[str, str]]:
