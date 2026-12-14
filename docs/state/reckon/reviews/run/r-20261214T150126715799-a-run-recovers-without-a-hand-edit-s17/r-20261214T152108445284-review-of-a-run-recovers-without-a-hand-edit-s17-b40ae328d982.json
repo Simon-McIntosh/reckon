@@ -1,0 +1,78 @@
+{
+  "absent": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1779",
+    "reckon/crew/landing_measure.py:measure_run",
+    "reckon/crew/landing_measure.py:4737"
+  ],
+  "completed_at": "",
+  "control_check": "leaving the armed arm on the flat timeout, by restoring arm_size(timeout, file_count, rate) at reckon/crew/landing_measure.py:4331 in a scratch tree at b40ae328d98208f3bb89bfdcfb752bc50a015efe: reddened - 1 failed in 1.82s, EXIT=1, the failing id tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses on assert armed[\"workers\"] == landing_measure.POPULATION_WORKERS (None == 8), matching s17-negative-control.log.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T15:21:40Z",
+  "findings": [
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "4331",
+      "severity": "blocking",
+      "text": "blocking: the minimum now applies to every caller of the helper, including the isolated single-test re-run at :4737, which passes sized(1)[1] as a one-file arm's bound; with a stored rate above half the floor that bound falls from 2*rate to the floor (measured: arm_size(1800, 1, 3000) is (2, 3000.0) before and (8, 1800.0) after), so a slow added-failure confirmation can be ended mid-run and the landing refused, which is the mid-run cancellation this section exists to remove."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html",
+      "line": "25",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment says a pair priced from stored history is unchanged in rate, projection, bound and partition, but minimum_workers raises the armed pair to eight workers for any population that would have projected fewer, so its projection and bound both change; the worker's final message repeats the same claim."
+    },
+    {
+      "file": "tests/test_an_armed_arm_is_sized_like_its_population_arm.py",
+      "line": "217",
+      "severity": "non-blocking",
+      "text": "non-blocking: the bound and partition assertions cannot fail in this configuration, because the test passes timeout=1800 and declared_partition=all_debug and with no stored rate arm_size returns the floor for both arms, so both sides equal the values the test itself supplied and the lines hold at the base revision; only the worker-count assertions at :214-216 discriminate."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_armed_arm_is_sized_like_its_population_arm.py at b40ae328d98208f3bb89bfdcfb752bc50a015efe: passed - 1 passed in 1.88s, EXIT=0 (gate-rerun.log).",
+  "item_verdicts": {
+    "diff": "read commit by commit against 256d484d21: c673ed9067 changes one keyword argument at landing_measure.py:4331, adds the 218-line test module and adapts one existing case; b40ae328d9 reconciles the fragment with the logs.",
+    "done_when": "the done_when asks for a recorder of each arm's command, worker count, partition and bound with base serial and head agreeing; tests/test_an_armed_arm_is_sized_like_its_population_arm.py:195-218 supplies that recorder and those assertions and the manifest records the run.",
+    "goal": "\u00a717's goal is that a landing's armed arm is sized like its population arm; reckon/crew/landing_measure.py:4331 passes minimum_workers=POPULATION_WORKERS into the armed pair's sizing, the same minimum the importer population arm at :4592 has always used.",
+    "manifest": "read; status complete, commits c673ed9067 and b40ae328d9, the literal gate command, s17-gate.log 1 passed in 1.85s EXIT=0, s17-negative-control.log 1 failed in 2.17s EXIT=1, two base-failing cases recorded under outside_scope.",
+    "write_paths": "declared paths are the s17 evidence fragment and its figure directory; the fragment is written at its declared path, no figure is required by the done_when, and the source and test edits are mergeable paths."
+  },
+  "justifications": {
+    "durability": "tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214 reddens on the declared mutation (reproduced: assert None == 8, EXIT=1), while :217-218 compare equal floored values that hold at the base revision too and so guard nothing.",
+    "evidence": "tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214-216 asserts the armed arm's worker count against the independent constant, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 claims a history-priced pair is unchanged, which the code at :4331 contradicts.",
+    "fit": "the repair reuses arm_size's existing minimum_workers keyword in the module's own idiom at reckon/crew/landing_measure.py:4331 and introduces no symbol or file carrying a plan, stage or version label.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:4331 sizes the armed pair with the population arm's own POPULATION_WORKERS minimum, so with no stored rate both arms at :4433 and :4592 return (8, floor) and the recorded submissions agree.",
+    "reuse": "arm_size at reckon/crew/landing_measure.py:2576 owns arm sizing and is extended rather than forked; the same one-line closure shape already exists in _population_arm at :3306, which the diff mirrors instead of merging into one helper.",
+    "scope_discipline": "the diff's only source change is one keyword argument at reckon/crew/landing_measure.py:4331 and the fragment sits at its declared path, but that same helper also sizes the one-file isolated arm at :4737, a caller the goal does not name."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: \u00a717's goal is that a landing's armed arm is sized like its population arm, and reckon/crew/landing_measure.py:4331 now passes `minimum_workers=POPULATION_WORKERS` into the armed pair's sizing, the same minimum the importer population arm at :4592 has always used.\nVERDICT done_when: the done_when asks for a test with the scheduler replaced by a recorder of each arm's command, worker count, partition and bound, base serial versus population sized and head agreeing; tests/test_an_armed_arm_is_sized_like_its_population_arm.py:195-218 supplies exactly that recorder and those assertions, and the manifest records the run.\nVERDICT write_paths: the manifest declares the s17 evidence fragment and its figure directory; the diff writes the fragment at that declared path and adds no figure (the done_when states no measure beyond a test result), while the source edit at reckon/crew/landing_measure.py and the two test edits are mergeable paths a merge reconciles.\nVERDICT manifest: read; it records status complete, commits c673ed9067 and b40ae328d9, the literal gate command, s17-gate.log at `1 passed in 1.85s` EXIT=0, s17-negative-control.log at `1 failed in 2.17s` EXIT=1, and two cases failing at the base revision outside this change.\nVERDICT diff: read commit by commit against 256d484d21 \u2014 c673ed9067 changes one keyword argument at reckon/crew/landing_measure.py:4331, adds the 218-line test module and adapts one existing case; b40ae328d9 reconciles the fragment with the gate logs; the fragment is +33/-0, the source +12/-2, the new test +218, the adapted test +11/-3.\nCALL_SITES: reckon/crew/queue_landing.py:1779, reckon/crew/landing_measure.py:measure_run, reckon/crew/landing_measure.py:4737\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:4331 sizes the armed pair with the population arm's own `POPULATION_WORKERS` minimum, so with no stored rate both arms at :4433 and :4592 return (8, floor) and the recorded submissions agree.\nOWNER goal_fidelity: worker\nSCORE evidence: 15\nJUSTIFICATION evidence: tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214-216 asserts the armed arm's worker count against the independent constant, but the fragment at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 claims a history-priced pair is unchanged, which the code at :4331 contradicts.\nOWNER evidence: worker\nSCORE scope_discipline: 17\nJUSTIFICATION scope_discipline: the diff's only source change is one keyword argument at reckon/crew/landing_measure.py:4331 and the fragment sits at its declared path, but that same helper also sizes the one-file isolated arm at :4737, a caller the goal does not name.\nOWNER scope_discipline: worker\nSCORE durability: 15\nJUSTIFICATION durability: tests/test_an_armed_arm_is_sized_like_its_population_arm.py:214 reddens on the declared mutation (reproduced: `assert None == 8`, EXIT=1), while :217-218 compare equal floored values that hold at the base revision too and so guard nothing.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: the repair reuses `arm_size`'s existing `minimum_workers` keyword in the module's own idiom at reckon/crew/landing_measure.py:4331 and introduces no symbol or file carrying a plan, stage or version label.\nOWNER fit: worker\nSCORE reuse: 18\nJUSTIFICATION reuse: `arm_size` at reckon/crew/landing_measure.py:2576 owns arm sizing and is extended rather than forked; the same one-line closure shape already exists in `_population_arm` at :3306, which the diff mirrors instead of merging into one helper.\nOWNER reuse: worker\nFINDING reckon/crew/landing_measure.py:4331 blocking: the minimum now applies to every caller of the helper, including the isolated single-test re-run at :4737, which passes `sized(1)[1]` as a one-file arm's bound; with a stored rate above half the floor that bound falls from `2*rate` to the floor (measured: arm_size(1800, 1, 3000) is (2, 3000.0) before and (8, 1800.0) after), so a slow added-failure confirmation can be ended mid-run and the landing refused, which is the mid-run cancellation \u00a717 exists to remove.\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s17.html:25 non-blocking: the fragment says \"A pair priced from stored history is unchanged \u2014 the same rate, the same projection, the same bound and partition\", but `minimum_workers` raises the armed pair to eight workers for any population that would have projected fewer, so its projection and bound both change; the worker's final message repeats the same claim.\nFINDING tests/test_an_armed_arm_is_sized_like_its_population_arm.py:217 non-blocking: the bound and partition assertions cannot fail in this configuration, because the test passes `timeout=1800` and `declared_partition=all_debug` and with no stored rate `arm_size` returns the floor for both arms, so both sides equal the values the test itself supplied and the lines hold at the base revision; only the worker-count assertions at :214-216 discriminate.\nREDERIVED: the manifest's artifacts line claims the gate at `1 passed in 1.85s`; s17-gate.log line 6 records \"1 passed in 1.85s\" with EXIT=0, and re-running the same file at b40ae328d9 gives \"1 passed in 1.88s\" EXIT=0, and added_failure_count 0 is read from s17-gate.log's single pass and s17-related.log's \"110 passed in 47.71s\" with both suite-pair arms declared null.\nGATE_RERUN: PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_an_armed_arm_is_sized_like_its_population_arm.py at b40ae328d98208f3bb89bfdcfb752bc50a015efe: passed \u2014 1 passed in 1.88s, EXIT=0.\nCONTROL_CHECK: leaving the armed arm on the flat timeout, by restoring `arm_size(timeout, file_count, rate)` at reckon/crew/landing_measure.py:4331 in a scratch tree at b40ae328d98208f3bb89bfdcfb752bc50a015efe: reddened \u2014 1 failed in 1.82s, EXIT=1, the failing id tests/test_an_armed_arm_is_sized_like_its_population_arm.py::test_the_armed_arm_is_read_across_the_workers_its_population_arm_uses on `assert armed[\"workers\"] == landing_measure.POPULATION_WORKERS` (None == 8), matching s17-negative-control.log.\n",
+  "rederived_number": "the manifest's artifacts line claims the gate at 1 passed in 1.85s; s17-gate.log line 6 records '1 passed in 1.85s' with EXIT=0, re-running the same file at b40ae328d9 gives '1 passed in 1.88s' EXIT=0, and added_failure_count 0 is read from s17-gate.log's single pass and s17-related.log's '110 passed in 47.71s' EXIT=0 with both suite-pair arms declared null.",
+  "review_run_id": "r-20261214T152108445284-review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "b40ae328d98208f3bb89bfdcfb752bc50a015efe",
+  "reviewed_run_id": "r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17",
+  "rubric": "",
+  "scores": {
+    "durability": 15,
+    "evidence": 15,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 18,
+    "scope_discipline": 17
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:28:00.459669+00:00",
+  "total": 99
+}
