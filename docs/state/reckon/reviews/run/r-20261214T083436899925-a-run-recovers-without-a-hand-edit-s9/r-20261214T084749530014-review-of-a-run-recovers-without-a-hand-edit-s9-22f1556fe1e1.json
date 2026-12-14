@@ -1,0 +1,47 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/lost_session_work.py:raise_lost_session_work",
+    "reckon/crew/plan_coordinator.py:resolve_plan_coordinators",
+    "reckon/crew/plan_coordinator.py:coordinator_in_force",
+    "reckon/crew/lost_session_work.py:_refuse_unlive_adopters"
+  ],
+  "completed_at": "",
+  "control_check": "Restoring the dispatching-now check (row.get(\"running\") -> row.get(\"live\") at lost_session_work.py:538): reddened \u2014 test_the_automatic_pass_reads_the_one_running_answer failed with adopted == [] while the other two cases passed, matching gate/base-arm.log",
+  "dispatched_at": "2026-12-14T08:48:27Z",
+  "findings": [
+    {
+      "file": "tests/test_adoption_surfaces_read_one_running_answer.py",
+      "line": 98,
+      "severity": "non-blocking",
+      "text": "tests/test_adoption_surfaces_read_one_running_answer.py:98 defines a_running_session identically to the shared fixture already at tests/conftest.py:1688, shadowing it and forking a capability the repository already owns."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_adoption_surfaces_read_one_running_answer.py tests/test_a_live_session_takes_over_an_ended_sessions_plan.py at 22f1556fe1e1390e64390821b54c602dadfc80b2: passed \u2014 7 passed in 1.86s",
+  "project": "reckon",
+  "rederived_number": "head-arm result 7 passed; re-derived 7 passed by re-running the gate at 22f1556fe1 and reading gate/head-arm.log's summary line '7 passed in 1.68s'",
+  "review_run_id": "r-20261214T084749530014-review-of-a-run-recovers-without-a-hand-edit-s9-22f1556fe1e1",
+  "reviewed_base_sha": "adfc5da109d7a40dddd506cc7ab9fa706e39ba84",
+  "reviewed_head_sha": "22f1556fe1e1390e64390821b54c602dadfc80b2",
+  "reviewed_run_id": "r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:53:01.049515+00:00",
+  "total": 97,
+  "verdicts": {
+    "diff": "Read commit 22f1556fe1 against adfc5da109: three files, +287/-18 \u2014 the pass now reads row[\"running\"] at lost_session_work.py:538, the reachability pre-filter and the unused session_running helper are removed, and a 277-line gate file is added.",
+    "done_when": "The done_when asks for one idle-but-running session adopted and one no-live-host session retained across all three surfaces; tests/test_adoption_surfaces_read_one_running_answer.py covers exactly that pair, and the head arm passes 7 while the base arm reddens the automatic-pass case alone.",
+    "goal": "The node goal is that the automatic lost-session pass reads the same census-backed running answer as plan ownership and manual adoption; reckon/crew/lost_session_work.py:530 now reads row[\"running\"] and the unused session_running helper is gone from reckon/crew/lost_sessions.py.",
+    "manifest": "The manifest records a green head arm (7 passed) and a red base arm (1 failed/2 passed), quotes the failing assertion with adopted == [], and names both gate logs.",
+    "write_paths": "The node declared docs/evidence/fragments/...s9.html and docs/figures/...s9; the delivered diff touches only reckon/crew/lost_session_work.py, reckon/crew/lost_sessions.py and the new test file, none of which is an exclusive path, and no undeclared exclusive path was changed."
+  }
+}
