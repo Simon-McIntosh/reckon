@@ -1,0 +1,69 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew_run_commands.py:4289",
+    "reckon/crew/promotion_records.py:2424",
+    "reckon/crew/promotion_records.py:2569",
+    "reckon/crew/promotion.py:1583"
+  ],
+  "completed_at": "",
+  "control_check": "Restoring the current help text makes the help and the refusal disagree, and the test fails: reddened - negative-control.log records FAILED tests/test_a_completion_waiver_reaches_the_landing.py::test_the_help_and_the_refusal_state_one_waiver_rule on assert _one_line(SUITE_DELTA_WAIVER_RULE) in _one_line(helped.output), 1 failed, EXIT=1",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T15:27:56Z",
+  "findings": [
+    {
+      "file": "tests/test_a_completion_waiver_reaches_the_landing.py",
+      "line": 414,
+      "severity": "non-blocking",
+      "text": "The help and refusal assertions compare rendered text against SUITE_DELTA_WAIVER_RULE, the same constant the code under test embeds, so they guard drift between the two surfaces (proven by the negative control) but cannot catch the constant's own wording becoming wrong; an independent literal expectation would guard that too."
+    },
+    {
+      "file": "tests/test_a_completion_waiver_reaches_the_landing.py",
+      "line": 437,
+      "severity": "non-blocking",
+      "text": "added_failure_ids is asserted equal to the value the test itself passed in as head_failure_ids, so the assertion moves with its input; the meaningful checks beside it are status == waived and waiver_covered_fields == []."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s18.html",
+      "line": 28,
+      "severity": "non-blocking",
+      "text": "The cited head/base delta rests on gate.log and gate-base.log, which carry no revision, tree or command header, so a reader cannot verify from the cited files which revision each arm ran; the counts themselves match the manifest's artifacts line and the base/head failure-id files are identical."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<review worktree> .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_completion_waiver_reaches_the_landing.py tests/test_a_gate_names_its_arms.py at e8c5feb114ab69aada157dba7e7d0276315f8e23 passed - 9 passed in 14.88s, EXIT=0, logged at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T152718202388-review-of-a-run-recovers-without-a-hand-edit-s18-e8c5feb114ab/gate-review.log",
+  "justifications": {
+    "durability": "tests/test_a_completion_waiver_reaches_the_landing.py:414 fails if the help drops the shared rule, proven by the committed negative control restoring the old help literal.",
+    "evidence": "tests/test_a_completion_waiver_reaches_the_landing.py:393-452 asserts the help text, the refusal text and both promotions the done_when names, and the manifest records head-gate.log (9 passed, EXIT=0) and negative-control.log (1 failed, EXIT=1).",
+    "fit": "The constant sits beside the refusal it words in reckon/crew/promotion_records.py:56 and is imported by the CLI module that renders the help, matching the shared-rule constant idiom already in reckon/crew_run_commands.py:2173.",
+    "goal_fidelity": "reckon/crew_run_commands.py:4289 and reckon/crew/promotion_records.py:2424,2569 embed one constant, so the help, both refusals naming the flag and the behaviour state one rule.",
+    "reuse": "The change extends the existing shared-rule-constant mechanism (WIDEN_RULE in reckon/crew_run_commands.py:2173) rather than adding a second text-sync mechanism, and reuses the existing waiver fixture by parameterising _write_run.",
+    "scope_discipline": "Every changed path (two source modules, the waiver test file, the s18 evidence fragment) is what the section implements; no plan, index or sprint state is touched."
+  },
+  "project": "reckon",
+  "rederived_number": "the focused gate claim of 9 passed: re-read '9 passed in 14.39s' with a bare EXIT=0 as the last line of /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18/head-gate.log, and the broad arms' '34 failed, 97 passed' (head) and '34 failed, 96 passed' (base) from the tails of gate.log and gate-base.log, with comm over base-fails.txt and head-fails.txt yielding 0 added and 0 removed failure ids",
+  "review_run_id": "r-20261214T152718202388-review-of-a-run-recovers-without-a-hand-edit-s18-e8c5feb114ab",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "e8c5feb114ab69aada157dba7e7d0276315f8e23",
+  "reviewed_run_id": "r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 18,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:40:00+00:00",
+  "total": 109
+}
