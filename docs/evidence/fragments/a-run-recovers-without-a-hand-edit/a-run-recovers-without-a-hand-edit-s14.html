@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="An accepted control outcome is a whole word">
+  <meta name="plan-summary" content="A control check is accepted only when an outcome verb appears as that word, so a control's holder, its holdings and a failure_count field no longer pass as stating an outcome.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s14">
+  <meta name="plan-recorded-at" content="2026-12-14">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,review,control-check,vocabulary">
+  <title>An accepted control outcome is a whole word — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s14-record" data-node="a-run-recovers-without-a-hand-edit-s14" data-reckon="landed" data-when="2026-12-14">
+  <h2 id="a-run-recovers-without-a-hand-edit-s14-heading">An accepted control outcome is a whole word</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s14-defect">The positive-control test reads a control check's outcome through <code>_CONTROL_OUTCOME_RE</code> in <code>reckon/crew/review.py</code>. Every stem ended in a wildcard — <code>redden\w*</code>, <code>reject\w*</code>, <code>fail\w*</code>, <code>hold\w*</code> — so any word merely beginning with an outcome was read as stating one. A check naming a control's <em>holder</em> or its <em>holdings</em>, or a <em>failure_count</em> field, was accepted while stating no outcome at all, which is the exact gap the element exists to close for a field filled with a bare control name.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-reproduced">Reproduced at the dispatch base revision <code>256d484d218663ea2d80a9dfa1171f4821583b5c</code>: <code>_control_check_states_an_outcome</code> returned <code>True</code> for &ldquo;the control's holder signed it&rdquo;, &ldquo;its holdings are listed&rdquo; and &ldquo;the failure_count field is present&rdquo;, beside <code>True</code> for the four outcome cases and <code>False</code> for the two refusal cases.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-change">Each tense is now spelled out and the alternation is anchored on a word boundary, so <code>hold</code> matches <em>hold</em> but not <em>holder</em> or <em>holdings</em>, and <code>fail</code> matches <em>fail</em> but not <code>failure_count</code>. Every tense the earlier vocabulary accepted — redden, reject, fail, hold and the irregular <em>held</em> — is still accepted.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-gate">The new gate <code>tests/test_a_control_outcome_is_a_whole_word.py</code> stores parsed reviews whose control checks read the three prefix-only lines, beside §2's accepted statistical and mutation cases, §7's two present-tense cases, and both sections' refused cases. At the delivered head all nine pass: <code>9 passed in 0.84s</code>, <code>EXIT=0</code>. Run at the dispatch base (base tree at <code>256d484d218663ea2d80a9dfa1171f4821583b5c</code> with the new test copied in) the three prefix-only cases are accepted and fail, while §2's and §7's fifteen cases pass: <code>3 failed, 15 passed in 1.24s</code>, <code>EXIT=1</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-negative">The negative control restores prefix matching in the delivered tree: the three prefix-only cases are accepted again and the gate fails, <code>3 failed, 6 passed in 0.38s</code>, <code>EXIT=1</code>. The scratch tree was discarded afterwards and the worktree was never mutated by the control.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-related">The control-check family ran at the delivered head — the statistical, tense, refusal, gate-coverage, promotion and clean-landing files: <code>117 passed in 44.54s</code>, <code>EXIT=0</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s14-logs">The green gate log is <code>s14-head-gate.log</code>, the base arm is <code>s14-base-arm.log</code> and the red control is <code>s14-negative-control.log</code>, all in the run directory.</p>
+</article>
+</body>
+</html>
