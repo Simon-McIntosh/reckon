@@ -1,0 +1,75 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 1,
+  "call_sites": [
+    "reckon/crew/promotion_checks.py:1623"
+  ],
+  "completed_at": "",
+  "control_check": "Restoring the outcome vocabulary to the literal held: reddened \u2014 2 failed / 3 passed, EXIT=1, the two failures being test_a_control_that_holds_with_a_statistic_is_accepted and test_a_control_that_holds_plainly_is_accepted at tests/test_a_control_that_holds_is_accepted.py:68 and :75.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T11:51:42Z",
+  "findings": [
+    {
+      "file": "tests/test_a_control_that_holds_is_accepted.py",
+      "id": "f514ba84ad8",
+      "line": "67",
+      "severity": "non-blocking",
+      "text": "non-blocking: the round-trip assertion compares stored[\"control_check\"] against the constant the test itself passed in, so it holds whatever the regex does and would survive the regression; the substantive guard is the shortfall assertion on the next line."
+    },
+    {
+      "file": "reckon/crew/review.py",
+      "id": "f53004a5e18",
+      "line": "1931",
+      "severity": "non-blocking",
+      "text": "non-blocking: hold\\w* accepts any word beginning \"hold\" such as holder or holdings, which is wider than the tense coverage the comment claims, so a line naming a control's holder rather than its outcome would be accepted."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<review-worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_control_that_holds_is_accepted.py tests/test_a_statistical_control_stands_as_a_control_check.py tests/test_a_review_without_a_positive_control_is_refused.py at 70210b7bda621cb3acd56139c79f5cb52bbcea81: passed \u2014 15 passed in 3.38s, EXIT=0.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 1 production call site(s)",
+    "diff": "read commit by commit against 61f5edd259 \u2014 the delivery is the single commit 70210b7bda, carrying one regex widened in place with its explanatory comment in reckon/crew/review.py and one new 90-line test file; nothing else changed.",
+    "done_when": "the done_when names two present-tense control checks accepted, a control named with no outcome still refused, and \u00a72's accepted and refused cases unchanged; the manifest's gate runs tests/test_a_control_that_holds_is_accepted.py beside \u00a72's two review files and head-gate.log records 15 passed EXIT=0, so all four parts are asserted in one run.",
+    "goal": "the node goal is \"\u00a77 \u2014 A control that holds is accepted however it is phrased\"; the diff widens _CONTROL_OUTCOME_RE at reckon/crew/review.py:1931 so a present-tense holding reads as an outcome beside the literal held, which is exactly the deliverable.",
+    "manifest": "read; status complete, naming both changed paths, the literal gate command, and its logs; every figure it states (15 passed at the gate, 2 failed / 3 passed under the mutation, 103 base against 108 head) reconciles with the logs it cites.",
+    "write_paths": "the node declared only an evidence-fragment file and a figure topic directory, neither touched; the delivered paths are reckon/crew/review.py and tests/test_a_control_that_holds_is_accepted.py, both mergeable source and test files, so no exclusive path was written and a source change is in scope."
+  },
+  "justifications": {
+    "durability": "the assertion at tests/test_a_control_that_holds_is_accepted.py:68 fails when _CONTROL_OUTCOME_RE reverts to the literal held, which I applied and observed (2 failed / 3 passed, EXIT=1).",
+    "evidence": "head-gate.log records 15 passed EXIT=0 for the named gate and base-arm.log records the pre-fix refusal at tests/test_a_control_that_holds_is_accepted.py:68, so the gate measures the done_when rather than asserting it.",
+    "fit": "the change extends the existing vocabulary in reckon/crew/review.py:1926-1932 with a comment stating why the past participle is named separately, and the test file follows the sentence-named test idiom of tests/test_a_statistical_control_stands_as_a_control_check.py.",
+    "goal_fidelity": "reckon/crew/review.py:1931 adds hold\\w* to the existing alternative list, so \"the shuffled-label control holds at p = 0.41\" and \"the null hypothesis holds\" now satisfy _control_check_states_an_outcome.",
+    "reuse": "the addition extends _CONTROL_OUTCOME_RE, the single owner of control-outcome vocabulary in reckon/, and a capacity search found no second mechanism parsing a control's outcome.",
+    "scope_discipline": "the diff touches only reckon/crew/review.py and tests/test_a_control_that_holds_is_accepted.py, and carries nothing the goal does not imply."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is \"\u00a77 \u2014 A control that holds is accepted however it is phrased\"; the diff widens _CONTROL_OUTCOME_RE at reckon/crew/review.py:1931 so a present-tense holding reads as an outcome beside the literal held, which is exactly the deliverable.\nVERDICT done_when: the done_when names two present-tense control checks accepted, a control named with no outcome still refused, and \u00a72's accepted and refused cases unchanged; the manifest's gate runs tests/test_a_control_that_holds_is_accepted.py beside \u00a72's two review files and head-gate.log records 15 passed EXIT=0, so all four parts are asserted in one run.\nVERDICT write_paths: the node declared only an evidence-fragment file and a figure topic directory, neither touched; the delivered paths are reckon/crew/review.py and tests/test_a_control_that_holds_is_accepted.py, both mergeable source and test files, so no exclusive path was written and a source change is in scope.\nVERDICT manifest: read; status complete, naming both changed paths, the literal gate command, and its logs; every figure it states (15 passed at the gate, 2 failed / 3 passed under the mutation, 103 base against 108 head) reconciles with the logs it cites.\nVERDICT diff: read commit by commit against 61f5edd259 \u2014 the delivery is the single commit 70210b7bda, carrying one regex widened in place with its explanatory comment in reckon/crew/review.py and one new 90-line test file; nothing else changed.\nCALL_SITES: reckon/crew/promotion_checks.py:1623\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/crew/review.py:1931 adds hold\\w* to the existing alternative list, so \"the shuffled-label control holds at p = 0.41\" and \"the null hypothesis holds\" now satisfy _control_check_states_an_outcome.\nOWNER goal_fidelity: worker\nSCORE evidence: 19\nJUSTIFICATION evidence: head-gate.log records 15 passed EXIT=0 for the named gate and base-arm.log records the pre-fix refusal at tests/test_a_control_that_holds_is_accepted.py:68, so the gate measures the done_when rather than asserting it.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff touches only reckon/crew/review.py and tests/test_a_control_that_holds_is_accepted.py, and carries nothing the goal does not imply.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: the assertion at tests/test_a_control_that_holds_is_accepted.py:68 fails when _CONTROL_OUTCOME_RE reverts to the literal held, which I applied and observed (2 failed / 3 passed, EXIT=1).\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the change extends the existing vocabulary in reckon/crew/review.py:1926-1932 with a comment stating why the past participle is named separately, and the test file follows the sentence-named test idiom of tests/test_a_statistical_control_stands_as_a_control_check.py.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: the addition extends _CONTROL_OUTCOME_RE, the single owner of control-outcome vocabulary in reckon/, and a capacity search found no second mechanism parsing a control's outcome.\nOWNER reuse: worker\nFINDING tests/test_a_control_that_holds_is_accepted.py:67 non-blocking: the round-trip assertion compares stored[\"control_check\"] against the constant the test itself passed in, so it holds whatever the regex does and would survive the regression; the substantive guard is the shortfall assertion on the next line.\nFINDING reckon/crew/review.py:1931 non-blocking: hold\\w* accepts any word beginning \"hold\" such as holder or holdings, which is wider than the tense coverage the comment claims, so a line naming a control's holder rather than its outcome would be accepted.\nREDERIVED: the run claims 108 passed at the head; re-derived as 103 base + 5 new tests = 108 by reading \"103 passed\" from population-base.log and \"108 passed\" from population-head.log and counting the new file's five cases (three functions plus two parametrised) in the diff at tests/test_a_control_that_holds_is_accepted.py.\nGATE_RERUN: PYTHONPATH=<review-worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_control_that_holds_is_accepted.py tests/test_a_statistical_control_stands_as_a_control_check.py tests/test_a_review_without_a_positive_control_is_refused.py at 70210b7bda621cb3acd56139c79f5cb52bbcea81: passed \u2014 15 passed in 3.38s, EXIT=0.\nCONTROL_CHECK: Restoring the outcome vocabulary to the literal held: reddened \u2014 2 failed / 3 passed, EXIT=1, the two failures being test_a_control_that_holds_with_a_statistic_is_accepted and test_a_control_that_holds_plainly_is_accepted at tests/test_a_control_that_holds_is_accepted.py:68 and :75.",
+  "rederived_number": "the run claims 108 passed at the head; re-derived as 103 base + 5 new tests = 108 by reading \"103 passed\" from population-base.log and \"108 passed\" from population-head.log and counting the new file's five cases (three functions plus two parametrised) in the diff at tests/test_a_control_that_holds_is_accepted.py.",
+  "review_run_id": "r-20261214T114834989435-review-of-a-run-recovers-without-a-hand-edit-s7-70210b7bda62",
+  "reviewed_base_sha": "61f5edd25923e3fe5554146dc2ce77485cd3035d",
+  "reviewed_head_sha": "70210b7bda621cb3acd56139c79f5cb52bbcea81",
+  "reviewed_run_id": "r-20261214T081439021225-a-run-recovers-without-a-hand-edit-s7",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T11:57:28.915340+00:00",
+  "total": 115
+}
