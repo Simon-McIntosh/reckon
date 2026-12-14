@@ -20,6 +20,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import select
 import socket
 import subprocess
 import threading
@@ -444,6 +445,64 @@ def test_closing_a_stream_removes_its_pipe(served) -> None:
     assert _await(lambda: not watch._subscribers.get(root), BUDGET_S), (
         "closing the stream left its pipe registered"
     )
+
+
+# ── A project registered while the server runs ────────────────────────────
+
+
+def test_a_project_registered_after_start_is_watched(served, monkeypatch) -> None:
+    """A mount added to the registry later is adopted and its changes wake streams.
+
+    Every route reads the registry afresh, so the new project is served at
+    once; unless the watch adopts it too, nothing ever refreshes what the
+    server stored for it.
+    """
+
+    docs, server, watch = served
+    port = server.server_port
+    late = (docs.parent.parent / "late" / "docs").resolve()
+    (late / "plans").mkdir(parents=True)
+    (late / "plans" / "gamma.html").write_text(
+        _plan_page("gamma", "Gamma"), encoding="utf-8"
+    )
+    monkeypatch.setattr(serve, "load_mounts", lambda: {PROJECT: docs, "late": late})
+
+    assert _await(lambda: late in watch._projects, BUDGET_S), (
+        "the watch never adopted the newly registered tree"
+    )
+    assert _await(
+        lambda: any(w.root == late for w in list(watch._watches.values())), BUDGET_S
+    ), "the adopted tree has no kernel watch"
+
+    wake = watch.subscribe(late)
+    assert wake is not None
+    try:
+        _get(port, "/_index/late")
+
+        def has_stamps() -> bool:
+            signal = watch._signals.get(late)
+            return signal is not None and bool(signal.dir_stamps)
+
+        assert _await(has_stamps, BUDGET_S), "the detector never read the new tree"
+        while select.select([wake.fd], [], [], 0)[0]:
+            os.read(wake.fd, 4096)
+
+        (late / "plans" / "delta.html").write_text(
+            _plan_page("delta", "Delta"), "utf-8"
+        )
+        _advance_mtime(late / "plans" / "delta.html")
+        assert _await(lambda: bool(select.select([wake.fd], [], [], 0)[0]), BUDGET_S), (
+            "a change to the adopted tree woke no stream"
+        )
+    finally:
+        wake.close()
+
+
+def test_adopting_a_tree_already_watched_adds_nothing(served) -> None:
+    docs, _server, watch = served
+    before = len(watch._watches)
+    assert watch.adopt({"alias": docs}) == []
+    assert len(watch._watches) == before
 
 
 # ── One change fires once, and a rebuild reloads quietly ──────────────────
