@@ -1,0 +1,68 @@
+{
+  "added_failure_basis": "baseline = base-arm-sentence-gate.log (6 failed, 2 passed, EXIT=1 at cf6ce7d2); after = head-gate-sentence-gate.log (8 passed, EXIT=0 at 80dbf5038f). The head arm fails no id the baseline fails, so added failures = 0 and the id list is empty. The reviewed manifest carries no armed baseline_suite/after_suite JSON (the node's scope holds no test path), so this pair is derived from the two gate logs the manifest cites under test_logs.",
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/manifest_faults.py:_gate_command_faults",
+    "reckon/crew/promotion_checks.py:_require_no_manifest_fault",
+    "reckon/crew/promotion_gate.py:_require_runnable_gate_command",
+    "reckon/crew/promotion_gate.py:_rerun_gate_at_integrated_revision",
+    "reckon/crew/review_landing.py:replay_candidate",
+    "reckon/crew_run_commands.py:6065",
+    "reckon/crew/pending_landing.py:2736"
+  ],
+  "completed_at": "",
+  "control_check": "Declared mutation 'with the delivery-time classification removed, so that every tests: line again reaches the gate replay' \u2014 applied as gate_command_sentence returning None in a scratch extraction of dec7489c59: reddened. 5 failed, 3 passed, EXIT=1; the merged-head case reported the sentence replayed as a failed gate (\"the gate command names the program 'focused', which does not exist\") instead of 'no runnable gate', which is the declaration's stated outcome. The five reddened ids are test_the_classifier_reads_a_sentence_and_admits_a_command, test_delivery_names_the_sentence_as_a_manifest_defect, test_the_merged_head_never_starts_a_process_for_the_sentence, test_a_promotion_refuses_a_sentence_as_no_runnable_gate, test_the_landing_gate_never_starts_a_process_for_the_sentence.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T08:33:35Z",
+  "findings": [
+    {
+      "file": "tests/test_a_gate_line_that_is_a_sentence_is_never_run.py",
+      "line": 190,
+      "severity": "non-blocking",
+      "text": "The committed negative-control and base-arm logs were captured against a pre-commit variant of this test file: their tracebacks show `with pytest.raises(Exception) as refused:` at log line 181 where the committed test carries `pytest.raises(crew.CrewError, match=\"no runnable gate\")` at line 190, and the base-arm traceback shows the same variant. So the recorded logs are not literal replays of the committed gate file. The substance holds: I re-ran the declared mutation against the committed test at dec7489c59 and got the same 5 failed / 3 passed, with the merged-head case failing for the declaration's reason (the sentence reached the shell and was reported as the program 'focused' not existing)."
+    },
+    {
+      "file": "reckon/crew/promotion_gate.py",
+      "line": 407,
+      "severity": "non-blocking",
+      "text": "The 'records no runnable gate' refusal sentence is written out three times in prose \u2014 promotion_gate.py:407-414 (`_require_runnable_gate_command`), promotion_gate.py:1325-1331 (`_rerun_gate_at_integrated_revision`) and review_landing.py:176-183 (`replay_candidate`) \u2014 while the classification itself is correctly shared through manifest_faults.gate_command_sentence. The three copies will drift if the wording is later revised; one reason helper beside `gate_sentence_reason` would keep the shared classification and its message together."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s3-dec7489c5907 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_gate_line_that_is_a_sentence_is_never_run.py at dec7489c5907dbd7abb502cdce486ff8ff35c7eb: passed \u2014 8 passed in 1.19s, exit 0.",
+  "item_verdicts": {
+    "call_sites": "Examined the production paths that reach the change: reckon/crew/manifest_faults.py:_gate_command_faults (delivery), reckon/crew/promotion_checks.py:_require_no_manifest_fault, reckon/crew/promotion_gate.py:_require_runnable_gate_command, reckon/crew/promotion_gate.py:_rerun_gate_at_integrated_revision, and reckon/crew/review_landing.py:replay_candidate (called from crew_run_commands.py:6065 and pending_landing.py:2736).",
+    "diff": "Read commit by commit across cf6ce7d2..dec7489c59: 80dbf5038f adds the classifier and its four call-site edits plus the test, b8751e77d3 and dec7489c59 touch only the evidence fragment; nothing undeclared and no exclusive path written.",
+    "done_when": "done_when names the three tests: shapes and the delivery, promotion, replay and landing behaviours; tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:109-263 asserts each, and the manifest records the head gate as 8 passed with the base arm and control red.",
+    "goal": "The node goal is '\u00a73 \u2014 A gate line that is not a command is never run'; reckon/crew/manifest_faults.py:97 gate_command_sentence and its three production callers implement exactly that: delivery names the line, promotion refuses it, and neither replay starts a process with it.",
+    "manifest": "Read; it states the head gate as 8 passed EXIT=0, the base arm as 6 failed/2 passed EXIT=1 and the negative control as 5 failed/3 passed EXIT=1, and names the three gate logs under test_logs; I re-ran the gate at the reviewed head and got 8 passed.",
+    "write_paths": "The declared exclusive paths are the evidence fragment docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s3.html and a docs/figures/...-s3 directory; the diff adds that exact fragment, writes no figures path, and its other files are mergeable source and test paths."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is '\u00a73 \u2014 A gate line that is not a command is never run'; reckon/crew/manifest_faults.py:97 gate_command_sentence plus its three production callers implement exactly that.\nVERDICT done_when: done_when names the three tests: shapes and the delivery/promotion/replay behaviours; tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:109-263 asserts each, and the head gate records 8 passed.\nVERDICT write_paths: the declared exclusive paths are the s3 evidence fragment and a docs/figures/...-s3 directory; the diff adds that exact fragment and writes no figures path.\nVERDICT manifest: read; it states head 8 passed EXIT=0, base 6 failed/2 passed EXIT=1 and control 5 failed/3 passed EXIT=1, naming the three gate logs.\nVERDICT diff: read commit by commit across cf6ce7d2..dec7489c59; 80dbf5038f carries the classifier, its call sites and the test, the other two commits touch only the evidence fragment.\nCALL_SITES: reckon/crew/manifest_faults.py:_gate_command_faults, reckon/crew/promotion_checks.py:_require_no_manifest_fault, reckon/crew/promotion_gate.py:_require_runnable_gate_command, reckon/crew/promotion_gate.py:_rerun_gate_at_integrated_revision, reckon/crew/review_landing.py:replay_candidate, reckon/crew_run_commands.py:6065, reckon/crew/pending_landing.py:2736\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/manifest_faults.py:97 classifies a sentence and reckon/crew/review_landing.py:168-190 refuses to start a process for it, which is the goal.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: tests/test_a_gate_line_that_is_a_sentence_is_never_run.py:109-263 asserts the done_when's three shapes and the base/head/control logs record the delta, though the base-arm and control logs predate the committed test at line 190.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: the only exclusive path in the diff is docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s3.html, which is declared, and the rest are mergeable source and test paths.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: with gate_command_sentence returning None, tests/test_a_gate_line_that_is_a_sentence_is_never_run.py reddens 5 ids, including test_the_merged_head_never_starts_a_process_for_the_sentence:169.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: reckon/crew/manifest_faults.py:97 follows the module's existing gate_command_prose/reason idiom and adds no plan or ticket label.\nOWNER fit: worker\nSCORE reuse: 17\nJUSTIFICATION reuse: the classifier is one shared function in reckon/crew/manifest_faults.py:97 that promotion_gate.py:405 and review_landing.py:168 both call, but its refusal prose is triplicated across the three callers.\nOWNER reuse: worker\n",
+  "rederived_number": "The run claims the head gate is '8 passed in 1.02s' (head-gate-sentence-gate.log, its own summary line). Re-derived 8 at dec7489c59: my rerun of the same command reported '8 passed in 1.19s', and the committed test file collects 8 ids (six test functions, one parametrized into two).",
+  "review_run_id": "r-20261214T083305279309-review-of-a-run-recovers-without-a-hand-edit-s3-dec7489c5907",
+  "reviewed_base_sha": "cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49",
+  "reviewed_head_sha": "dec7489c5907dbd7abb502cdce486ff8ff35c7eb",
+  "reviewed_run_id": "r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 17,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:39:10.798453+00:00",
+  "total": 108
+}
