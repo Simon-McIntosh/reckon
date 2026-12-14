@@ -122,12 +122,15 @@ REVIEW_ITEMS: tuple[str, ...] = (
 # three are recorded under their own keys, the promotion refuses a record that
 # lacks any of them, and the refusal names the missing one. Each element must
 # carry the substance its name states — a digit for the re-derived number, a
-# gate result for the re-run, a reddening for the control — because an element
-# present only as a word is a formality in a field, which is what this rule
-# exists to refuse.
+# gate result for the re-run, the control's outcome for the control check —
+# because an element present only as a word is a formality in a field, which is
+# what this rule exists to refuse.
 REDERIVED_NUMBER_KEY = "rederived_number"
 GATE_RERUN_KEY = "gate_rerun"
 CONTROL_CHECK_KEY = "control_check"
+#: The key a ``crew repair`` amendment writes beside the control check it
+#: replaced, carrying the old text, the new text, the session and the reason.
+CONTROL_CHECK_REPAIR_KEY = "control_check_repair"
 POSITIVE_CONTROL_ELEMENTS: tuple[tuple[str, str], ...] = (
     (REDERIVED_NUMBER_KEY, "a re-derived number"),
     (GATE_RERUN_KEY, "a merged-head gate re-run"),
@@ -1916,9 +1919,23 @@ def _gate_rerun_states_a_result(text: str) -> bool:
     return bool(re.search(r"\b(passed|failed)\b", text, re.IGNORECASE))
 
 
-def _control_check_states_a_reddening(text: str) -> bool:
-    """Whether a control check states whether the declared mutation reddened."""
-    return bool(re.search(r"\bredden", text, re.IGNORECASE))
+# A control is not always a code mutation. A mutation states its outcome by
+# reddening a test; a statistical control states it by rejecting, failing or
+# holding the hypothesis it tested, and each is the outcome the element owes.
+# A line that names the control and stops states none of them, so it stays
+# refused: the promotion needs what the control did, not its name.
+_CONTROL_OUTCOME_RE = re.compile(
+    r"\b(?:redden\w*|reject\w*|fail\w*|held)\b", re.IGNORECASE
+)
+
+
+def _control_check_states_an_outcome(text: str) -> bool:
+    """Whether a control check states the outcome its control reached.
+
+    Either control form satisfies the element: a code mutation that reddened
+    a test, or a statistical control that was rejected, failed or held.
+    """
+    return bool(_CONTROL_OUTCOME_RE.search(text))
 
 
 #: The tests each element's text must pass, in the order the refusal lists
@@ -1928,7 +1945,7 @@ def _control_check_states_a_reddening(text: str) -> bool:
 _POSITIVE_CONTROL_TESTS: dict[str, Callable[[str], bool]] = {
     REDERIVED_NUMBER_KEY: _rederived_states_a_number,
     GATE_RERUN_KEY: _gate_rerun_states_a_result,
-    CONTROL_CHECK_KEY: _control_check_states_a_reddening,
+    CONTROL_CHECK_KEY: _control_check_states_an_outcome,
 }
 
 #: The line prefix a review brief carries when it asks the reviewer for the
@@ -4960,8 +4977,17 @@ def repair_run_review(
     reason: str,
     *,
     project: str | None = None,
+    session: str = "",
 ) -> dict[str, str]:
-    """Repair a delivered review's status, subject ids or mistyped run id.
+    """Repair a delivered review's status, subject ids, mistyped run id or control check.
+
+    A control check may be amended when the record stated a control in a form
+    the promotion gate cannot read — a statistical control whose outcome the
+    reviewer recorded as a test result rather than as a reddening, say. The
+    amendment keeps the text it replaced beside the text it wrote, the session
+    that made the change and the reason, so a later reader sees what the record
+    said before the coordinator's hand touched it. The promotion check reads the
+    amended ``control_check`` like any other.
 
     ``run_id`` names the reviewed run, or the review run that wrote the record.
     A review delivers into the reviewed run's review-records directory, so a
@@ -5072,10 +5098,14 @@ def repair_run_review(
                 "review_run_id may only be repaired to an id that extends the "
                 "stored one"
             )
+    elif change.startswith("control_check="):
+        replacement_control_check = change.partition("=")[2].strip()
+        if not replacement_control_check:
+            raise ValueError("a control_check repair requires non-empty text")
     elif change != "subject":
         raise ValueError(
-            "--set may only name status=<accepted value>, review_run_id=<longer id> "
-            "or subject"
+            "--set may only name status=<accepted value>, review_run_id=<longer id>, "
+            "control_check=<text> or subject"
         )
     updates: dict[str, Any] = {}
     if change == "subject":
@@ -5102,6 +5132,18 @@ def repair_run_review(
     elif change.startswith("review_run_id="):
         body["review_run_id"] = value
         updates["review_run_id"] = value
+    elif change.startswith("control_check="):
+        previous = str(body.get(CONTROL_CHECK_KEY) or "")
+        body[CONTROL_CHECK_KEY] = replacement_control_check
+        body[CONTROL_CHECK_REPAIR_KEY] = {
+            "old": previous,
+            "new": replacement_control_check,
+            "session": session.strip(),
+            "reason": explanation,
+            "at": datetime.now(UTC).isoformat(),
+        }
+        updates[CONTROL_CHECK_KEY] = replacement_control_check
+        updates[CONTROL_CHECK_REPAIR_KEY] = body[CONTROL_CHECK_REPAIR_KEY]
     else:
         body["status"] = value
         updates["status"] = value

@@ -1826,13 +1826,18 @@ def crew_check_review(record_path, pretty, expected_run_id=""):
 def crew_repair_review(
     reviewed_run_id, record_path, change, reason, pretty, project=None
 ):
-    """Repair only a review's status or missing subject identity, preserving it."""
+    """Repair a review's status, subject identity or control check, preserving it."""
     from reckon.crew import review as review_module
     from reckon.crew.node import CrewError
 
     try:
         result = review_module.repair_run_review(
-            reviewed_run_id, record_path, change, reason, project=project
+            reviewed_run_id,
+            record_path,
+            change,
+            reason,
+            project=project,
+            session=_gate_session(),
         )
     except (OSError, ValueError, TypeError, CrewError) as exc:
         raise click.ClickException(str(exc)) from exc
