@@ -2007,7 +2007,7 @@ def _scheduled_measurement(
         (
             sum(
                 float(arm.get("elapsed_seconds") or 0)
-                for arm in landing_measure._arm_records(record)
+                for _section, arm in landing_measure._arm_records(record)
             )
             for record in stored
         ),

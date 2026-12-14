@@ -796,6 +796,16 @@ class Arm:
     #: that took 900 s is not judged again under a bound that ignores it.
     elapsed_seconds: float = 0.0
     file_count: int = 0
+    #: How many test-runner workers this arm was submitted with. It is what
+    #: makes the recorded rate a serial reading: an arm that read its files at
+    #: eight workers says its population costs eight times its wall clock when
+    #: run one file at a time, which is the figure the next bound is sized from.
+    workers: int = 1
+    #: The wall clock this arm was projected to take, from its population and
+    #: the recorded rate at the worker count it ran with. Empty for a
+    #: projection no reading stood behind. It is what the percentage a
+    #: timed-out arm reports is measured against.
+    estimated_seconds: float = 0.0
     #: The scheduler job a partitioned arm ran as and the time limit its
     #: submission carried. Both are empty for an arm that ran in place.
     job_id: str = ""
@@ -849,6 +859,8 @@ class Arm:
             "setup_failed": self.setup_failed,
             "elapsed_seconds": self.elapsed_seconds,
             "file_count": self.file_count,
+            "workers": self.workers,
+            "estimated_seconds": self.estimated_seconds,
             "job_id": self.job_id,
             "time_limit": self.time_limit,
             "node": self.node,
@@ -2437,8 +2449,8 @@ def admitting_partition(
     return None
 
 
-def _arm_records(record: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
-    """Every arm one stored measurement carries, in no particular order."""
+def _arm_records(record: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """Every arm one stored measurement carries, with the section it sits in."""
     for section in ("suite", "population"):
         container = record.get(section)
         if not isinstance(container, Mapping):
@@ -2446,18 +2458,40 @@ def _arm_records(record: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
         for name in ("base", "head"):
             arm = container.get(name)
             if isinstance(arm, Mapping):
-                yield arm
+                yield section, arm
+
+
+def _recorded_workers(section: str, arm: Mapping[str, Any]) -> int:
+    """The worker count one stored arm ran at.
+
+    A record written before the count was kept names none. Such a suite arm ran
+    the armed command as it was written, one file at a time, while a population
+    arm has always been submitted at ``POPULATION_WORKERS``. Reading the
+    history that way keeps an old population arm's serial cost from being
+    understated by its own parallelism, which would size every later bound
+    below what the population actually costs.
+    """
+    value = arm.get("workers")
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return POPULATION_WORKERS if section == "population" else 1
 
 
 def seconds_per_file(record: Mapping[str, Any]) -> list[float]:
-    """Each arm of one stored measurement as its seconds per file read.
+    """Each arm of one stored measurement as its serial seconds per file.
 
     An arm that recorded no elapsed time or no file count says nothing about a
     rate and is left out, so a record written before the pair was kept never
     contributes a division by zero or a fabricated zero rate.
+
+    The rate is the cost of one file read on its own, not the wall clock one
+    file cost while several ran at once: an arm that read 420 files in 4,020 s
+    at eight workers contributes 76.6 s per file, not 9.6. Every bound is sized
+    from that figure and then divided by the workers the next arm runs with, so
+    the two terms cannot compound an arm's own parallelism twice.
     """
     rates: list[float] = []
-    for arm in _arm_records(record):
+    for section, arm in _arm_records(record):
         elapsed = arm.get("elapsed_seconds")
         count = arm.get("file_count")
         if isinstance(elapsed, bool) or not isinstance(elapsed, (int, float)):
@@ -2466,7 +2500,8 @@ def seconds_per_file(record: Mapping[str, Any]) -> list[float]:
             continue
         if elapsed <= 0:
             continue
-        rates.append(float(elapsed) / float(count))
+        workers = _recorded_workers(section, arm)
+        rates.append(float(elapsed) * float(workers) / float(count))
     return rates
 
 
@@ -2529,6 +2564,102 @@ def arm_bound(
     if seconds_per_file is None or seconds_per_file <= 0 or file_count <= 0:
         return float(floor)
     return max(float(floor), float(multiple) * float(file_count) * seconds_per_file)
+
+
+#: The most test-runner workers one arm is given. A population too big to read
+#: serially inside the floor is divided across this many, and a population that
+#: does not fit even then gets a bound sized from what it left, which may take
+#: it to the partition that admits a longer job.
+ARM_WORKER_CAP = POPULATION_WORKERS
+
+
+def arm_size(
+    floor: float,
+    file_count: int,
+    seconds_per_file: float | None,
+    *,
+    minimum_workers: int = 1,
+    worker_cap: int = ARM_WORKER_CAP,
+) -> tuple[int, float]:
+    """The worker count and bound one arm is submitted with.
+
+    An arm's bound covers what its population costs *at the way it runs*, not
+    what it would cost serially. A population whose serial cost is more than
+    the floor is read across enough workers that its projected wall clock fits
+    the floor, and its bound is sized from that projection. A floor of 1,800 s
+    over a population that costs 4,300 s serially is read at three workers,
+    projects 1,433 s and is bounded at twice that, rather than being submitted
+    one file at a time under the flat timeout and killed two thirds of the way
+    through.
+
+    A population that does not fit even at ``worker_cap`` workers gets a bound
+    above the floor, sized from its projection. That bound is what sends the
+    arm to the partition that admits a longer job, so the arm is ended by the
+    scheduler only if the reading it was sized from was itself too
+    optimistic — and the refusal then names the bound and how much of the
+    population ran.
+
+    ``minimum_workers`` is the count an arm runs at regardless: the importer
+    population has always been read in parallel, so its bound is never sized
+    below the parallelism it already runs with. An arm with no recorded rate,
+    or one that names no files, keeps the floor and its minimum.
+    """
+    minimum = max(1, int(minimum_workers))
+    if seconds_per_file is None or seconds_per_file <= 0 or file_count <= 0:
+        return minimum, float(floor)
+    serial = float(file_count) * float(seconds_per_file)
+    fitting = math.ceil(serial / floor) if floor > 0 else 1
+    workers = max(minimum, min(max(1, int(worker_cap)), fitting))
+    return workers, arm_bound(floor, file_count, seconds_per_file / workers)
+
+
+def _estimated_seconds(
+    file_count: int, seconds_per_file: float | None, workers: int
+) -> float:
+    """The wall clock one arm is projected to take, or ``0.0`` with no rate."""
+    if seconds_per_file is None or seconds_per_file <= 0 or file_count <= 0:
+        return 0.0
+    return float(file_count) * float(seconds_per_file) / max(1, int(workers))
+
+
+#: The option spellings a test runner is told its worker count by.
+_WORKER_OPTIONS = ("-n", "--numprocesses")
+
+
+def _names_workers(argv: Sequence[str]) -> bool:
+    """Whether a command already sets its own worker count.
+
+    A command that does is left as the run wrote it: appending a second count
+    would silently override the choice its author measured with. The separated,
+    joined and ``--numprocesses`` spellings are all recognised, and the value
+    itself need not be a number — ``-n auto`` is the author's choice too.
+    """
+    for token in argv:
+        if token in _WORKER_OPTIONS:
+            return True
+        if token.startswith("--numprocesses="):
+            return True
+        if token.startswith("-n") and token[2:].isdigit():
+            return True
+    return False
+
+
+def arm_command(argv: Sequence[str], workers: int, file_count: int) -> list[str]:
+    """One arm's command, given the workers its population is read across.
+
+    A population that fits its bound serially, an arm naming a single file and
+    a command that already names its own worker count are run exactly as they
+    were written. Only a population that would outrun the floor gains a worker
+    count, and it is the same option the importer population's arms already
+    carry, so an arm over the armed command and an arm over the importers are
+    read the same way.
+    """
+    command = list(argv)
+    if workers <= 1 or file_count <= 1:
+        return command
+    if _names_workers(command):
+        return command
+    return [*command, "-n", str(workers)]
 
 
 def population_job_files(config: Mapping[str, Any] | None) -> int:
@@ -2927,6 +3058,8 @@ def _arm(
     file_count: int = 0,
     revision: str = "",
     reuse: _ReusableArms | None = None,
+    workers: int = 1,
+    estimated_seconds: float = 0.0,
 ) -> Arm:
     """Run one command at one tree and record its failure reported ids.
 
@@ -2940,6 +3073,12 @@ def _arm(
     a partial log does not say whether the id after it would have failed. A
     timed-out arm still records the seconds it was given, which is the reading
     that widens the next bound.
+
+    ``workers`` and ``estimated_seconds`` are the worker count the arm ran
+    with and the wall clock its population was projected to take at that
+    count. They are recorded so a later bound is sized from the arm's serial
+    cost rather than from its parallelism, and so a timed-out arm's refusal can
+    say what share of its population it reached.
 
     A reclaimed measure passes ``reuse``, the complete logs an earlier attempt
     left. When one names this arm's revision and command it is read back here
@@ -3008,6 +3147,8 @@ def _arm(
                 timed_out=True,
                 elapsed_seconds=elapsed,
                 file_count=file_count,
+                workers=workers,
+                estimated_seconds=estimated_seconds,
             )
         except OSError as exc:
             elapsed = time.monotonic() - started
@@ -3046,6 +3187,8 @@ def _arm(
             setup_failed=bool(getattr(finished, "setup_failed", False)),
             elapsed_seconds=elapsed,
             file_count=file_count,
+            workers=workers,
+            estimated_seconds=estimated_seconds,
             # A partitioned arm's log carries the node it ran on; an in-place
             # arm ran here, which is the node a storage failure is charged to.
             node=arm_node(output),
@@ -3077,6 +3220,8 @@ def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
     file_count = sum(arm.file_count for arm in arms)
     jobs = ",".join(arm.job_id for arm in arms if arm.job_id)
     limit = next((arm.time_limit for arm in arms if arm.time_limit), "")
+    workers = max((arm.workers for arm in arms), default=1)
+    estimated = sum(arm.estimated_seconds for arm in arms)
 
     def combined(**fields: Any) -> Arm:
         return Arm(
@@ -3088,6 +3233,8 @@ def _combine_share_arms(arms: Sequence[Arm], command: Sequence[str]) -> Arm:
             file_count=file_count,
             job_id=jobs,
             time_limit=limit,
+            workers=workers,
+            estimated_seconds=estimated,
             **fields,
         )
 
@@ -3135,7 +3282,7 @@ def _population_arm(
     log_path: Path,
     runner,
     variables: Mapping[str, str],
-    bound,
+    floor: float,
     config: Mapping[str, Any] | None,
     rate: float | None,
     partition: str,
@@ -3149,8 +3296,16 @@ def _population_arm(
     that partition it; each share is submitted as its own bounded job and the
     arm's failure ids are their union. An in-place measure has no scheduler to
     run the shares in parallel, so it keeps one command.
+
+    Each share's bound is sized from its own population at the workers it is
+    submitted with, so a share that is small but slow is not read under the
+    bound a fast one left.
     """
     names = list(files)
+
+    def sized(count: int) -> tuple[int, float]:
+        return arm_size(floor, count, rate, minimum_workers=POPULATION_WORKERS)
+
     shares = (
         population_shares(
             names,
@@ -3162,21 +3317,25 @@ def _population_arm(
         else [names]
     )
     if len(shares) == 1:
-        command = [*armed_argv, *names, "-n", str(POPULATION_WORKERS)]
+        share_workers, share_bound = sized(len(names))
+        command = [*armed_argv, *names, "-n", str(share_workers)]
         return _arm(
             command,
             tree,
             log_path,
             runner,
-            bound(len(names)),
+            share_bound,
             variables,
             file_count=len(names),
             revision=revision,
             reuse=reuse,
+            workers=share_workers,
+            estimated_seconds=_estimated_seconds(len(names), rate, share_workers),
         )
 
     def run_share(index: int, share: Sequence[str]) -> Arm:
-        command = [*armed_argv, *share, "-n", str(POPULATION_WORKERS)]
+        share_workers, share_bound = sized(len(share))
+        command = [*armed_argv, *share, "-n", str(share_workers)]
         # A retried landing measures into the same run directory, where an
         # earlier attempt's share logs still stand; each share takes a fresh
         # name the way the whole-arm log does.
@@ -3190,11 +3349,13 @@ def _population_arm(
             tree,
             share_log,
             runner,
-            bound(len(share)),
+            share_bound,
             variables,
             file_count=len(share),
             revision=revision,
             reuse=reuse,
+            workers=share_workers,
+            estimated_seconds=_estimated_seconds(len(share), rate, share_workers),
         )
 
     # Each share is its own scheduler job and the submit blocks until that job
@@ -3947,6 +4108,24 @@ def _arm_unmeasured_pin(arm: Arm, tree: Path | str) -> str:
     return unavailable_offline_dependency(text or arm.unreadable_reason, tree)
 
 
+def reached_share(arm: Arm) -> str:
+    """How much of its population a timed-out arm reached, for its refusal.
+
+    An arm is stopped by its bound, so the seconds it ran say what share of
+    the wall clock its population was projected to take it got through, and
+    that share is the share of the population it read. A refusal that names
+    only the bound leaves a reader unable to tell a population that nearly
+    finished from one that barely started, which are different problems: the
+    first wants a slightly longer bound, the second a larger reading of the
+    rate. An arm with no projection says nothing rather than inventing a
+    figure.
+    """
+    if arm.estimated_seconds <= 0 or arm.file_count <= 0:
+        return ""
+    share = min(1.0, max(0.0, arm.elapsed_seconds / arm.estimated_seconds))
+    return f", having run {share * 100:.0f}% of its {arm.file_count}-file population"
+
+
 def arm_refusal(
     name: str,
     arm: Arm,
@@ -4011,10 +4190,8 @@ def arm_refusal(
             job = f"job {arm.job_id}" if arm.job_id else "its job"
             limit = f"limit {arm.time_limit}" if arm.time_limit else "limit"
             scheduler = f" (scheduler {job}, {limit})"
-        return (
-            f"the {name} arm{scheduler} exceeded its {bound_seconds:g}s bound",
-            "",
-        )
+        stopped = f"the {name} arm{scheduler} exceeded its {bound_seconds:g}s bound"
+        return f"{stopped}{reached_share(arm)}", ""
     if arm.setup_failed:
         # The job ran and failed before its test command: the setup's own error
         # text and the node it happened on are the reading, not the bare absence
@@ -4141,8 +4318,9 @@ def _measure_run(
     )
     rate = sized_rate(median_seconds_per_file(stored), previous)
 
-    def bound(file_count: int) -> float:
-        return arm_bound(timeout, file_count, rate)
+    def sized(file_count: int) -> tuple[int, float]:
+        """The worker count and bound one arm over this population is given."""
+        return arm_size(timeout, file_count, rate)
 
     environment, argv = armed_argv(command, node_tests)
     if not argv:
@@ -4244,8 +4422,14 @@ def _measure_run(
     # replaces, so the complete arms already standing there are read back
     # instead of submitted again.
     reusable = _ReusableArms(logs)
-    base_suite_bound = bound(len(base_tests))
-    head_suite_bound = bound(len(head_tests))
+    base_suite_workers, base_suite_bound = sized(len(base_tests))
+    head_suite_workers, head_suite_bound = sized(len(head_tests))
+    # A population too big to read serially inside the floor is read across
+    # enough workers that its projected cost fits, exactly as the importer
+    # population's arms have always been run in parallel. A command that names
+    # its own worker count is left as the run wrote it.
+    base_suite_argv = arm_command(base_argv, base_suite_workers, len(base_tests))
+    head_suite_argv = arm_command(head_argv, head_suite_workers, len(head_tests))
     # An in-place arm runs in the tree it is given, so that tree must hold an
     # environment with its revision's own dependencies. A partitioned arm
     # builds its tree and its environment inside its own job instead.
@@ -4297,7 +4481,7 @@ def _measure_run(
     storage_node = ""
     suite_base = (
         _arm(
-            base_argv,
+            base_suite_argv,
             base_tree,
             _unused_log_path(logs / "suite-base.log"),
             runner,
@@ -4306,9 +4490,13 @@ def _measure_run(
             file_count=len(base_tests),
             revision=base_sha,
             reuse=reusable,
+            workers=base_suite_workers,
+            estimated_seconds=_estimated_seconds(
+                len(base_tests), rate, base_suite_workers
+            ),
         )
         if base_runs
-        else _empty_arm(base_argv)
+        else _empty_arm(base_suite_argv)
     )
     unreadable, deciding_node = arm_refusal(
         "base", suite_base, base_suite_bound, empty_tree_is_nothing=True
@@ -4330,7 +4518,7 @@ def _measure_run(
     else:
         suite_head = (
             _arm(
-                head_argv,
+                head_suite_argv,
                 tree,
                 _unused_log_path(logs / "suite-head.log"),
                 runner,
@@ -4339,9 +4527,13 @@ def _measure_run(
                 file_count=len(head_tests),
                 revision=head_sha,
                 reuse=reusable,
+                workers=head_suite_workers,
+                estimated_seconds=_estimated_seconds(
+                    len(head_tests), rate, head_suite_workers
+                ),
             )
             if head_runs
-            else _empty_arm(head_argv)
+            else _empty_arm(head_suite_argv)
         )
         unreadable, deciding_node = arm_refusal(
             "head", suite_head, head_suite_bound, empty_tree_is_nothing=True
@@ -4388,8 +4580,12 @@ def _measure_run(
         "-n",
         str(POPULATION_WORKERS),
     ]
-    population_base_bound = bound(len(pop_base_tests))
-    population_head_bound = bound(len(pop_head_tests))
+    population_base_bound = arm_size(
+        timeout, len(pop_base_tests), rate, minimum_workers=POPULATION_WORKERS
+    )[1]
+    population_head_bound = arm_size(
+        timeout, len(pop_head_tests), rate, minimum_workers=POPULATION_WORKERS
+    )[1]
     population_base_runs = bool(pop_base_files or base_tests or not scoped)
     population_head_runs = bool(pop_head_files or head_tests or not scoped)
     if files:
@@ -4405,7 +4601,7 @@ def _measure_run(
                     log_path=_unused_log_path(logs / "population-base.log"),
                     runner=runner,
                     variables=variables,
-                    bound=bound,
+                    floor=timeout,
                     config=config,
                     rate=rate,
                     partition=partition,
@@ -4433,7 +4629,7 @@ def _measure_run(
                         log_path=_unused_log_path(logs / "population-head.log"),
                         runner=runner,
                         variables=variables,
-                        bound=bound,
+                        floor=timeout,
                         config=config,
                         rate=rate,
                         partition=partition,
@@ -4530,7 +4726,7 @@ def _measure_run(
             arm_tree,
             _unused_log_path(logs / "isolated" / f"{_slug(test_id)}-{arm}-{n}.log"),
             runner,
-            bound(1),
+            sized(1)[1],
             variables,
             file_count=1,
             revision=base_sha if arm == "base" else head_sha,

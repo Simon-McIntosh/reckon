@@ -74,7 +74,7 @@ def test_population_shares_run_as_many_at_once_as_configured(
         log_path=tmp_path / "population-base.log",
         runner=None,
         variables={},
-        bound=lambda count: 60,
+        floor=60.0,
         config=config,
         rate=None,
         partition="all_debug",
