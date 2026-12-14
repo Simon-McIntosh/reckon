@@ -19,7 +19,7 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;implementable&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
@@ -273,6 +273,91 @@
     <p><strong>Negative control.</strong> Passing the flat configured timeout to every arm regardless of its population
       makes the head case submit as the base does, and the test fails.</p>
 
+    <h2 id="s13">§13 — A qualified target is read by one owner</h2>
+<section data-reckon="section" data-id="s13" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§11's review found that splitting a test-id-qualified target into the file it names now exists in two modules,
+      the landing measure's command reader and the promotion's primary test scope, with neither the shared owner. The
+      finding is folded here.</p>
+    <p><strong>Deliverable.</strong> One reading decides which file a suite-command token names, and every reader of a
+      landing's or a promotion's test scope uses it, so the two can never disagree about the same token.</p>
+    <p><strong>Done when</strong> a test passes the same tokens to both readers: a bare test file, a file qualified by
+      a test id, one qualified by a parametrised id, a non-collectible module qualified by an id, and an option. At the
+      dispatch base at least one token is read differently by the two. At the head both readers return the same answer
+      for every token.</p>
+    <p><strong>Negative control.</strong> Restoring the second module's own decomposition makes the readers disagree on
+      a qualified token, and the test fails.</p>
+    <h2 id="s14">§14 — An accepted control outcome is a whole word</h2>
+<section data-reckon="section" data-id="s14" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§7's review found that its accepted outcome vocabulary matches any word beginning <em>hold</em>, so a control
+      check naming a control's holder or holdings is accepted as stating an outcome, and §2's matches any word beginning
+      <em>fail</em> in the same way. The finding is folded here.</p>
+    <p><strong>Deliverable.</strong> A control check is accepted only when an outcome word appears as that word: held,
+      holds, hold, rejected, failed, fails, reddened and their tenses. A word that merely begins with one is not an
+      outcome.</p>
+    <p><strong>Done when</strong> a test stores parsed reviews whose control checks read “the control's holder signed
+      it”, “its holdings are listed” and “the failure_count field is present”, beside the accepted cases of §2 and §7.
+      At the dispatch base the first three are accepted. At the head they are refused as lacking a control check, and
+      every case §2 and §7 accept is still accepted.</p>
+    <p><strong>Negative control.</strong> Restoring prefix matching makes the three new cases accepted again, and the
+      test fails.</p>
+    <h2 id="s15">§15 — A gate line written as a findings paragraph is never run</h2>
+<section data-reckon="section" data-id="s15" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>After §3 landed, the s12 run delivered a <code>tests:</code> line that began “Focused gate at 0895a2c814 over
+      the landing measure, bound, retry, split, lander-width, partitioned-landing, large-population and population-share
+      dispatch cases (47 passed).” The delivery-time classification returned no fault for it, the merged-head gate ran
+      it as <code>sh -c '…'</code>, exited 2, and the landing was refused as a failed gate until the coordinator replaced
+      the line by hand.</p>
+    <p><strong>Deliverable.</strong> A <code>tests:</code> line that reports a check's results as prose is named a
+      manifest defect at delivery and is never run, whatever words it opens with, while every real command §3 replays
+      is still replayed.</p>
+    <p><strong>Done when</strong> a test delivers runs whose <code>tests:</code> lines are that sentence verbatim, a
+      second sentence opening with a revision and a count in parentheses, and §3's three shapes. At the dispatch base
+      the two new sentences are not named a defect and are replayed. At the head both are named a defect at delivery,
+      no process is started with either text, and §3's cases keep their verdicts.</p>
+    <p><strong>Negative control.</strong> Restoring the classification to §3's opening-word rule makes the new
+      sentences replay again, and the test fails.</p>
+    <h2 id="s16">§16 — A review promotion that meets a concurrent plan write still finishes</h2>
+<section data-reckon="section" data-id="s16" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§4 made a landing finish when another writer changes the plan between its snapshot and its commit. On 14
+      December a review promotion of the s12 run wrote its ledger row, then stopped with <em>plan content changed after
+      the snapshot; preserving the other writer's plan</em>, leaving its plan comment and review records uncommitted and
+      its pointer live, while another run's review wrote the same plan.</p>
+    <p><strong>Deliverable.</strong> A review promotion finishes against the newer plan exactly as a landing does
+      under §4: its record and comment are committed, its pointer is retired, and the other writer's content is kept.</p>
+    <p><strong>Done when</strong> a test in a temporary repository promotes a review while a second writer commits a
+      change to the same plan between the promotion's snapshot and its commit. At the dispatch base the promotion stops
+      with that message and leaves its comment uncommitted. At the head the comment and record are committed, the
+      pointer is gone, no plan or record file is left modified, and the second writer's change is present.</p>
+    <p><strong>Negative control.</strong> Restricting §4's handling to implement landings makes the review case stop
+      again, and the test fails.</p>
+    <h2 id="s17">§17 — A landing's armed arm is sized like its population arm</h2>
+<section data-reckon="section" data-id="s17" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§12 sizes a landing's population arms from their cost. On 14 December the lander, reloaded onto §12's code,
+      measured s7's population on <code>rigel</code> under a five-hour bound and finished it, while its armed arm over
+      the same files still ran one file at a time on the one-hour partition under the flat 30-minute bound and was
+      cancelled at 58%, refusing the run.</p>
+    <p><strong>Deliverable.</strong> A landing's armed arms are submitted the way §12 submits its population arms: at a
+      worker count and bound that agree, on the long partition when the bound passes the measurement partition's
+      limit, and refused naming the bound and the percentage run when they still cannot finish.</p>
+    <p><strong>Done when</strong> a test has the landing measure a run whose armed population costs more than the flat
+      timeout serially, with the scheduler replaced by a recorder of each arm's command, worker count, partition and
+      bound. At the dispatch base the armed arm is submitted serially under the flat timeout while the population arm
+      is sized. At the head both are submitted with a worker count and bound that agree.</p>
+    <p><strong>Negative control.</strong> Leaving the armed arm on the flat timeout makes the head case submit as the
+      base does, and the test fails.</p>
+    <h2 id="s18">§18 — The suite-delta waiver says what it does</h2>
+<section data-reckon="section" data-id="s18" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>On 14 December the refusal of s7 said <code>--waive-suite-delta</code> “never waives an added failure”, while
+      <code>crew complete --help</code> describes the same flag as promoting “despite added suite failures”. One of the
+      two is wrong, and a coordinator reading the wrong one either waives an added failure or fails to waive a command
+      mismatch.</p>
+    <p><strong>Deliverable.</strong> The flag's help, the refusal's wording and the flag's behaviour state the same
+      rule.</p>
+    <p><strong>Done when</strong> a test reads the flag's help text and the refusal text, and promotes one run whose arm
+      pair adds a failure and one whose arms only ran a different command, each with the waiver. At the head the help
+      and the refusal state the same rule, and the two promotions behave as that rule says.</p>
+    <p><strong>Negative control.</strong> Restoring the current help text makes the help and the refusal disagree, and
+      the test fails.</p>
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
 <article class="r-fu" data-id="f-arrwahe-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-14" data-recommends-skill="/reckon-build a-run-recovers-without-a-hand-edit" data-resolved-at="" data-resolved-by="">
