@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="35">
+<meta name="plan-version" content="36">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -249,7 +249,7 @@
       the base arm exit 4 again, and the test fails.</p>
 
     <h2 id="s12">§12 — A landing's own arm over a large population finishes inside its bound</h2>
-<section data-reckon="section" data-id="s12" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s12" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 14 December, after §8 landed, the lander measured §2's arms itself for the first time. Its base arm at
       <code>2f7976dbbe</code> ran the 420 test files its armed command names one at a time, under the flat measurement
       timeout reckon's flight configuration sets, 1,800 s, which the landing passes unchanged to every arm whatever its
@@ -316,7 +316,10 @@
     <div class="r-comment-body"><p>Reviewed only the delta f0e34b1642..d35732aa87 of r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12: parsed record scoring goal_fidelity 19, evidence 17, scope_discipline 19, durability 18, fit 18, reuse 20 (total 111), added_failure_count 0 with an empty id list from identical 17-failure sets in the run's own arm logs (946 passed at base, 949 at head); gate re-ran green at d35732aa (47 passed in 9.56s), the declared flat-shape control reddened test_the_head_arm_fits_its_population_and_takes_the_long_partition at line 213; two non-blocking findings (the fragment claims the importer arms ran with `-n 4` where both logs' command headers are serial; the manifest's `retry_failures: none` omits the harness-stopped head-arm attempt its own checkpoint discloses).</p></div>
 </div>
 <div class="r-comment" data-section="s12" data-id="c-run-r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12" data-who="reckon-build" data-when="2026-12-14T12:17:40Z">
-    <div class="r-comment-body"><p>Every landing arm now records the worker count it ran with, so a stored per-file rate is a serial reading, and is submitted at the worker count whose projected cost fits the floor with a bound sized from that projection and moved to the long partition when the bound passes the measure partition&#x27;s limit; a 200-file population costing 16,000 s serially at 80 s per file is read at 8 workers under a 4,000 s bound (projected 2,000 s) on rigel, where the flat shape submits it at one worker under the 1,800 s bound, and an arm that overruns anyway is refused naming its bound and the 42% of its population it ran.</p></div>
+    <div class="r-comment-body"><p>Every landing arm now records the worker count it ran with, so a stored per-file rate is a serial reading, and is submitted at the worker count whose projected cost fits the floor with a bound sized from that projection and moved to the long partition when the bound passes the measure partition's limit; a 200-file population costing 16,000 s serially at 80 s per file is read at 8 workers under a 4,000 s bound (projected 2,000 s) on rigel, where the flat shape submits it at one worker under the 1,800 s bound, and an arm that overruns anyway is refused naming its bound and the 42% of its population it ran.</p></div>
+</div>
+<div class="r-comment" data-section="s12" data-id="c-close-s12" data-who="reckon-build" data-when="2026-12-14T13:26:40.787934+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s12">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
