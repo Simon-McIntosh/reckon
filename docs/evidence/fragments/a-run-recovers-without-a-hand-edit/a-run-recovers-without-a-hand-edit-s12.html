@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="A landing's own arm is bounded by what its population costs at the way it runs">
+  <meta name="plan-summary" content="Every arm is submitted with the worker count its population needs to fit the floor, bounded from that projection, and moved to the long partition when the bound passes the measure partition's limit; an arm that overruns anyway is refused naming its bound and the share of its population it ran.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s12">
+  <meta name="plan-recorded-at" content="2026-12-14">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,landing,measurement,suite-arms,population,partition,bound">
+  <title>A landing's own arm is bounded by what its population costs at the way it runs — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s12-record" data-node="a-run-recovers-without-a-hand-edit-s12" data-reckon="landed" data-when="2026-12-14">
+  <h2 id="a-run-recovers-without-a-hand-edit-s12-heading">A landing's own arm is bounded by what its population costs at the way it runs</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s12-defect">An arm's bound was sized from a per-file rate measured as wall clock per file, while the armed arm itself ran one file at a time. A population that had last been read in parallel therefore looked cheap per file and was submitted serially under the configured flat timeout: the base arm at <code>2f7976dbbe</code> ran 420 files serially under a 1,800 s timeout, was cancelled at 42% of its population, and the partial log was read as missing suite evidence. The rate and the submission disagreed about whether the arm ran in parallel, and only the rate knew.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-reproduced">Reproduced at the dispatch base revision <code>c412c44617b98f9327a38230ed5bf5448fe49359</code>: passing the flat timeout to every arm leaves a 200-file population that costs 16,000 s serially at a 1,800 s bound, one worker, on the measure partition whose limit is 3,600 s. The new gate's negative control is exactly that shape and fails at the head assertion <code>workers &gt; 1</code> with <code>AssertionError: 1</code>, <code>EXIT=1</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-change">A rate is now a serial reading — <code>elapsed × workers / file_count</code> — with the worker count recorded on every arm so a later bound cannot count an arm's own parallelism twice. <code>arm_size</code> chooses the worker count whose projection fits the floor and sizes the bound from that projection; <code>arm_command</code> appends only that count, and only to a command that does not already set one; <code>population_shares</code> and each share are sized the same way. A bound past the measure partition's limit selects the long partition through the existing <code>partition_for_bound</code>. An arm that overruns anyway is refused by <code>arm_refusal</code> naming its bound and, through <code>reached_share</code>, the percentage of its population it ran.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-gate">At the delivered head the gate builds a temporary repository whose base and head both carry 200 armed test files, records a measurement that read them serially at 80 s per file, and replaces the scheduler with a recorder of each submission's command, worker count, partition and bound. The head arm is submitted at 8 workers with a 4,000 s bound, its projected cost of 2,000 s fits that bound, and the bound passes the measure partition's 3,600 s limit so the arm goes to <code>rigel</code>. An arm made to overrun reports <code>exceeded its 4000s bound, having run 42% of its 200-file population</code>. The focused gate over the landing, partition, size and split cases is <code>41 passed in 8.30s</code>, <code>EXIT=0</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-negative">Passing the configured flat timeout to every arm regardless of its population makes the head case submit as the base did: one worker, the floor as its bound, on the measure partition. With <code>arm_size</code> replaced by that flat shape the head case fails on <code>workers &gt; 1</code>, <code>1 failed in 4.45s</code>, <code>EXIT=1</code>. The replacement existed only in the control driver, which lives in the run directory; the worktree's module was never edited for it.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-related">The landing-dispatch cases that read the widened arm records ran at the same head: <code>20 passed in 19.38s</code>, <code>EXIT=0</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s12-logs">The green gate log is <code>logs/gate.log</code> and the red control is <code>logs/negative_control.log</code>, both in the run directory <code>r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12</code>.</p>
+</article>
+</body>
+</html>

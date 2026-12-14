@@ -1,11 +1,14 @@
 """A population that timed out is given a wider bound on its own retry.
 
-An arm's bound is twice its file count times the project's median seconds per
-file. A delivery imported by most of the suite ran 1,323 files, timed out at the
-30-minute floor at 99 per cent, and was retried under the same floor, because
-its one slow reading sat among dozens of small populations and did not move
-the median. The run's own last population arms now set the least rate its next
-bounds use, so the retry is sized from what that population actually took.
+An arm's bound covers its file count at the recorded seconds per file, read at
+the workers it runs with. A delivery imported by most of the suite ran 1,323
+files, timed out at the 30-minute floor at 99 per cent, and was retried under
+the same floor, because its one slow reading sat among dozens of small
+populations and did not move the median. The run's own last population arms now
+set the least rate its next bounds use, so the retry is sized from what that
+population actually took. A population arm reads its files at eight workers, so
+the rate it contributes is eight times its wall clock per file: that is what
+one file costs when it is read on its own.
 """
 
 from __future__ import annotations
@@ -30,8 +33,8 @@ def _record(population_seconds: float, files: int, suite_seconds: float = 10.0):
 def test_the_runs_own_timed_out_population_sets_the_rate() -> None:
     previous = _record(1834.5, 1323)
     rate = landing_measure.sized_rate(0.2, previous)
-    assert rate == 1834.5 / 1323
-    bound = landing_measure.arm_bound(1800.0, 1323, rate)
+    assert rate == 1834.5 * landing_measure.POPULATION_WORKERS / 1323
+    _workers, bound = landing_measure.arm_size(1800.0, 1323, rate)
     assert bound > 2 * 1800.0, "the retry's bound at least doubles"
 
 
@@ -43,8 +46,10 @@ def test_an_ordinary_run_keeps_the_project_median() -> None:
 
 def test_suite_arms_never_size_a_population() -> None:
     # Ten seconds for one suite file is start-up cost, not a per-file rate.
+    # The population's 100 s over 1,000 files was read at eight workers, so it
+    # costs 0.8 s per file when a file is read on its own.
     previous = _record(100.0, 1000, suite_seconds=10.0)
-    assert landing_measure.sized_rate(None, previous) == 0.1
+    assert landing_measure.sized_rate(None, previous) == 0.8
 
 
 def test_no_reading_at_all_leaves_the_floor() -> None:

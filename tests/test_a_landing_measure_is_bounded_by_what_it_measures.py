@@ -120,22 +120,18 @@ def test_an_arm_is_bounded_above_what_its_population_last_took(
         file_count=100,
     )
 
-    population_bounds = seen[-2:]
-    assert (
-        population_bounds
-        == [
-            landing_measure.arm_bound(
-                landing_measure.DEFAULT_MEASURE_TIMEOUT_SECONDS,
-                100,
-                landing_measure.median_seconds_per_file(
-                    [_stored_measurement(elapsed=900.0, file_count=100)]
-                ),
-            )
-        ]
-        * 2
+    rate = landing_measure.median_seconds_per_file(
+        [_stored_measurement(elapsed=900.0, file_count=100)]
     )
-    assert min(population_bounds) > 900.0
-    assert min(population_bounds) > landing_measure.DEFAULT_MEASURE_TIMEOUT_SECONDS
+    expected = landing_measure.arm_size(
+        landing_measure.DEFAULT_MEASURE_TIMEOUT_SECONDS,
+        100,
+        rate,
+        minimum_workers=landing_measure.POPULATION_WORKERS,
+    )[1]
+    assert seen[-2:] == [expected] * 2
+    assert expected > 900.0
+    assert expected > landing_measure.DEFAULT_MEASURE_TIMEOUT_SECONDS
     assert measured.unreadable == ""
 
 
