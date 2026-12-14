@@ -1,0 +1,78 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failures_note": "the reviewed node is suite-unarmed: its record carries no baseline_suite or after_suite pair, and the run's own gate log reports 4 passed and its regression log 120 passed with zero failures at the reviewed head",
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/promotion_checks.py:_require_review_waiver",
+    "reckon/crew_run_commands.py:crew_repair_review",
+    "reckon/crew/review.py:positive_control_shortfall",
+    "reckon/crew/review.py:first_gated_promotions"
+  ],
+  "completed_at": "",
+  "control_check": "`_CONTROL_OUTCOME_RE` reverted to redden-only: reddened \u2014 logs/negative-control.log at 83cf85c2 records 2 failed, 2 passed, failing test_a_statistical_control_states_the_control_check and test_a_refused_control_check_is_amended_through_crew_repair with positive_control_shortfall returning ['a control check'], exactly the two the manifest declares, while the code-mutation and no-outcome cases stayed green.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T07:02:08Z",
+  "findings": [
+    {
+      "file": "reckon/crew/review.py",
+      "id": "ff7328d712e",
+      "line": "1927",
+      "severity": "non-blocking",
+      "text": "non-blocking: `_CONTROL_OUTCOME_RE` matches only the literal `held`, so a control check phrased \"the control holds\" or \"the null hypothesis holds\" states no accepted outcome and is refused, although the plan's vocabulary names the held outcome."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s2.html",
+      "id": "f5e3005bad2",
+      "line": "1",
+      "severity": "non-blocking",
+      "text": "non-blocking: the node's declared evidence fragment was not written; the diff carries source and test only, so the section's evidence page must be composed by the coordinator from the manifest's evidence_inputs."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<review-worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_statistical_control_stands_as_a_control_check.py at 83cf85c21fe7a154db6d9a4e2f9f92f5fe2c0701: passed \u2014 4 passed in 1.18s, with reckon.crew.review imported from the review worktree's own tree.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit against 2f7976dbbe; the single commit 83cf85c2 changes the guard predicate, extends `repair_run_review`, updates one promotion refusal message and adds one test file.",
+    "done_when": "the done_when names a temporary crew home with three parsed reviews and a repaired review; tests/test_a_statistical_control_stands_as_a_control_check.py builds exactly that fixture and the manifest records its 4-passed gate.",
+    "goal": "the node's goal is to let a statistical control stand as a review's control check; reckon/crew/review.py:1927 widens the accepted outcome vocabulary and reckon/crew/review.py:5135 adds the `crew repair --set control_check=` amendment, both matching plan \u00a72's deliverable.",
+    "manifest": "read; it states the gate command, the 4-passed result at 83cf85c2, a regression run of 120 passed, the declared mutation and its 2-failed red log, and lists the four changed paths which `git show --shortstat` confirms.",
+    "write_paths": "the declared paths are the evidence fragment and its figure directory; the landed diff touches neither, changing only three source modules and one new test file, so nothing in an exclusive path moved."
+  },
+  "justifications": {
+    "durability": "tests/test_a_statistical_control_stands_as_a_control_check.py:100 asserts the guard accepts a statistical outcome and :122 asserts it refuses a nameless one, both independent of the values passed in, and the recorded mutation reddens the first.",
+    "evidence": "tests/test_a_statistical_control_stands_as_a_control_check.py asserts all three control forms and the repair round-trip, but the base-arm refusal is evidenced by the negative-control log rather than by a test run at the dispatch base.",
+    "fit": "reckon/crew/review.py:1927 keeps the accept-list in one compile-time regex beside the neighbouring outcome predicates, but its `\\bheld\\b` accepts only that exact form, so a control stated as \"holds\" earns no outcome.",
+    "goal_fidelity": "reckon/crew/review.py:1927 accepts redden/reject/fail/held and still refuses a control named with no outcome, and reckon/crew/review.py:5135 stores the amendment the plan asks for.",
+    "reuse": "reckon/crew/review.py:4973 extends the existing `repair_run_review` owner rather than adding a second amendment path, and :1948 swaps the guard's predicate in place.",
+    "scope_discipline": "the diff at 83cf85c2 touches only reckon/crew/review.py, reckon/crew_run_commands.py, reckon/crew/promotion_checks.py and its own test, with no exclusive path and nothing outside the section's deliverable."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is to let a statistical control stand as a review's control check; reckon/crew/review.py:1927 widens the accepted outcome vocabulary and reckon/crew/review.py:5135 adds the `crew repair --set control_check=` amendment, both matching plan \u00a72's deliverable.\nVERDICT done_when: the done_when names a temporary crew home with three parsed reviews and a repaired review; tests/test_a_statistical_control_stands_as_a_control_check.py builds exactly that fixture and the manifest records its 4-passed gate.\nVERDICT write_paths: the declared paths are the evidence fragment and its figure directory; the landed diff touches neither, changing only three source modules and one new test file, so nothing in an exclusive path moved.\nVERDICT manifest: read; it states the gate command, the 4-passed result at 83cf85c2, a regression run of 120 passed, the declared mutation and its 2-failed red log, and lists the four changed paths which `git show --shortstat` confirms.\nVERDICT diff: read commit by commit against 2f7976dbbe; the single commit 83cf85c2 changes the guard predicate, extends `repair_run_review`, updates one promotion refusal message and adds one test file.\nCALL_SITES: reckon/crew/promotion_checks.py:_require_review_waiver, reckon/crew_run_commands.py:crew_repair_review, reckon/crew/review.py:positive_control_shortfall, reckon/crew/review.py:first_gated_promotions\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/review.py:1927 accepts redden/reject/fail/held and still refuses a control named with no outcome, and reckon/crew/review.py:5135 stores the amendment the plan asks for.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: tests/test_a_statistical_control_stands_as_a_control_check.py asserts all three control forms and the repair round-trip, but the base-arm refusal is evidenced by the negative-control log rather than by a test run at the dispatch base.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff at 83cf85c2 touches only reckon/crew/review.py, reckon/crew_run_commands.py, reckon/crew/promotion_checks.py and its own test, with no exclusive path and nothing outside the section's deliverable.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: tests/test_a_statistical_control_stands_as_a_control_check.py:100 asserts the guard accepts a statistical outcome and :122 asserts it refuses a nameless one, both independent of the values passed in, and the recorded mutation reddens the first.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/review.py:1927 keeps the accept-list in one compile-time regex beside the neighbouring outcome predicates, but its `\\bheld\\b` accepts only that exact form, so a control stated as \"holds\" earns no outcome.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: reckon/crew/review.py:4973 extends the existing `repair_run_review` owner rather than adding a second amendment path, and :1948 swaps the guard's predicate in place.\nOWNER reuse: worker\nFINDING reckon/crew/review.py:1927 non-blocking: `_CONTROL_OUTCOME_RE` matches only the literal `held`, so a control check phrased \"the control holds\" or \"the null hypothesis holds\" states no accepted outcome and is refused, although the plan's vocabulary names the held outcome.\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s2.html:1 non-blocking: the node's declared evidence fragment was not written; the diff carries source and test only, so the section's evidence page must be composed by the coordinator from the manifest's evidence_inputs.\nREDERIVED: the manifest's changed-path count of 4 re-derived as 4 files changed, 216 insertions(+), 14 deletions(-) from `git show --shortstat 83cf85c2`, read beside /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2/manifest.md:changed_paths.\nGATE_RERUN: PYTHONPATH=<review-worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_statistical_control_stands_as_a_control_check.py at 83cf85c21fe7a154db6d9a4e2f9f92f5fe2c0701: passed \u2014 4 passed in 1.18s, with reckon.crew.review imported from the review worktree's own tree.\nCONTROL_CHECK: `_CONTROL_OUTCOME_RE` reverted to redden-only: reddened \u2014 logs/negative-control.log at 83cf85c2 records 2 failed, 2 passed, failing test_a_statistical_control_states_the_control_check and test_a_refused_control_check_is_amended_through_crew_repair with positive_control_shortfall returning ['a control check'], exactly the two the manifest declares, while the code-mutation and no-outcome cases stayed green.",
+  "rederived_number": "the manifest's changed-path count of 4 re-derived as 4 files changed, 216 insertions(+), 14 deletions(-) from `git show --shortstat 83cf85c2`, read beside /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2/manifest.md:changed_paths.",
+  "review_run_id": "r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7",
+  "reviewed_base_sha": "2f7976dbbe3f5cf914e54447ca1ae43ce596b78a",
+  "reviewed_head_sha": "83cf85c21fe7a154db6d9a4e2f9f92f5fe2c0701",
+  "reviewed_run_id": "r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2",
+  "scores": {
+    "durability": 18,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T07:09:20.537455+00:00",
+  "total": 108
+}
