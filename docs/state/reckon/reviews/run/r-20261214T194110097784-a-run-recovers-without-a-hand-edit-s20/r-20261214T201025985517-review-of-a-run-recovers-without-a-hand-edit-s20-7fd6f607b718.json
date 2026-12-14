@@ -1,0 +1,82 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "added_failure_note": "the reviewed node's suite was unarmed; its own regression arm gate-focused-regression.log reads 1 failed, 83 passed, and that single failure test_missing_commits_reaching_primary_rejudges_the_same_head fails identically at the dispatch base, so it is not a failure this head added",
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/promotion_requests.py:_run (calls acceptance.accept_clean_review at :1441)",
+    "reckon/crew/recovery_review_acceptance.py:1991 (the retry lambda)",
+    "reckon/crew/recovery.py:196 (re-export)"
+  ],
+  "completed_at": "",
+  "control_check": "the declared mutation, the fall-through returning None so every missing record is refused: reddened \u2014 test_an_acceptance_that_loses_the_race_records_the_landing failed at line 181 with phase promotion-refused while test_a_missing_record_without_a_landing_is_still_refused passed, 1 failed 1 passed, EXIT=1, re-applied by this review in review-gate-mutation.log.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T20:10:53Z",
+  "findings": [
+    {
+      "file": "tests/test_a_landing_that_beats_an_acceptance_is_recorded.py",
+      "line": "188",
+      "severity": "non-blocking",
+      "text": "non-blocking: the land commit is asserted only non-empty, so a regression returning the head itself or any other sha would still pass, and the done_when's \"naming the land commit\" is only weakly guarded."
+    },
+    {
+      "file": "reckon/crew/recovery_review_acceptance.py",
+      "line": "262",
+      "severity": "non-blocking",
+      "text": "non-blocking: the primary-head ancestry and carrying-commit resolution repeats the sequence pending_landing.record_a_carried_delivery performs at pending_landing.py:2016-2022, and reaches ancestry through merge._is_ancestor rather than the cached single answer in recovery_classification.py:1238."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s20.html",
+      "line": "24",
+      "severity": "non-blocking",
+      "text": "non-blocking: the fragment states the reproduction at the dispatch base 3e748350, while gate-base.log's own revision header names 600f18e3 and the base source is declared only by the log's \"# note: dispatch base module source, head tests\" line, so the reproduction rests on that note rather than a verifiable module revision."
+    }
+  ],
+  "gate_rerun": "/home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_that_beats_an_acceptance_is_recorded.py at 7fd6f607b718c8266f61ed112096a284e3c80f4d: passed \u2014 2 passed in 3.67s, EXIT=0, in review-gate-head.log.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read all five commits against 3e748350da78782b29861b3d355369838742acd3; one fix commit carries the helper and the guarded read with its test, four docs commits reconcile the evidence fragment with the gate logs, all inside what the goal implies.",
+    "done_when": "the done_when asks for a temporary-repository case that lands the run inside the attempt's measurement window, a head result whose obligations view lists no refusal, a missing-record case still refused, and a declared mutation; tests/test_a_landing_that_beats_an_acceptance_is_recorded.py:145-205 and :208-224 are those cases, and the manifest records their runs.",
+    "goal": "the node's goal is to record the landing an acceptance loses the race to; reckon/crew/recovery_review_acceptance.py:219 _landed_while_attempting settles an attempt whose pointer read finds the record retired as landed from the promotion store, naming the promoted revision and the carrying merge.",
+    "manifest": "read; it records the head run as 2 passed, the dispatch-base arm as 1 failed 1 passed, the declared mutation as 1 failed 1 passed and the regression arm as 1 failed 83 passed, naming gate-head.log, gate-base.log, gate-mutation.log and gate-focused-regression.log in the run directory.",
+    "write_paths": "the declared paths are docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s20.html and the docs/figures topic directory; the diff adds the fragment and also changes reckon/crew/recovery_review_acceptance.py and tests/test_a_landing_that_beats_an_acceptance_is_recorded.py, mergeable source and test files that are never declared and are in scope."
+  },
+  "justifications": {
+    "durability": "tests/test_a_landing_that_beats_an_acceptance_is_recorded.py:181 reddens on the landed case when the fall-through is removed, which review-gate-mutation.log records as 1 failed 1 passed.",
+    "evidence": "tests/test_a_landing_that_beats_an_acceptance_is_recorded.py drives the race through the promotion service, and the manifest's four gate logs each carry a revision header and a bare EXIT line.",
+    "fit": "reckon/crew/recovery_review_acceptance.py:219 follows the module's private-helper idiom with a local import and a docstring, and ruff check on the two changed files reports no findings.",
+    "goal_fidelity": "reckon/crew/recovery_review_acceptance.py:907-917 falls through to _landed_while_attempting only when the pointer read fails, and returns the landed settlement instead of the missing-record refusal.",
+    "reuse": "reckon/crew/pending_landing.py:2009 record_a_carried_delivery already owns the rev-parse/_is_ancestor/_carrying_commit sequence the new helper repeats at :262-268, though the promotion reader and accepted-gate vocabulary are reused.",
+    "scope_discipline": "the diff changes reckoning/crew/recovery_review_acceptance.py, its new test file and the node's own evidence fragment; no other file and no path outside the declared docs locations appears."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is to record the landing an acceptance loses the race to; reckon/crew/recovery_review_acceptance.py:219 _landed_while_attempting settles an attempt whose pointer read finds the record retired as landed from the promotion store, naming the promoted revision and the carrying merge.\nVERDICT done_when: the done_when asks for a temporary-repository case that lands the run inside the attempt's measurement window, a head result whose obligations view lists no refusal, a missing-record case still refused, and a declared mutation; tests/test_a_landing_that_beats_an_acceptance_is_recorded.py:145-205 and :208-224 are those cases, and the manifest records their runs.\nVERDICT write_paths: the declared paths are docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s20.html and the docs/figures topic directory; the diff adds the fragment and also changes reckon/crew/recovery_review_acceptance.py and tests/test_a_landing_that_beats_an_acceptance_is_recorded.py, mergeable source and test files that are never declared and are in scope.\nVERDICT manifest: read; it records the head run as 2 passed, the dispatch-base arm as 1 failed 1 passed, the declared mutation as 1 failed 1 passed and the regression arm as 1 failed 83 passed, naming gate-head.log, gate-base.log, gate-mutation.log and gate-focused-regression.log in the run directory.\nVERDICT diff: read all five commits against 3e748350da78782b29861b3d355369838742acd3; one fix commit carries the helper and the guarded read with its test, four docs commits reconcile the evidence fragment with the gate logs, all inside what the goal implies.\nCALL_SITES: reckon/crew/promotion_requests.py:_run (calls acceptance.accept_clean_review at :1441), reckon/crew/recovery_review_acceptance.py:1991 (the retry lambda), reckon/crew/recovery.py:196 (re-export)\nSCORE goal_fidelity: 18\nJUSTIFICATION goal_fidelity: reckon/crew/recovery_review_acceptance.py:907-917 falls through to _landed_while_attempting only when the pointer read fails, and returns the landed settlement instead of the missing-record refusal.\nOWNER goal_fidelity: worker\nSCORE evidence: 16\nJUSTIFICATION evidence: tests/test_a_landing_that_beats_an_acceptance_is_recorded.py drives the race through the promotion service, and the manifest's four gate logs each carry a revision header and a bare EXIT line.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff changes reckoning/crew/recovery_review_acceptance.py, its new test file and the node's own evidence fragment; no other file and no path outside the declared docs locations appears.\nOWNER scope_discipline: worker\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_landing_that_beats_an_acceptance_is_recorded.py:181 reddens on the landed case when the fall-through is removed, which review-gate-mutation.log records as 1 failed 1 passed.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: reckon/crew/recovery_review_acceptance.py:219 follows the module's private-helper idiom with a local import and a docstring, and ruff check on the two changed files reports no findings.\nOWNER fit: worker\nSCORE reuse: 13\nJUSTIFICATION reuse: reckon/crew/pending_landing.py:2009 record_a_carried_delivery already owns the rev-parse/_is_ancestor/_carrying_commit sequence the new helper repeats at :262-268, though the promotion reader and accepted-gate vocabulary are reused.\nOWNER reuse: worker\nFINDING tests/test_a_landing_that_beats_an_acceptance_is_recorded.py:188 non-blocking: the land commit is asserted only non-empty, so a regression returning the head itself or any other sha would still pass, and the done_when's \"naming the land commit\" is only weakly guarded.\nFINDING reckon/crew/recovery_review_acceptance.py:262 non-blocking: the primary-head ancestry and carrying-commit resolution repeats the sequence pending_landing.record_a_carried_delivery performs at pending_landing.py:2016-2022, and reaches ancestry through merge._is_ancestor rather than the cached single answer in recovery_classification.py:1238.\nFINDING docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s20.html:24 non-blocking: the fragment states the reproduction at the dispatch base 3e748350, while gate-base.log's own revision header names 600f18e3 and the base source is declared only by the log's \"# note: dispatch base module source, head tests\" line, so the reproduction rests on that note rather than a verifiable module revision.\nREDERIVED: head arm test count \u2014 the fragment and manifest claim \"2 passed\"; gate-head.log line 9 reads \"2 passed in 3.66s\" with EXIT=0 at revision 600f18e3, and the regression claim \"83 passed\" matches gate-focused-regression.log's \"1 failed, 83 passed in 46.36s\".\nGATE_RERUN: /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_that_beats_an_acceptance_is_recorded.py at 7fd6f607b718c8266f61ed112096a284e3c80f4d: passed \u2014 2 passed in 3.67s, EXIT=0, in review-gate-head.log.\nCONTROL_CHECK: the declared mutation, the fall-through returning None so every missing record is refused: reddened \u2014 test_an_acceptance_that_loses_the_race_records_the_landing failed at line 181 with phase promotion-refused while test_a_missing_record_without_a_landing_is_still_refused passed, 1 failed 1 passed, EXIT=1, re-applied by this review in review-gate-mutation.log.",
+  "rederived_number": "head arm test count \u2014 the fragment and manifest claim \"2 passed\"; gate-head.log line 9 reads \"2 passed in 3.66s\" with EXIT=0 at revision 600f18e3, and the regression claim \"83 passed\" matches gate-focused-regression.log's \"1 failed, 83 passed in 46.36s\".",
+  "review_run_id": "r-20261214T201025985517-review-of-a-run-recovers-without-a-hand-edit-s20-7fd6f607b718",
+  "reviewed_base_sha": "3e748350da78782b29861b3d355369838742acd3",
+  "reviewed_head_sha": "7fd6f607b718c8266f61ed112096a284e3c80f4d",
+  "reviewed_run_id": "r-20261214T194110097784-a-run-recovers-without-a-hand-edit-s20",
+  "rubric": "landed",
+  "scores": {
+    "durability": 17,
+    "evidence": 16,
+    "fit": 16,
+    "goal_fidelity": 18,
+    "reuse": 13,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T20:16:34.158935+00:00",
+  "total": 98
+}
