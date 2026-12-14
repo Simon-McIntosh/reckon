@@ -1,0 +1,45 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T06:42:13Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:86",
+      "id": "reasoning-1",
+      "reason": "the section's accept/refuse boundary hinges on a declared-control identity the plan does not define, so the author must either state that the declaration is the single `negative_control` text and case 4 turns on it, or drop the undeclared-control refusal, and a node dispatched without that decision picks one by guess.",
+      "text": "\u00a72's fourth fixture refuses a control check that states an outcome for \"a control the manifest did not declare\", but a manifest carries its declaration as a single free-text `negative_control` string (reckon/crew/node.py:906, `NEGATIVE_CONTROL_FIELD` at 1146), so distinguishing the accepted case 1 (declared shuffled-label control, line 84) from the refused case 4 rests entirely on matching one free-text review sentence against one free-text manifest string; the plan never says what \"declared\" resolves to, so a node may replace the literal `redden` match it is repairing (reckon/crew/review.py:1919) with an equally fragile text match, which is the exact refusal mode \u00a72 exists to end",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2fa9dca1cfa7615ca2925585caca86356cab0f3d",
+  "plan_fingerprint": "bb73309d877fc4cb0bd1fd46013cf9fd0bcf5ef701172206ab3282b3c65f84fb",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T064135463415-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "d4cc12a2aa64e672b054c728877223dfdfb366f4",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `crew repair` resolves to `crew_repair_review` (reckon/crew_run_commands.py:1826) with a `--set` option (line 1956), the cited refusal text matches reckon/crew/promotion_checks.py:1630, and \u00a72 carries no href to resolve.",
+    "done_when": "pass \u2014 \u00a72's done-when stores four parsed reviews in a temporary crew home, asserts a base-side refusal of the first and head-side refusals of the third and fourth, so the measure can fail and it names declared negative controls (a control check that states no outcome, and one stating an undeclared control).",
+    "evidence_paths": "pass \u2014 \u00a72's measure is a test in a temporary crew home; it names no gate log, writes nothing to a session scratchpad, and touches no real pointer or crew home.",
+    "naming": "pass \u2014 \u00a72 carries no plan labels, stage names, ticket numbers or version tags, and states the rule as a mechanism rather than as a tracker entry.",
+    "reasoning": "a finding \u2014 \u00a72's acceptance rule refuses a control check for a control \"the manifest did not declare\", but the manifest declares its control as one free-text `negative_control` string, so what counts as \"declared\" is not settled by the plan and the case-4 refusal is not decidable from the record it names.",
+    "single_goal": "pass \u2014 \u00a72 delivers one capability, a statistical control standing as a review's control check, with the amendment path as its recovery for records already stored under the old rule, and its single gate closes both.",
+    "wiring": "pass \u2014 the plan declares no `depends-on`, `informs` or `gates` relationship and marks every section `implementable` with `plan-standalone` stating nothing waits on another's evidence, which matches the five independent recovery verbs it describes."
+  },
+  "section_digests": {
+    "_document": "d69b4c0561aa72c6c84d1f08483d8cae7ab6f87ad481a37f4926cf9faf0bdaad",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "3cfce2aadc2c5ada5f83c0ab5c257c27acdd564ccff2af3b666fa3b7ffc36cbd",
+    "s3": "dc97d8cc757a845b9bfacecf98eac4fb714c41c7ee933f42d92709fad92ca028",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "f47a1133f2ce44bf860cbf8809e95640b4c5c04b8c7b48678a58bddff67f520f"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T06:45:48.271985+00:00",
+  "total": null
+}
