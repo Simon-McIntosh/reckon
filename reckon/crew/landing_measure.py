@@ -4319,8 +4319,16 @@ def _measure_run(
     rate = sized_rate(median_seconds_per_file(stored), previous)
 
     def sized(file_count: int) -> tuple[int, float]:
-        """The worker count and bound one arm over this population is given."""
-        return arm_size(timeout, file_count, rate)
+        """The worker count and bound one arm over this population is given.
+
+        The armed pair and the importer population read files the same way, so
+        they are sized the same way: at least the population's own worker
+        count. A project with no recorded measurement to price its files from
+        therefore reads a large armed population across workers under the
+        floor, exactly as its population arm does, and a pair priced from
+        history is sized from the same projection the population arm uses.
+        """
+        return arm_size(timeout, file_count, rate, minimum_workers=POPULATION_WORKERS)
 
     environment, argv = armed_argv(command, node_tests)
     if not argv:

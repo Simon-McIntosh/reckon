@@ -25,6 +25,11 @@ COMMAND = "PYTHONPATH=. .venv/bin/python -m pytest -q {node_test_files}"
 #: The node's own fenced test files, as the dispatcher resolves them.
 FILES = ["tests/test_carried.py", "tests/test_landed.py"]
 
+#: The importer of the changed module. The population arm names it beside the
+#: armed files, which is what tells a population call from a suite call: both
+#: carry a worker count.
+IMPORTER = "tests/test_imports_value.py"
+
 CARRIED_ID = "tests/test_carried.py::test_carried_fails"
 LANDED_ID = "tests/test_landed.py::test_landed"
 
@@ -170,7 +175,8 @@ def test_an_armed_command_runs_its_substituted_files_under_its_environment(
     suite_calls = [
         call
         for call in calls
-        if "-n" not in call["argv"] and "::" not in call["argv"][-1]
+        if IMPORTER not in call["argv"]
+        and not any("::" in token for token in call["argv"])
     ]
     assert {Path(call["cwd"]) for call in suite_calls} == {
         Path(base_tree),
@@ -205,11 +211,13 @@ def test_an_armed_command_runs_its_substituted_files_under_its_environment(
     # failure reads as real too — a delivery that adds a failing test has not
     # passed — and only its head arm was re-run, since the base tree does not
     # hold the file.
-    assert measured.real == (CARRIED_ID, LANDED_ID), measured.as_dict()
+    # The suite arm is read across workers, so the order its failures are
+    # first seen in is not the reading: which ids are real is.
+    assert set(measured.real) == {CARRIED_ID, LANDED_ID}, measured.as_dict()
     added_runs = [call for call in calls if call["argv"][-1] == CARRIED_ID]
     assert {Path(call["cwd"]) for call in added_runs} == {Path(repo)}, added_runs
 
-    population = [call for call in calls if "-n" in call["argv"]]
+    population = [call for call in calls if IMPORTER in call["argv"]]
     assert len(population) == 2, population
     isolated = [call for call in calls if call["argv"][-1] == LANDED_ID]
     assert len(isolated) == 4, isolated
