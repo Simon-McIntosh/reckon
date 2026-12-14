@@ -353,17 +353,18 @@
       rate. The rate is read from the measurement records of the project's live runs only, and the landing paths other
       than the landing pass read none, so the first landing after the project's measured runs have landed has no
       history to size from, although dozens of this project's landings recorded population arms that day.</p>
-    <p><strong>Deliverable.</strong> Every path that measures a landing sizes a run's first population arm from the
-      project's recorded measurements, including those of runs that have since landed, so an arm whose population the
-      project's history prices above the floor is given a bound and worker count that fit it. A project with no recorded
-      measurement keeps the floor.</p>
-    <p><strong>Done when</strong> a test records measurements for runs of one project that are no longer live, at a
-      per-file rate that prices a 220-file population above the floor at the importer population's worker count, and
-      has a new run with no earlier measurement measured through the landing pass and through a coordinator's hand
-      landing, with the scheduler replaced by a recorder of each arm's worker count and bound. At the dispatch base both
-      submit the population arm under the floor. At the head both submit it with a worker count and bound whose
-      estimated cost fits the bound. A project with no recorded measurement still submits under the floor, and no real
-      crew directory is read or written.</p>
+    <p><strong>Deliverable.</strong> A landing leaves the per-file rate of the population arms it measured in a
+      project record that outlives the run, and every path that measures a landing sizes a run's first population arm
+      from that record, so an arm whose population the project's earlier landings price above the floor is given a
+      bound and worker count that fit it. A project whose landings have left no rate keeps the floor.</p>
+    <p><strong>Done when</strong> a test in a temporary repository lands runs of one project through the landing path,
+      with the scheduler replaced by a recorder that reports each population arm as taking a per-file time which prices
+      a 220-file population above the floor at the importer population's worker count, and retires those runs as a
+      landing does. It then has a new run with no earlier measurement measured through the landing pass and through a
+      coordinator's hand landing. The test writes no measurement history itself: the only history is what the earlier
+      landings left. At the dispatch base both new arms are submitted under the floor. At the head both are submitted
+      with a worker count and bound whose estimated cost fits the bound. A project with no earlier landing still submits
+      under the floor, and no real crew directory is read or written.</p>
     <p><strong>Negative control.</strong> Reading the history from live runs alone makes the head case submit under
       the floor again, and the test fails.</p>
     <h2 id="s20">§20 — An acceptance that loses the race to a landing records the landing</h2>
