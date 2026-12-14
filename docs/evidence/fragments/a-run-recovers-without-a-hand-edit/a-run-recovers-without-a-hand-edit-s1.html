@@ -1,0 +1,71 @@
+<section id="a-run-recovers-without-a-hand-edit-s1-landing">
+  <h2>A resume launches the launcher the flight layer resolves now</h2>
+
+  <p><strong>What changed.</strong> A run pointer records the absolute path its
+  first launch resolved, and a resume composed its launch from that path. A
+  launcher installed elsewhere leaves the recorded path behind, so the resume
+  stopped at its pre-flight with <em>backend command &hellip; cannot be resolved
+  on the PATH this launch would search</em>, even though the flight layer
+  already resolved the same backend to its new path. The launch settings in
+  <code>reckon/crew/dispatch_sessions.py</code> now keep the recorded command
+  wherever it still resolves, so an unchanged install composes exactly what it
+  did before, and otherwise take the command, search path and environment the
+  flight layer declares for the run's backend, composed as a fresh dispatch
+  composes them. A backend that resolves nowhere is still refused, and the
+  refusal is the pre-flight's own, naming the recorded path and every search
+  path it consulted.</p>
+
+  <p><strong>The run records both paths.</strong> The attempt now writes
+  <code>launched_command</code> beside the pointer's <code>command</code>, read
+  from the composed argv's harness element before a placement prefixes a
+  scheduler onto it. A launcher that moved is therefore visible on the run
+  record without reading its launch log. The pointer's own
+  <code>command</code> is left as the first launch recorded it, because the
+  stream reader still takes the harness identity from that field.</p>
+
+  <p><strong>The boundary the implementation chose.</strong> The recorded path
+  wins whenever it resolves, so an install that is still in place resumes with
+  no new path taken and no pointer field changing meaning. The flight layer is
+  consulted only when the recorded path resolves nowhere &mdash; the case the
+  section names. A recorded path that exists but no longer matches the flight
+  layer is still launched, which is the &ldquo;resumes as before&rdquo; case:
+  the pointer is trusted for a path that still works, and the flight layer is
+  the authority only where the pointer's answer is unusable.</p>
+
+  <h3 id="a-run-recovers-without-a-hand-edit-s1-measured">Measured</h3>
+
+  <p>One test writes a pointer whose <code>command</code> is an absolute path
+  under the fixture's own tree that no process can resolve, beside a flight
+  layer resolving the same backend to an executable stub in a temporary
+  directory. The same file covers a backend that resolves nowhere and a pointer
+  whose recorded path still resolves. Both arms run the whole file.</p>
+
+  <table id="a-run-recovers-without-a-hand-edit-s1-arms">
+    <caption>Every arm is a log whose first line names its revision, tree and
+    command and whose last line reads <code>EXIT=&lt;code&gt;</code>.</caption>
+    <thead><tr><th>arm</th><th>revision</th><th>result</th></tr></thead>
+    <tbody>
+      <tr><td>gate, base</td>
+        <td><code>2f7976dbbe</code>, extraction tree</td>
+        <td><strong>2 failed, 1 passed, <code>EXIT=1</code></strong>: the
+        recorded path is refused with <em>cannot be resolved on the PATH</em>,
+        and no <code>launched_command</code> is recorded</td></tr>
+      <tr><td>gate, head</td>
+        <td><code>ed8ffa5f9c</code>, the node's worktree</td>
+        <td><strong>3 passed, <code>EXIT=0</code></strong></td></tr>
+      <tr><td>relation, head</td>
+        <td><code>ed8ffa5f9c</code>, seven launch and resume files</td>
+        <td>34 passed, 2 failed, <code>EXIT=1</code>; both failures are
+        <code>test_every_attempt_is_supervised.py::test_crew_resume_keeps_the_harness_behind_a_supervisor</code>
+        and reproduce identically at base, where that file gives 2 failed, 6
+        passed, so the node adds no failure</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The guard that could have failed.</strong> The base arm is the
+  falsification: with the launch composed from the recorded command, the first
+  case is refused and the third raises <code>KeyError</code> for the absent
+  <code>launched_command</code>. The head arm passes both, and the case of a
+  backend that resolves nowhere passes in both arms, so it is a preserved guard
+  rather than a new one.</p>
+</section>
