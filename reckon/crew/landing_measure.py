@@ -1142,6 +1142,21 @@ def _target_name(token: str) -> str:
     return name.rstrip("/")
 
 
+def _qualified_file(token: str) -> str:
+    """The file a test-id-qualified token names, or ``""`` for any other word.
+
+    pytest accepts ``tests/test_a.py::test_one`` as a target, and the token is
+    not the file it names: the ``.py`` a collectible path ends in is followed
+    by the id. Presence is asked of the file, so the qualifier is stripped here
+    and only here, while the token keeps its id wherever an arm runs it.
+    """
+    name = _target_name(token)
+    file_part, separator, test_id = name.partition("::")
+    if not separator or not test_id.strip():
+        return ""
+    return file_part
+
+
 def _distinct_files(paths: Iterable[str], exclude: Iterable[str] = ()) -> list[str]:
     """The files one command names, each counted once.
 
@@ -1375,12 +1390,27 @@ def command_test_files(command: str, test_files: Iterable[str] = ()) -> list[str
     assignments removed and ``{node_test_files}`` resolved, and the words that
     name test files are read by the one classification every reader of a suite
     command shares.
+
+    A target qualified by a test id, such as ``tests/test_a.py::test_one``, is
+    a test file too: the shared classification reads the whole token and the
+    ``.py`` a collectible path ends in is followed by the id, so it is judged
+    here by the file it names. Left unrecognised it stayed a plain word in
+    both arms, and a base arm naming a file its revision lacks still stopped
+    pytest with exit 4.
     """
+    from reckon.crew.node import is_collectible_test_path
     from reckon.crew.promotion_records import _partition_command_words
 
     _environment, argv = armed_argv(command, test_files)
     _others, named = _partition_command_words(argv)
-    return list(named)
+    found = list(named)
+    for token in argv:
+        if token.startswith("-"):
+            continue
+        file_part = _qualified_file(token)
+        if file_part and is_collectible_test_path(file_part) and token not in found:
+            found.append(token)
+    return found
 
 
 def arm_test_files(
@@ -1409,18 +1439,24 @@ def arm_test_files(
 
     Every file left out is returned with the arms it was left out of, so a
     reader sees what the pair did not measure.
+
+    A target qualified by a test id is judged by the file it names, exactly as
+    a bare file is: the id lives in the revision that carries the file, so the
+    file's presence is the question and the whole target is what the arm runs
+    or leaves out.
     """
     by_revision = bool(base_revision and head_revision and repo is not None)
     base: list[str] = []
     head: list[str] = []
     left_out: dict[str, list[str]] = {}
     for relative in test_files:
+        located = _qualified_file(relative) or relative
         if by_revision:
-            in_base = revision_holds(repo, base_revision, relative)
-            in_head = revision_holds(repo, head_revision, relative)
+            in_base = revision_holds(repo, base_revision, located)
+            in_head = revision_holds(repo, head_revision, located)
         else:
-            in_base = _tree_holds(base_tree, relative)
-            in_head = _tree_holds(tree, relative)
+            in_base = _tree_holds(base_tree, located)
+            in_head = _tree_holds(tree, located)
         if in_head:
             head.append(relative)
         if in_base and in_head:
