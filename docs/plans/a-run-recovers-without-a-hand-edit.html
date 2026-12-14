@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="53">
+<meta name="plan-version" content="54">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -304,7 +304,7 @@
     <p><strong>Negative control.</strong> Restoring the classification to §3's opening-word rule makes the new
       sentences replay again, and the test fails.</p>
     <h2 id="s16">§16 — A review promotion that meets a concurrent plan write still finishes</h2>
-<section data-reckon="section" data-id="s16" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s16" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§4 made a landing finish when another writer changes the plan between its snapshot and its commit. On 14
       December a review promotion of the s12 run wrote its ledger row, then stopped with <em>plan content changed after
       the snapshot; preserving the other writer's plan</em>, leaving its plan comment and review records uncommitted and
@@ -467,7 +467,10 @@
     <div class="r-comment-body"><p>Reviewed r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16 at 256d484d21..2a9ce27640: §16's review promotion now finishes against a peer's committed plan write by adopting its own comment from the snapshot's bytes; all six dimensions scored (19/16/20/19/19/20), zero added failures, one non-blocking finding on an unlogged base measurement in the evidence fragment.</p></div>
 </div>
 <div class="r-comment" data-section="s16" data-id="c-run-r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16" data-who="reckon-build" data-when="2026-12-14T15:46:23.033Z">
-    <div class="r-comment-body"><p>A review promotion whose comment an interrupted attempt already wrote now adopts that comment from its snapshot when a peer promotion commits the plan from bytes read before it, so the review finishes with its comment and record committed, its pointer retired and the peer&#x27;s content kept.</p></div>
+    <div class="r-comment-body"><p>A review promotion whose comment an interrupted attempt already wrote now adopts that comment from its snapshot when a peer promotion commits the plan from bytes read before it, so the review finishes with its comment and record committed, its pointer retired and the peer's content kept.</p></div>
+</div>
+<div class="r-comment" data-section="s16" data-id="c-close-s16" data-who="reckon-build" data-when="2026-12-14T19:42:04.296923+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T150124115229-a-run-recovers-without-a-hand-edit-s16 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s16">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261214T152108445284-review-of-a-run-recovers-without-a-hand-edit-s17-b40ae328d982" data-who="reckon-build" data-when="2026-12-14T15:27:48.320Z">
     <div class="r-comment-body"><p>Independent review of r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 at 256d484d21..b40ae328d9 scores 18/15/17/15/16/18 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with 0 added failures; the gate re-ran green at the head (1 passed, EXIT=0), the declared flat-timeout mutation reddened the case as declared (1 failed, EXIT=1), and three findings were raised, one blocking: the same sizing helper also shrinks the isolated single-test arm's bound at reckon/crew/landing_measure.py:4737 when a stored rate exists.</p></div>
