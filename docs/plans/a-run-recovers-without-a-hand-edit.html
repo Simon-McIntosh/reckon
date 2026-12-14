@@ -254,8 +254,10 @@
       <code>2f7976dbbe</code> ran the 420 test files its armed command names one at a time, under the flat measurement
       timeout reckon's flight configuration sets, 1,800 s, which the landing passes unchanged to every arm whatever its
       population. The scheduler cancelled it at that limit (<code>TIMEOUT</code> after 1,800 s) 42% of the way through,
-      a serial cost of about 4,300 s, and the landing was refused as missing suite evidence. The coordinator's own arms
-      over a comparable population took 32 to 50 minutes on <code>rigel</code> with 8 to 16 workers.</p>
+      a serial cost of about 4,300 s, and the landing was refused as missing suite evidence. Parallel arms over
+      comparable populations took 32 to 67 minutes: the coordinator's on <code>rigel</code> with 8 to 16 workers took 32
+      to 50, and the landing's own population arms over the same 420 files at 8 workers took 67 at the base and 48 at
+      the head.</p>
     <p><strong>Deliverable.</strong> When a landing measures a run's arms itself, each arm's bound covers its
       population's estimated cost at the way it runs, rather than a flat timeout set regardless of population: the arm
       runs with enough workers for its cost to fit the bound, or is given a bound sized from its cost, on the long
