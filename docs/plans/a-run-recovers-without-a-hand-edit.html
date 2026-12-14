@@ -275,17 +275,23 @@
 
     <h2 id="s13">§13 — A qualified target is read by one owner</h2>
 <section data-reckon="section" data-id="s13" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p>§11's review found that splitting a test-id-qualified target into the file it names now exists in two modules,
-      the landing measure's command reader and the promotion's primary test scope, with neither the shared owner. The
-      finding is folded here.</p>
-    <p><strong>Deliverable.</strong> One reading decides which file a suite-command token names, and every reader of a
-      landing's or a promotion's test scope uses it, so the two can never disagree about the same token.</p>
-    <p><strong>Done when</strong> a test passes the same tokens to both readers: a bare test file, a file qualified by
-      a test id, one qualified by a parametrised id, a non-collectible module qualified by an id, and an option. At the
-      dispatch base at least one token is read differently by the two. At the head both readers return the same answer
-      for every token.</p>
-    <p><strong>Negative control.</strong> Restoring the second module's own decomposition makes the readers disagree on
-      a qualified token, and the test fails.</p>
+    <p>§11's review found that the reading of a test-id-qualified target into the file it names has no single owner.
+      Since §11 the landing's command reader and the promotion's primary test scope both strip the id and agree. The
+      pair that still disagrees is the shared partition of a suite command into its test words and its other words,
+      which keeps a qualified target among the other words, against the landing's command reader, which counts it as
+      that file. The same partition also decides whether two suite commands are the same command. The finding is folded
+      here.</p>
+    <p><strong>Deliverable.</strong> The shared partition reads a test-id-qualified target as the file it names, so it
+      and the landing's command reader agree on every token, and whether two suite commands are the same command is
+      unchanged for every command that names no qualified target.</p>
+    <p><strong>Done when</strong> a test passes the same tokens to the shared partition and to the landing's command
+      reader: a bare test file, a file qualified by a test id, one qualified by a parametrised id, a non-collectible
+      module qualified by an id, and an option. At the dispatch base the qualified targets are among the partition's
+      other words while the command reader counts them as files. At the head both read every token the same way. In
+      the same file, the command-matching verdicts of the existing tests that compare suite commands are unchanged.</p>
+    <p><strong>Negative control.</strong> Leaving a qualified target among the partition's other words makes the two
+      disagree again, and the test fails.</p>
+
     <h2 id="s14">§14 — An accepted control outcome is a whole word</h2>
 <section data-reckon="section" data-id="s14" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p>§7's review found that its accepted outcome vocabulary matches any word beginning <em>hold</em>, so a control
