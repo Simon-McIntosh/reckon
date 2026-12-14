@@ -1,0 +1,52 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "restoring the rule that a recorded path which resolves wins (early return before candidate adoption): reddened \u2014 tests/test_a_resume_launches_the_flight_layers_launcher.py::test_a_recorded_path_that_still_exists_follows_the_flight_layer failed launching clive-at-the-old-prefix, 1 failed 4 passed, EXIT=1, matching the run's own regenerated negative-control.log",
+  "dispatched_at": "2026-12-14T08:59:47Z",
+  "findings": [
+    {
+      "file": "tests/test_fenced_resume_reaches_its_harness.py",
+      "line": "316",
+      "severity": "non-blocking",
+      "text": "the declared mutation is written twice \u2014 the helper at :167-175 and the direct-run report at :316-320 \u2014 so a future change to what the control restores must be made in both places or the pytest control and the red log will diverge."
+    },
+    {
+      "file": "tests/test_fenced_resume_reaches_its_harness.py",
+      "line": "348",
+      "severity": "non-blocking",
+      "text": "the direct-run report exits 0 unconditionally even when the composition is not the dead one, so logs/fenced-negative-control.log is a printed observation rather than a self-verifying red log; the manifest calls it redding, which rests on the printed 'inner is the fence : True' line and not on an exit status."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_resume_launches_the_flight_layers_launcher.py tests/test_a_resume_follows_the_launchers_move.py tests/test_fenced_resume_reaches_its_harness.py at 041ae21f5a5ad133e12cba394dc3526037f2c57b: passed \u2014 9 passed in 17.53s, EXIT=0",
+  "item_verdicts": {},
+  "justifications": {
+    "durability": "tests/test_fenced_resume_reaches_its_harness.py:195-203 fails if the fence refusal regresses, and the control test at :299-300 fails if the restored rule stops producing the dead composition.",
+    "evidence": "The gate at 041ae21f (logs/gate-rerun.log in this run) reports 9 passed EXIT=0, the head arm at 041ae21f reports 18 failed / 687 passed against the base arm's 18 / 685 with identical failure ids, and the regenerated negative-control.log reddens only the new case.",
+    "fit": "the helper at tests/test_fenced_resume_reaches_its_harness.py:151 follows the file's monkeypatch idiom and both private names it patches exist in reckon/crew/dispatch_sessions.py:1065 and :1187.",
+    "goal_fidelity": "tests/test_fenced_resume_reaches_its_harness.py:151-175 restores both halves of the record-field rule, so the fenced clive case again composes the dead two-fence argv the control declares.",
+    "reuse": "the change extends the existing fenced-resume control in place and adds no second mechanism; it patches the module's own globals rather than importing a facade.",
+    "scope_discipline": "The commit 041ae21f changes one file, tests/test_fenced_resume_reaches_its_harness.py (+48 -17); no production source, plan, state or figure path is touched."
+  },
+  "project": "reckon",
+  "rederived_number": "the manifest states the gate reports 9 passed EXIT=0; re-derived from this run's logs/gate-rerun.log at 041ae21f5a as '9 passed in 17.53s' with EXIT=0, and the arm figures re-read from the tails of logs/base-arm.log ('18 failed, 685 passed') and logs/head-arm.log ('18 failed, 687 passed'), a difference of two tests and zero added failures",
+  "review_run_id": "r-20261214T085738468254-review-of-a-run-recovers-without-a-hand-edit-s6-041ae21f5a5a",
+  "reviewed_base_sha": "cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49",
+  "reviewed_head_sha": "041ae21f5a5ad133e12cba394dc3526037f2c57b",
+  "reviewed_run_id": "r-20261214T081435920975-a-run-recovers-without-a-hand-edit-s6",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T09:05:46.905478+00:00",
+  "total": 114
+}
