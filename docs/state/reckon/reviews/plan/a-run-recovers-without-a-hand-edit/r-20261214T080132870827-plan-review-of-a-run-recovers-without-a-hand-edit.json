@@ -1,0 +1,56 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T08:02:11Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:180",
+      "id": "reasoning-1",
+      "reason": "the root cause the section would be built on is not the one the evidence shows, so a fix aimed at path spelling leaves the observed refusal intact.",
+      "text": "\u00a78 says the worker's manifest named its test file by absolute worktree path and that the revision split drops such a file correctly when given the repository-relative path; the landing measure log for the same refusal, at the same base `2f7976dbbe`, names the head-only file repository-relative inside the armed command (`tests/test_a_statistical_control_stands_as_a_control_check.py`, exit 4, `landing-measure/armed/armed-baseline-*.log` in the s2 run), so a relative spelling did not save it and the absolute-path form is not the cause. The split (`landing_measure.arm_test_files`) is handed only the node's declared files (`promotion_records._node_test_files`), while the armed command names a wider population that the split never inspects, so any head-only file in that wider list survives into the base arm.",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:185",
+      "id": "done_when-1",
+      "reason": "the stated base behaviour and the negative control cannot be produced by the described fixture, so the test cannot redden and the node's red-before fix green-after shape is unverifiable.",
+      "text": "the fixture names the new file in the run's `tests:` line by its absolute worktree path and expects the base arm to exit 4 on it; an absolute path into the delivered head worktree resolves to a file that exists while the landing measures, so pytest collects and runs it rather than reporting `not found`, and the base arm reaches a summary (running the head's test against base code). The negative control at line 191 repeats the same unreachable exit 4.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "96ad29d5e6b21ec095519542c82ca2783cb874a2",
+  "plan_fingerprint": "3f570866675b4a4a8d2944b3f61ff5ce1594e28aec2b0fcc506bb1b701aa957a",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 6,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T080132870827-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "4dba2ad281f02be38fde0ddc126f78ef86cd663c",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `tests/test_a_resume_follows_the_launchers_move.py` resolves at the head and, correctly, not at `2f7976dbbe`; no broken href.",
+    "done_when": "fail \u2014 s8's base-arm exit 4, and the negative control that repeats it, cannot arise from the fixture s8 describes.",
+    "evidence_paths": "pass \u2014 \u00a78 names the base revision it failed at (`2f7976dbbe`) and the exact test file; the file is absent at that revision and present at the head, which is the fact the section rests on. \u00a76 and \u00a77 cite no path and need none.",
+    "naming": "pass \u2014 no plan labels, ticket numbers, gate IDs, or changelog prose in the new text; the 14 December date is evidence, not a label.",
+    "reasoning": "fail \u2014 s8 attributes the observed exit 4 to an absolute-path spelling in the manifest, and the cited failure's own arm log shows a repository-relative spelling.",
+    "single_goal": "pass \u2014 each new section states one repair and one guard: \u00a76 widens the launcher resolution rule, \u00a77 widens the control-check outcome vocabulary, \u00a78 keeps an arm from naming a file its revision lacks.",
+    "wiring": "pass \u2014 `plan-section-depends-on` declares s6\u2192s1 (s1 is declared done) and s7\u2192s2 (implementable, so the queue holds s7 until s2 lands); s8 declares no wait and needs none; no cycle is introduced."
+  },
+  "section_digests": {
+    "_document": "bcfa6fe4fd6a194a9bc39c3e53174717be812b58a184db2e6c11026d5762a4c3",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "88b15f72cfe37df021bb5322197cc13480de627f891ff4a2b9008ad7edaaa31e"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:10:54.008780+00:00",
+  "total": null
+}
