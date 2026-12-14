@@ -74,18 +74,18 @@
 
     <h2 id="s2">§2 — A statistical control can stand as a review's control check</h2>
 <section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p><strong>Deliverable.</strong> A review's control check is accepted when it states the outcome of the control the
-      node declared, whether that control is a code mutation that reddened a test or a statistical control that was
-      rejected, failed or held. A control check that names a control but states no outcome is still refused, so the
-      guard against a field filled with a word stays. A coordinator can also amend a stored review's control check
+    <p><strong>Deliverable.</strong> A review's control check is accepted when it states a control's outcome, whether
+      that control is a code mutation that reddened a test or a statistical control that was rejected, failed or held.
+      A control check that names a control but states no outcome is still refused, so the guard against a field filled
+      with a word stays. Whether the control checked is the one the node declared remains the reviewer's judgment,
+      made from the declaration its brief carries; the promotion check does not match the review's text against the
+      manifest's free-text declaration. A coordinator can also amend a stored review's control check
       through <code>crew repair</code>. The amendment records the old text, the new text, the session and a reason,
       and the promotion check reads the amended record.</p>
-    <p><strong>Done when</strong> a test stores four parsed reviews of one run in a temporary crew home, whose manifest
-      declares a shuffled-label control and a named mutation. One has a control check stating that the shuffled-label
-      control was rejected, with its statistic. One states that the declared mutation reddened a named test. One names
-      a control and states no outcome. One states, with a statistic, that a control the manifest did not declare was
-      rejected. At the dispatch base the first is refused as lacking a control check. At the head the first two are
-      accepted and the third and fourth are refused. In the same file
+    <p><strong>Done when</strong> a test stores three parsed reviews of one run in a temporary crew home. One has a
+      control check stating that a shuffled-label control was rejected, with its statistic. One states that a mutation
+      reddened a named test. One names a control and states no outcome. At the dispatch base the first is refused as
+      lacking a control check. At the head the first two are accepted and the third is still refused. In the same file
       a refused review is amended through <code>crew repair</code>, the amendment's four fields are read back from the
       stored record, and the promotion check then accepts it.</p>
 
@@ -122,7 +122,9 @@
       whole-plan dispatch, whatever pointers the ended session still holds, complete-phase ones included. Its sections
       queue under the new session, and the plan-taken-on row names both sessions. A session can adopt the ended
       session's work under its own id before its follower is armed. An id that names no running session is still refused,
-      the ended session's own id included, so adoption cannot be claimed for a session that is not running.</p>
+      the ended session's own id included, so adoption cannot be claimed for a session that is not running. Whether a
+      session is running is one answer, read from the session-host census, and the coordinated-by answer and adoption
+      both use it, so the two never disagree about the same session.</p>
     <p><strong>Done when</strong> a test builds a temporary crew home in which an ended session coordinates a plan and
       holds one working and one complete-phase pointer. At the dispatch base a whole-plan dispatch from a live session
       is answered <em>plan coordinated by session &lt;ended&gt;</em>. At the head it queues every implementable section
