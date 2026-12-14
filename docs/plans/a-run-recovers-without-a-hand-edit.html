@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;implementable&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="18">
+<meta name="plan-version" content="19">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -111,7 +111,7 @@
       a failed gate.</p>
 
     <h2 id="s4">§4 — A landing that meets a concurrent plan write still finishes</h2>
-<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> When the plan document changes between a landing's snapshot and its commit, the
       landing finishes against the newer plan. The head is merged, the ledger row is committed, the pointer is retired,
       and the other writer's plan content is kept in the committed plan. No landing ends with its ledger row written but
@@ -242,7 +242,10 @@
     <div class="r-comment-body"><p>independent review of r-20261214T064801968735-a-run-recovers-without-a-hand-edit-s4 at 0a0378046100b132998e0cb98fdb81f22247bc28 — scores goal_fidelity 19, evidence 17, scope_discipline 16, durability 18, fit 18, reuse 18 (total 106); gate re-run green (3 passed), declared negative control reproduced red at the dispatch base (3 failed with the done-when message), two non-blocking findings</p></div>
 </div>
 <div class="r-comment" data-section="s4" data-id="c-run-r-20261214T064801968735-a-run-recovers-without-a-hand-edit-s4" data-who="reckon-build" data-when="2026-12-14T07:12:00.061Z">
-    <div class="r-comment-body"><p>a landing now finishes when a second writer commits the plan between its snapshot and its commit — a document on disk that is exactly HEAD&#x27;s plan becomes the commit&#x27;s base, and a section comment this landing rendered that the second writer&#x27;s commit dropped is appended to it again — measured by tests/test_a_landing_meets_a_concurrent_plan_write.py: 3 passed at head (EXIT=0) against 3 failed at the dispatch base with &quot;plan content changed after the snapshot; preserving the other writer&#x27;s plan&quot; and an untracked ledger row (EXIT=1)</p></div>
+    <div class="r-comment-body"><p>a landing now finishes when a second writer commits the plan between its snapshot and its commit — a document on disk that is exactly HEAD's plan becomes the commit's base, and a section comment this landing rendered that the second writer's commit dropped is appended to it again — measured by tests/test_a_landing_meets_a_concurrent_plan_write.py: 3 passed at head (EXIT=0) against 3 failed at the dispatch base with "plan content changed after the snapshot; preserving the other writer's plan" and an untracked ledger row (EXIT=1)</p></div>
+</div>
+<div class="r-comment" data-section="s4" data-id="c-close-s4" data-who="reckon-build" data-when="2026-12-14T09:25:03.930979+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T064801968735-a-run-recovers-without-a-hand-edit-s4 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s4">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s5" data-id="c-run-r-20261214T074042978355-review-of-a-run-recovers-without-a-hand-edit-s5-ddb8ba9b6461" data-who="reckon-build" data-when="2026-12-14T07:47:29.991Z">
     <div class="r-comment-body"><p>Review of r-20261214T070812592012-a-run-recovers-without-a-hand-edit-s5 at ddb8ba9b64 (base 3222079520): scores 19/16/18/19/16/19 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse), added_failure_count 0, gate re-ran green, declared base-arm control reddened, three non-blocking findings.</p></div>
