@@ -1,0 +1,68 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T10:21:47Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:261",
+      "id": "done_when-1",
+      "reason": "\u00a712 would pass its test while leaving the failure it reports unfixed; key the trigger to the bound the arm is submitted with, and either run the suite arm with the population's worker count or size its bound from a serial rate.",
+      "text": "\u00a712 sizes its fixture so \"a serial arm at the measured per-file cost exceeds the measurement partition's bound\", but the arm it reports was cancelled at 1,855 s, its own submitted bound: `arm_bound` is `max(600, 2 \u00d7 file_count \u00d7 seconds_per_file)` and the rate comes from population arms that run with `-n POPULATION_WORKERS`, so 2 \u00d7 398 \u00d7 2.33 \u2248 1,855 s \u2014 below the one-hour partition's 3,600 s cap \u2014 and 42% at 1,855 s puts the serial cost at \u2248 4,400 s. The plan's own population projects \u2248 927 s at that rate, so it does not exceed the partition bound, passes the fixture's condition, and is still submitted serially under a bound it cannot finish.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:223",
+      "id": "evidence_paths-1",
+      "reason": "the clause can only be evidenced structurally; state the function's shape as the deliverable (flight layer's settings when they differ, the recorded settings when they resolve to the same executable, the refusal otherwise) so no fourth case exists to leave behind.",
+      "text": "the deliverable's first clause, \"the resume's launcher choice has no unreachable branch\", has no evidence path: the done-when tests the equivalence clause and the moved case, and an unreachable `return backend` cannot be reached by any test \u2014 it is taken only when `recorded_resolved is None` and `recorded_refusal is None`, which the `except` branch makes impossible, which is why it survived \u00a76.",
+      "type": "evidence_paths",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:258",
+      "id": "naming-1",
+      "reason": "wording only; \"the percentage of its population it ran\" removes the collision.",
+      "text": "\"the share it reached\" uses \"share\" for the progress fraction while this module already uses \"share\" for a job's slice of a population, so an implementer may report a slice index instead of the percentage run.",
+      "type": "naming",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "6799e1dc218ac638e60787c1f7a2cd284e576171",
+  "plan_fingerprint": "c9c32f6753e0469860392b62cfe3b5df087cd410d4a1521bbf186629b5ca66ed",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 23,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T102109245973-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "386d9c8a4eda0c01d42fe8bef036efcebd30315a",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "every code anchor resolves \u2014 the trailing `return backend` after `raise recorded_refusal` in `reckon/crew/dispatch_sessions.py:1250-1254`, the resolved-executable comparison at `1256`, `is_collectible_test_path` at `reckon/crew/node.py:1186`, `command_test_files`/`arm_test_files` at `landing_measure.py:1362`/`1386`, the serial suite arm beside the parallel population arm (`-n POPULATION_WORKERS`, `3135`), and `arm_bound` at `2478`.",
+    "done_when": "\u00a711's is concrete and its base/head expectations are reachable against today's code \u2014 `_partition_command_words` (`reckon/crew/promotion_records.py:874`) classifies a word by `is_collectible_test_path`, which matches `Path(path).parts[-1]` against `^(?:test_.*|.*_test)\\.py$` (`reckon/crew/node.py:1186`), so `tests/test_added.py::test_one` is no test file, enters neither the population nor the arm split (`landing_measure.py:1386`, `4612`), stays in both arms and leaves the base arm naming a file its revision lacks. \u00a710's covers its equivalence clause only, not its \"no unreachable branch\" clause. \u00a712's is sized against a bound the reported arm did not run under.",
+    "evidence_paths": "\u00a710 and \u00a711 name exact cases with base and head expectations and both keep the landed sibling's cases; \u00a712 names a log-backed case that verifies \u2014 `r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2/landing-measure/armed/armed-baseline-1797241023170186881.log` carries `# revision: 2f7976dbbe\u2026`, serial pytest (no `-n`), progress to `[ 42%]`, and `slurmstepd: \u2026 CANCELLED \u2026 DUE TO TIME LIMIT`, with `promotion.json` refusing on `missing baseline_suite, after_suite`. \u00a710's first clause has no path at all.",
+    "naming": "names are mechanism-based and free of plan labels. One collision: \u00a712's \"share\" means a progress fraction while this module already uses \"share\" for a job's slice of a population (`population_shares`, `run_share`, \"share overran its job bound\").",
+    "reasoning": "\u00a710's and \u00a711's chains are sound and code-verified. \u00a712's account of what happened is accurate but its divider is the partition's cap, while the bound that ended the arm is the arm's own \u2014 and that is the figure the fix has to change.",
+    "single_goal": "each section has one subject \u2014 s10 the launcher comparison's edges, s11 a qualified target's classification, s12 a self-measured arm's bound.",
+    "wiring": "s10, s11 and s12 declare no waits and nothing waits on them. Each folds the open findings of a section already landed (s10 \u2190 s6, s11 \u2190 s8, s12 \u2190 s8's landing), and `plan-section-depends-on` needs no addition because those upstreams are `done`; all three are dispatchable now and the standalone sentence still holds for them."
+  },
+  "section_digests": {
+    "_document": "b76ea2fd5125c22f61a09ed9820ef227d451c977e0b78ca266791b474dd7649e",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "3bafd3c53a7599de1fd3d015a192832478abc4a750068396ccd0547f1fb42ab3",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "7aa0751bf5ba7a7c68ce988b42e8a04e948c4cd72737e8d23b21ebf8fda8d3fe",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T10:28:32.674932+00:00",
+  "total": null
+}
