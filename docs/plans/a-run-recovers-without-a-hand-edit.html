@@ -360,8 +360,8 @@
     <p><strong>Done when</strong> a test in a temporary repository lands runs of one project through the landing path,
       with the scheduler replaced by a recorder that reports each population arm as taking a per-file time which prices
       a 220-file population above the floor at the importer population's worker count, and retires those runs as a
-      landing does. It then has a new run with no earlier measurement measured through the landing pass and through a
-      coordinator's hand landing. The test writes no measurement history itself: the only history is what the earlier
+      landing does. It then measures two new runs, each with no earlier measurement of its own: one through the landing
+      pass and the other through a coordinator's hand landing. The test writes no measurement history itself: the only history is what the earlier
       landings left. At the dispatch base both new arms are submitted under the floor. At the head both are submitted
       with a worker count and bound whose estimated cost fits the bound. A project with no earlier landing still submits
       under the floor, and no real crew directory is read or written.</p>
