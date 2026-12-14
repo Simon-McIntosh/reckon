@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="56">
+<meta name="plan-version" content="58">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -368,7 +368,7 @@
     <p><strong>Negative control.</strong> Reading the history from live runs alone makes the head case submit under
       the floor again, and the test fails.</p>
     <h2 id="s20">§20 — An acceptance that loses the race to a landing records the landing</h2>
-<section data-reckon="section" data-id="s20" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s20" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 14 December s17's acceptance attempt began at 16:09Z. The lander merged s17 onto main at 16:30:30Z, and the
       acceptance finished at 16:31:38Z recording <code>accepted: false</code> with the reason <em>[Errno 2] No such file
       or directory: '…/docs/state/reckon/runs/&lt;run&gt;.json'</em>. The landings of s5 and s15 left the same record.
@@ -493,6 +493,9 @@
 <div class="r-comment" data-section="s18" data-id="c-close-s18" data-who="reckon-build" data-when="2026-12-14T16:06:55.070249+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s18">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s19" data-id="c-run-r-20261214T200820123225-review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8" data-who="reckon-build" data-when="2026-12-14T20:17:45.049Z">
+    <div class="r-comment-body"><p>§19 review — parsed record scoring goal_fidelity 18, evidence 17, scope_discipline 16, durability 16, fit 19, reuse 15 (total 101) over reviewed_base_sha 3e748350da78782b29861b3d355369838742acd3 and reviewed_head_sha 740f88c256a8396e347e77c3a6fc02ecbbf83fba; the node's gate re-ran green (2 passed, EXIT=0) at the head and the declared mutation reddened the same arm at the 1.0 s floor; three non-blocking findings (the declared s19 evidence fragment was not written, _carries_a_rate repeats landing_measure's rate predicate, and the head gate log stamps the dispatch base as its revision), none of which holds the landing.</p></div>
+</div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
 </div>
@@ -504,6 +507,12 @@
 </div>
 <div class="r-comment" data-section="s20" data-id="c-run-r-20261214T201025985517-review-of-a-run-recovers-without-a-hand-edit-s20-7fd6f607b718" data-who="reckon-build" data-when="2026-12-14T20:16:23.837Z">
     <div class="r-comment-body"><p>Reviewed run r-20261214T194110097784-a-run-recovers-without-a-hand-edit-s20 at head 7fd6f607b718c8266f61ed112096a284e3c80f4d: goal_fidelity 18, evidence 16, scope_discipline 18, durability 17, fit 16, reuse 13; three non-blocking findings, no blocking finding, added_failure_count 0.</p></div>
+</div>
+<div class="r-comment" data-section="s20" data-id="c-run-r-20261214T194110097784-a-run-recovers-without-a-hand-edit-s20" data-who="reckon-build" data-when="2026-12-14T20:10:11.549Z">
+    <div class="r-comment-body"><p>An acceptance attempt whose re-read of the run's live record fails because a landing promoted, merged and released the same run inside its measurement window now settles as landed from the promotion the store records for that run, naming the promoted revision and the merge commit that carries it on the primary branch; a run with no recorded promotion, a promotion whose gate was rejected, or a promoted head the branch does not carry is still refused in the same words, naming the missing record, and the obligations view lists no refused promotion for a landed run.</p></div>
+</div>
+<div class="r-comment" data-section="s20" data-id="c-close-s20" data-who="reckon-build" data-when="2026-12-14T20:32:53.338829+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T194110097784-a-run-recovers-without-a-hand-edit-s20 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s20">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261214T083305279309-review-of-a-run-recovers-without-a-hand-edit-s3-dec7489c5907" data-who="reckon-build" data-when="2026-12-14T08:39:02.084Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3 at dec7489c5907dbd7abb502cdce486ff8ff35c7eb against base cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49: goal_fidelity 19, evidence 16, scope_discipline 19, durability 19, fit 18, reuse 17 (total 110/120), 0 added failures, two non-blocking findings (stale base-arm/control logs vs the committed test at line 190; triplicated refusal prose across the three callers); the gate re-ran green and the declared mutation reddened.</p></div>
@@ -570,9 +579,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-14T08:56:19.045195+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s19" data-id="c-run-r-20261214T200820123225-review-of-a-run-recovers-without-a-hand-edit-s19-740f88c256a8" data-who="reckon-build" data-when="2026-12-14T20:17:45.049Z">
-    <div class="r-comment-body"><p>§19 review — parsed record scoring goal_fidelity 18, evidence 17, scope_discipline 16, durability 16, fit 19, reuse 15 (total 101) over reviewed_base_sha 3e748350da78782b29861b3d355369838742acd3 and reviewed_head_sha 740f88c256a8396e347e77c3a6fc02ecbbf83fba; the node&#x27;s gate re-ran green (2 passed, EXIT=0) at the head and the declared mutation reddened the same arm at the 1.0 s floor; three non-blocking findings (the declared s19 evidence fragment was not written, _carries_a_rate repeats landing_measure&#x27;s rate predicate, and the head gate log stamps the dispatch base as its revision), none of which holds the landing.</p></div>
 </div>
 </section>
 </main>
