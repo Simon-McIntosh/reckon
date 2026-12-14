@@ -1,0 +1,72 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 4,
+  "call_sites": [
+    "reckon/crew/promotion_records.py:1683",
+    "reckon/crew/queue_landing.py:1779",
+    "reckon/crew/landing_measure.py:4028",
+    "reckon/crew/landing_measure.py:4566"
+  ],
+  "completed_at": "",
+  "control_check": "splitting only the declared test files by revision and passing the rest of the armed population through unchanged (population = node_tests): reddened (both cases failed with \"could not start (measured baseline arm): ERROR: file or directory not found: tests/test_added.py\", 2 failed, EXIT=1)",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T08:37:37Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "874",
+      "severity": "non-blocking",
+      "text": "non-blocking: _partition_command_words is documented as the single classification every reader asking which words of a suite command name tests should share, and the new command_test_files re-implements that split rather than calling it, so a change to what counts as a test word can reach one and not the other."
+    },
+    {
+      "file": "reckon/crew/landing_measure.py",
+      "line": "4188",
+      "severity": "non-blocking",
+      "text": "non-blocking: the landing pass's own measurement path was changed with armed_observations but is exercised by no test, and the new empty-arm branch (base_runs/head_runs) is likewise untested, so reverting either would leave the gate green while the landing pass keeps naming a file its base revision lacks."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_splits_the_whole_armed_population.py at 0f90964c3956ff1723ee5f82357e0c7ac02dbafd: passed (2 passed in 2.34s, EXIT=0)",
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit over 6253ef5de0..0f90964c39: one code commit plus one test, three evidence-only commits",
+    "done_when": "the temporary-repository measure is asserted at tests/test_a_landing_splits_the_whole_armed_population.py:133-165 and its dispatch-base refusal recorded in logs/s8-base-run.log",
+    "goal": "the goal is that a base arm never names a file its revision lacks; landing_measure.py:1363 and :4193 supply and split the wider population",
+    "manifest": "status complete, four commits, gate 2 passed EXIT=0, negative control 2 failed EXIT=1",
+    "write_paths": "declared paths are the s8 evidence fragment and figure directory; the diff's code and test paths are mergeable source in scope"
+  },
+  "justifications": {
+    "durability": "the two cases at tests/test_a_landing_splits_the_whole_armed_population.py:128 and :153 redden under the declared mutation, but the _measure_run path at reckon/crew/landing_measure.py:4188 and the empty-arm branch at :4200 have no test.",
+    "evidence": "the gate at tests/test_a_landing_splits_the_whole_armed_population.py asserts the done_when's head-side facts and logs/gate.log records 2 passed EXIT=0, but the dispatch-base reproduction log at logs/s8-base-run.log carries no revision header.",
+    "fit": "command_test_files at reckon/crew/landing_measure.py:1363 follows the module's lazy import and reuses armed_argv, _target_name and _distinct_files, with no plan or bug identifier.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:4193 now judges the union of the declared files and every collectible path the armed command names, so a base arm keeps only files its own revision carries.",
+    "reuse": "reckon/crew/promotion_records.py:874 _partition_command_words owns the words-to-test-files classification, and command_test_files at reckon/crew/landing_measure.py:1380 re-derives it.",
+    "scope_discipline": "the diff touches only the s8 evidence fragment and two mergeable paths in reckon/ and tests/, with no undeclared exclusive path."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: The node's goal is that a landing's own base arm never names a file its revision lacks; reckon/crew/landing_measure.py:1363 command_test_files reads the wider population and :4193 and :4753 split it per revision.\nVERDICT done_when: The done_when names a temp-repository measure whose head-side facts ((base arm 2 passed, head arm 3 passed, left_out names the new file, both failure-id lists empty) are each asserted at tests/test_a_landing_splits_the_whole_armed_population.py:133-165, and the dispatch-base refusal is recorded in logs/s8-base-run.log.\nVERDICT write_paths: The declared paths are the s8 evidence fragment and its figure directory; the two code and test paths in the diff are mergeable source, in scope for the section, and no other declared exclusive path is touched.\nVERDICT manifest: Read; it records status complete, four commits, the gate command with 2 passed EXIT=0, and the negative-control log with 2 failed EXIT=1.\nVERDICT diff: Read the range 6253ef5de0..0f90964c39 commit by commit; the code commit adds command_test_files and re-derives the arm population in both armed_observations and _measure_run plus one test file, and the three doc commits only add and refine the evidence fragment.\nCALL_SITES: reckon/crew/promotion_records.py:1683, reckon/crew/queue_landing.py:1779, reckon/crew/landing_measure.py:4028, reckon/crew/landing_measure.py:4566\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:4193 now judges the union of the declared files and every collectible path the armed command names, so a base arm keeps only files its own revision carries.\nOWNER goal_fidelity: worker\nSCORE evidence: 17\nJUSTIFICATION evidence: the gate at tests/test_a_landing_splits_the_whole_armed_population.py asserts the done_when's head-side facts and logs/gate.log records 2 passed EXIT=0, but the dispatch-base reproduction log at logs/s8-base-run.log carries no revision header, so its revision rests on the manifest's account.\nOWNER evidence: worker\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the diff touches only docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s8.html and two mergeable paths in reckon/ and tests/, with no undeclared exclusive path.\nOWNER scope_discipline: worker\nSCORE durability: 15\nJUSTIFICATION durability: the two cases at tests/test_a_landing_splits_the_whole_armed_population.py:128 and :153 redden under the declared mutation (I reproduced both), but the parallel _measure_run path at reckon/crew/landing_measure.py:4188 and the new empty-arm branch at :4200 have no test, so a regression there would pass every gate.\nOWNER durability: worker\nSCORE fit: 16\nJUSTIFICATION fit: command_test_files at reckon/crew/landing_measure.py:1363 follows the module's lazy is_collectible_test_path import and reuses armed_argv, _target_name and _distinct_files, and introduces no plan or bug identifier.\nOWNER fit: worker\nSCORE reuse: 14\nJUSTIFICATION reuse: reckon/crew/promotion_records.py:874 _partition_command_words states it is the one classification of a command's words into tests and the rest, and command_test_files at reckon/crew/landing_measure.py:1380 re-derives that classification instead of calling it.\nOWNER reuse: worker\nFINDING reckon/crew/promotion_records.py:874 non-blocking: _partition_command_words is documented as the single classification every reader asking which words of a suite command name tests should share, and the new command_test_files re-implements that split rather than calling it, so a change to what counts as a test word can now reach one and not the other.\nFINDING reckon/crew/landing_measure.py:4188 non-blocking: the landing pass's own measurement path was changed with armed_observations but is exercised by no test, and the new empty-arm branch (base_runs/head_runs) is likewise untested, so reverting either would leave the gate green while the landing pass keeps naming a file its base revision lacks.\nREDERIVED: the evidence fragment cites the gate as 2 passed in 2.29s; logs/gate.log:5 reads exactly 2 passed in 2.29s, my own re-run at 0f90964c39 reached 2 passed in 2.34s, and the fragment's 91 passed / 2 failed focused claim reconciles with logs/s8-focused2.log:4 reading 2 failed, 91 passed.\nGATE_RERUN: PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_landing_splits_the_whole_armed_population.py at 0f90964c3956ff1723ee5f82357e0c7ac02dbafd: passed (2 passed in 2.34s, EXIT=0)\nCONTROL_CHECK: splitting only the declared test files by revision and passing the rest of the armed population through unchanged (population = node_tests): reddened (both cases failed with \"could not start (measured baseline arm): ERROR: file or directory not found: tests/test_added.py\", 2 failed, EXIT=1)\n",
+  "rederived_number": "the evidence fragment cites the gate as 2 passed in 2.29s; logs/gate.log:5 reads exactly 2 passed in 2.29s, my own re-run at 0f90964c39 reached 2 passed in 2.34s, and the fragment's 91 passed / 2 failed focused claim reconciles with logs/s8-focused2.log:4 reading 2 failed, 91 passed.",
+  "review_run_id": "r-20261214T083654203618-review-of-a-run-recovers-without-a-hand-edit-s8-0f90964c3956",
+  "reviewed_base_sha": "6253ef5de0e3d49c456f164d34fd6d39b962878c",
+  "reviewed_head_sha": "0f90964c3956ff1723ee5f82357e0c7ac02dbafd",
+  "reviewed_run_id": "r-20261214T082705279600-a-run-recovers-without-a-hand-edit-s8",
+  "scores": {
+    "durability": 15,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 14,
+    "scope_discipline": 20
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:43:41.742069+00:00",
+  "total": 101
+}
