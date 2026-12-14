@@ -1,0 +1,49 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "completed_at": "",
+  "control_check": "restoring prefix matching (`redden\\w*|reject\\w*|fail\\w*|hold\\w*|held`) in a scratch copy of the delivered tree reddened exactly the three prefix-only cases \u2014 3 failed, 6 passed, EXIT=1",
+  "dispatched_at": "2026-12-14T15:13:41Z",
+  "findings": [
+    {
+      "file": "tests/test_a_control_outcome_is_a_whole_word.py",
+      "line": 86,
+      "severity": "non-blocking",
+      "text": "the round-trip assertion `stored[\"control_check\"] == control_check` compares the value read back with the same variable the test passed in, so it holds whatever the guard does; it records storage fidelity only and the durability score does not rest on it, resting instead on the three independent `positive_control_shortfall` assertions at lines 87, 96 and 105."
+    },
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s14.html",
+      "line": 28,
+      "severity": "non-blocking",
+      "text": "the fragment cites the head gate at f50c4da8456d9bb122053b2c4b0902dbd25b5db4 rather than the delivered head 6b15108b45fe52f71ed36b67ed7a4c770a2d2266; the intervening commit is evidence-only, and re-running the same gate at 6b15108b45fe reports 117 passed, so no evidence is stale."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q <the ten files the manifest names> at 6b15108b45fe52f71ed36b67ed7a4c770a2d2266: passed \u2014 117 passed in 48.03s, EXIT=0",
+  "item_verdicts": {
+    "diff": "read commit by commit against 256d484d: 3d6b8789f0 narrows the regex and adds the test, f50c4da845 adds the evidence fragment, 6b15108b45 cites the gate revisions; three paths, none outside the section's expected scope.",
+    "done_when": "the done_when names stored parsed reviews whose control checks read the three prefix-only lines beside the accepted and refused cases of the two sections; tests/test_a_control_outcome_is_a_whole_word.py:76-105 stores exactly those and the manifest records the head gate, base arm and negative control.",
+    "goal": "the node's goal is that a control check naming a control's holder, holdings or a failure_count field is refused as stating no outcome while every tense of the outcome verbs is still accepted; reckon/crew/review.py:1933 now spells each tense between word anchors and the new gate asserts it.",
+    "manifest": "read; it states complete, names the ten gate files, records the head gate 117 passed, the base arm 3 failed 15 passed and the negative control 3 failed 6 passed, with logs on disk and the reviewers' rubric lines.",
+    "write_paths": "the declared exclusive paths are the evidence fragment and the figure topic directory; the diff adds the fragment there and touches source and test files a merge reconciles, with no plan, index, lock or figure path changed."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal is to refuse a control check that names a control's holder, holdings or a failure_count field as stating no outcome; reckon/crew/review.py:1933 now spells each tense between word boundaries.\nVERDICT done_when: the done_when names stored parsed reviews of the three prefix-only lines beside the two sections' accepted and refused cases; tests/test_a_control_outcome_is_a_whole_word.py:76-105 stores exactly those.\nVERDICT write_paths: declared paths are the evidence fragment and the figure directory; the diff adds the fragment there and touches source and test files a merge reconciles, with no exclusive path changed.\nVERDICT manifest: read; it records complete, the ten-file gate, 117 passed at the head, 3 failed 15 passed at the base arm and 3 failed 6 passed for the negative control.\nVERDICT diff: read commit by commit against 256d484d; three paths, all inside the section's expected scope.\n",
+  "rederived_number": "the manifest's \"9 cases at the head\" re-derived as 9 collected test ids in tests/test_a_control_outcome_is_a_whole_word.py (3 prefix-only + 4 accepted + 2 refused); read from a --collect-only run in the review worktree at 6b15108b45fe and agreeing with the run's own s14-head-gate.log and s14-base-arm.log (3 failed + 15 passed = 18 = 9 new + 9 in the two sibling files)",
+  "review_run_id": "r-20261214T151111294740-review-of-a-run-recovers-without-a-hand-edit-s14-6b15108b45fe",
+  "reviewed_base_sha": "256d484d218663ea2d80a9dfa1171f4821583b5c",
+  "reviewed_head_sha": "6b15108b45fe52f71ed36b67ed7a4c770a2d2266",
+  "reviewed_run_id": "r-20261214T150114966521-a-run-recovers-without-a-hand-edit-s14",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:20:34.023284+00:00",
+  "total": 112
+}
