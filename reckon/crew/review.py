@@ -1924,11 +1924,18 @@ def _gate_rerun_states_a_result(text: str) -> bool:
 # holding the hypothesis it tested, and each is the outcome the element owes.
 # A line that names the control and stops states none of them, so it stays
 # refused: the promotion needs what the control did, not its name. The outcome
-# is the verb, so every tense of holding is accepted — "holds" reads the same
-# element as "held" — and the irregular past participle is named separately
-# because no single stem covers both.
+# is the verb, so every tense of it is accepted — "holds" reads the same element
+# as "held" — and the irregular past participle is named separately because no
+# single stem covers both. Each tense is spelled out rather than matched by a
+# trailing wildcard, because a word that merely begins with an outcome is a
+# different word: a control's "holder" or "holdings", or a "failure_count"
+# field, names the control and states no outcome.
 _CONTROL_OUTCOME_RE = re.compile(
-    r"\b(?:redden\w*|reject\w*|fail\w*|hold\w*|held)\b", re.IGNORECASE
+    r"\b(?:redden|reddens|reddened|reddening"
+    r"|reject|rejects|rejected|rejecting"
+    r"|fail|fails|failed|failing"
+    r"|hold|holds|held|holding)\b",
+    re.IGNORECASE,
 )
 
 
