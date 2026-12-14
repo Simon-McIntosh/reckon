@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;implementable&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="29">
+<meta name="plan-version" content="30">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -215,7 +215,7 @@
       read as not running in that pass alone, and the test fails.</p>
 
     <h2 id="s10">§10 — A resume's launcher choice is tested at its edges</h2>
-<section data-reckon="section" data-id="s10" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s10" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§6 landed with a resume launching the flight layer's command whenever it differs from the recorded one. Its
       review found a trailing <code>return backend</code> no path reaches, in the function whose branches are the
       change's whole subject, and no test of the equivalence the change documents: a recorded bare command and the
@@ -295,7 +295,10 @@
     <div class="r-comment-body"><p>§10 — an independent review of r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10 at ca4adbb8d3..04e0b52ef9 scores all six dimensions parsed (19/18/18/19/18/20), finds no defect, and re-derives 0 added failures from identical 8-failed/532-passed population arms; the gate re-ran 11 passed EXIT=0 at the reviewed head and the declared string-comparison mutation reddened exactly test_a_bare_recorded_command_is_not_a_launcher_move (1 failed, 6 passed, EXIT=1)</p></div>
 </div>
 <div class="r-comment" data-section="s10" data-id="c-run-r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10" data-who="reckon-build" data-when="2026-12-14T11:23:33.009Z">
-    <div class="r-comment-body"><p>§10 — a resume&#x27;s launcher choice now has exactly three named cases and records `launcher_moved` by comparing resolved executables, so a bare recorded command naming the same binary as the flight layer&#x27;s absolute path launches that stub and names no move while a second stub at another path names a move; the four launcher/resume files are 11 passed in 17.84s EXIT=0, string comparison reddens the bare case (1 failed, 6 passed EXIT=1), and the 54-file resume population reports identical failure ids at head and base (8 failed, 532 passed each).</p></div>
+    <div class="r-comment-body"><p>§10 — a resume's launcher choice now has exactly three named cases and records `launcher_moved` by comparing resolved executables, so a bare recorded command naming the same binary as the flight layer's absolute path launches that stub and names no move while a second stub at another path names a move; the four launcher/resume files are 11 passed in 17.84s EXIT=0, string comparison reddens the bare case (1 failed, 6 passed EXIT=1), and the 54-file resume population reports identical failure ids at head and base (8 failed, 532 passed each).</p></div>
+</div>
+<div class="r-comment" data-section="s10" data-id="c-close-s10" data-who="reckon-build" data-when="2026-12-14T11:38:01.048387+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s10">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s11" data-id="c-run-r-20261214T103901483605-review-of-a-run-recovers-without-a-hand-edit-s11-ee03feb49018" data-who="reckon-build" data-when="2026-12-14T10:44:00.385Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T103055579978-a-run-recovers-without-a-hand-edit-s11 at ca4adbb8..ee03feb490: parsed record scoring goal_fidelity 19, evidence 18, scope_discipline 18, durability 18, fit 14, reuse 16 (total 103), added_failure_count 0 with an empty id list from identical 11-failure sets at base and head, gate re-run at ee03feb490 passed 9 in 4.20s, declared mutation reddened both new cases (2 failed, EXIT=1); two non-blocking findings (missing final newline in the new test file; the ::-split duplicated across landing_measure and promotion_records).</p></div>
@@ -305,6 +308,9 @@
 </div>
 <div class="r-comment" data-section="s11" data-id="c-close-s11" data-who="reckon-build" data-when="2026-12-14T10:49:14.172908+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T103055579978-a-run-recovers-without-a-hand-edit-s11 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s11">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s12" data-id="c-run-r-20261214T112515947219-review-of-a-run-recovers-without-a-hand-edit-s12-f0e34b16420a" data-who="reckon-build" data-when="2026-12-14T11:36:06.298Z">
+    <div class="r-comment-body"><p>Reviewed r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12 at c412c44617..f0e34b1642: parsed record scoring goal_fidelity 17, evidence 13, scope_discipline 19, durability 14, fit 18, reuse 17 (total 98), added_failure_count 0 with an empty id list because the run armed no suite pair and its gate closed 41 passed at EXIT=0; gate re-ran green at f0e34b16 (41 passed in 8.42s), the declared flat-shape mutation reddened test_the_head_arm_fits_its_population_and_takes_the_long_partition at line 213; five non-blocking findings (the base-revision clause is not reproduced because the fixture records the population arm at one worker; the overrun percentage always clamps to 100% because every rated arm is bounded at twice its projection; the overrun case fabricates an elapsed the production path cannot reach; `_names_workers` duplicates fleet_supervisor's worker-option recognition; the source manifest's `tests:` line is prose rather than the command).</p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
@@ -365,9 +371,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-14T08:56:19.045195+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s12" data-id="c-run-r-20261214T112515947219-review-of-a-run-recovers-without-a-hand-edit-s12-f0e34b16420a" data-who="reckon-build" data-when="2026-12-14T11:36:06.298Z">
-    <div class="r-comment-body"><p>Reviewed r-20261214T110223261784-a-run-recovers-without-a-hand-edit-s12 at c412c44617..f0e34b1642: parsed record scoring goal_fidelity 17, evidence 13, scope_discipline 19, durability 14, fit 18, reuse 17 (total 98), added_failure_count 0 with an empty id list because the run armed no suite pair and its gate closed 41 passed at EXIT=0; gate re-ran green at f0e34b16 (41 passed in 8.42s), the declared flat-shape mutation reddened test_the_head_arm_fits_its_population_and_takes_the_long_partition at line 213; five non-blocking findings (the base-revision clause is not reproduced because the fixture records the population arm at one worker; the overrun percentage always clamps to 100% because every rated arm is bounded at twice its projection; the overrun case fabricates an elapsed the production path cannot reach; `_names_workers` duplicates fleet_supervisor's worker-option recognition; the source manifest's `tests:` line is prose rather than the command).</p></div>
 </div>
 </section>
 </main>
