@@ -19,7 +19,7 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;implementable&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;implementable&quot;,&quot;s11&quot;:&quot;implementable&quot;,&quot;s12&quot;:&quot;implementable&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
@@ -213,6 +213,58 @@
       the first as running and the second as not. §5's gate file still passes.</p>
     <p><strong>Negative control.</strong> Restoring the automatic pass's dispatching-now check makes the first session
       read as not running in that pass alone, and the test fails.</p>
+
+    <h2 id="s10">§10 — A resume's launcher choice is tested at its edges</h2>
+<section data-reckon="section" data-id="s10" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§6 landed with a resume launching the flight layer's command whenever it differs from the recorded one. Its
+      review found a trailing <code>return backend</code> no path reaches, in the function whose branches are the
+      change's whole subject, and no test of the equivalence the change documents: a recorded bare command and the
+      flight layer's absolute path to the same executable are not a move. Both findings are folded here.</p>
+    <p><strong>Deliverable.</strong> The resume's launcher choice has no unreachable branch, and a recorded bare command
+      that resolves to the same executable as the flight layer's absolute path launches that executable with the run
+      record naming no move.</p>
+    <p><strong>Done when</strong> a test writes a pointer whose recorded <code>command</code> is the bare name of an
+      executable stub on a temporary search path, beside a flight layer that names the same stub by its absolute path,
+      and resumes it. The stub launches and the run record names no move. In the same file a second stub at another
+      path is still treated as a move. §1's and §6's cases still pass.</p>
+    <p><strong>Negative control.</strong> Comparing the two commands as strings rather than by the executable they
+      resolve to makes the bare-command case read as a move, and the test fails.</p>
+
+    <h2 id="s11">§11 — A test-id-qualified target is judged by its file's revision</h2>
+<section data-reckon="section" data-id="s11" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§8 landed with a landing's arms splitting by revision every test file the armed command names. Its second review
+      found that a target qualified by a test id, such as <code>tests/test_a.py::test_one</code>, keeps the whole token
+      in both arms, so its file is never judged by revision and §8's exit-4 refusal is still reachable for that
+      spelling. The finding is folded here.</p>
+    <p><strong>Deliverable.</strong> A test-id-qualified target is judged against each arm's revision by the file it
+      names, and is left out of the arm whose revision does not hold that file, exactly as a bare file is.</p>
+    <p><strong>Done when</strong> a test builds a temporary repository whose delivered head adds one test file, with an
+      armed command naming that file as <code>tests/test_added.py::test_one</code> beside two existing files, and has
+      the landing measure the run's arms through the landing pass. At the dispatch base the base arm exits 4 naming
+      the added file. At the head the base arm reaches a pytest summary over the two existing files and names the
+      qualified target as left out, and the head arm runs it. §8's cases still pass.</p>
+    <p><strong>Negative control.</strong> Matching the qualified target as a whole token rather than by its file makes
+      the base arm exit 4 again, and the test fails.</p>
+
+    <h2 id="s12">§12 — A landing's own arm over a large population finishes inside its bound</h2>
+<section data-reckon="section" data-id="s12" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>On 14 December, after §8 landed, the lander measured §2's arms itself for the first time. Its base arm at
+      <code>2f7976dbbe</code> ran the 398 test files importing the run's changed modules one at a time on the
+      one-hour partition, reached 42% and was cancelled at the step's time limit after 1,855 s, and the landing was
+      refused as missing suite evidence. The coordinator's own arms over the same files took 32 to 50 minutes on
+      <code>rigel</code> with 8 to 16 workers.</p>
+    <p><strong>Deliverable.</strong> When a landing measures a run's arms itself over a population that cannot finish
+      inside the measurement partition's bound, it measures them where they can finish: in parallel, on the long
+      partition, or both. An arm that still cannot finish is refused naming its bound and the share it reached, never
+      as missing suite evidence.</p>
+    <p><strong>Done when</strong> a test has the landing measure a run whose armed population is sized so that a serial
+      arm at the measured per-file cost exceeds the measurement partition's bound, with the scheduler replaced by a
+      recorder of what each arm is submitted with. At the dispatch base the base arm is submitted serially to the
+      bounded partition. At the head it is submitted with parallel workers or to the long partition such that its
+      estimated duration fits its bound, and an arm made to exceed its bound anyway is refused naming the bound and the
+      share reached.</p>
+    <p><strong>Negative control.</strong> Submitting every arm serially to the bounded partition regardless of
+      population size makes the head case submit as the base does, and the test fails.</p>
 
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
