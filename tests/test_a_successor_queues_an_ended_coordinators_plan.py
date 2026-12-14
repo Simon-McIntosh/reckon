@@ -250,10 +250,16 @@ def test_a_session_outside_the_sprint_cannot_take_the_plan(repository: Path) -> 
     ], "a skipped plan has no request"
 
 
-def test_a_live_coordinators_plan_is_refused_naming_it(repository: Path) -> None:
+def test_a_live_coordinators_plan_is_refused_naming_it(
+    repository: Path,
+    a_running_session,
+) -> None:
     """A live coordinator keeps its plan, and the refusal names it."""
     _seed_ledger_row(repository, "lead-plan", SESSION)
     _seed_live_pointer("live-plan", LIVE_SESSION)
+    # A pointer says what a session dispatched, not whether it is still there:
+    # the census pair is what reads the session as running.
+    a_running_session(LIVE_SESSION)
 
     result = _dispatch(repository, "live-plan")
 

@@ -1684,6 +1684,50 @@ def test_shared_home_fixture_never_targets_the_real_store(home: Path) -> None:
     real_store_is_not_a_fixture_target(home)
 
 
+@pytest.fixture()
+def a_running_session():
+    """Publish the census pair that makes a session read as running.
+
+    The fleet answers whether a session runs from the session-host census: a
+    live host names its owner process, and the harness's own record names the
+    session that process carries. A test that needs a running coordinator
+    publishes both, naming this test process as the owner so the census keeps
+    the host, and names no follower child: a running session is answered before
+    its follower is armed.
+    """
+    from reckon.crew import harness_sessions, run_paths, session_host
+
+    def seed(session: str, *, pid: int | None = None) -> str:
+        owner_pid = os.getpid() if pid is None else pid
+        directory = harness_sessions.sessions_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{owner_pid}.json").write_text(
+            json.dumps({"sessionId": session, "pid": owner_pid, "name": session}),
+            encoding="utf-8",
+        )
+        census = run_paths.crew_home() / "session-hosts"
+        census.mkdir(parents=True, exist_ok=True)
+        stem = f"{owner_pid}-{session}"
+        (census / f"{stem}.json").write_text(
+            json.dumps(
+                {
+                    "pid": owner_pid,
+                    "owner": {
+                        "pid": owner_pid,
+                        "start_time": session_host.process_start_time(owner_pid) or "",
+                    },
+                    "children": [],
+                    "waiting_for_dispatch": True,
+                    "updated_at": "",
+                }
+            ),
+            encoding="utf-8",
+        )
+        return stem
+
+    return seed
+
+
 @pytest.fixture(scope="session", autouse=True)
 def isolated_claude_skills_dir(tmp_path_factory):
     """No test's sync or doctor reads or writes the real ~/.claude/skills.
