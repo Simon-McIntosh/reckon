@@ -34,7 +34,6 @@ declared mutation, verbatim, and what follows is the observed composition.
 
 from __future__ import annotations
 
-import importlib
 import json
 import os
 import sys
@@ -46,10 +45,6 @@ import pytest
 import reckon.crew.dispatch_sessions as dispatch_sessions_module
 from reckon import _backends, crew
 from tests import test_a_live_run_never_reads_dead as liveness
-
-# ``reckon.crew.dispatch`` names the command function on the package, so the
-# module is reached by import rather than by attribute.
-dispatch_module = importlib.import_module("reckon.crew.dispatch")
 
 # The declared mutation, printed verbatim as the red log's first line.
 NEGATIVE_CONTROL_MUTATION = (
@@ -151,6 +146,33 @@ def _separator(argv: list[str], fence_index: int) -> int:
 
 def _inner(argv: list[str], fence_index: int) -> list[str]:
     return argv[_separator(argv, fence_index) + 1 :]
+
+
+def _take_the_recorded_field_as_the_harness(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Restore the rule the fence refusal was written against.
+
+    The declared mutation is "reads the harness command from the run record
+    command field as today", and *as today* has two parts: the fence refusal
+    removed, so the field's value is not discarded for naming the fence, and a
+    recorded command that resolves kept ahead of the flight layer's. The second
+    part is easy to miss because a launcher reinstalled beside the old one now
+    replaces a recorded command that differs, which would otherwise compose the
+    flight layer's harness and the fenced case would not yield the fence at all.
+
+    Both parts are set here so the control reddens for the reason it declares
+    rather than for the launcher having moved.
+    """
+    monkeypatch.setattr(dispatch_sessions_module, "FENCE_WORKERS", True)
+    monkeypatch.setattr(
+        dispatch_sessions_module, "_names_the_fence", lambda command: False
+    )
+    monkeypatch.setattr(
+        dispatch_sessions_module,
+        "_relaunch_backend_settings",
+        lambda record, backend, config: backend,
+    )
 
 
 def test_a_fenced_clive_resume_reaches_the_clive_harness(
@@ -257,15 +279,16 @@ def test_the_negative_control_reads_the_command_field_as_today(
 ) -> None:
     """The declared mutation: the recorded field is taken as the harness.
 
-    With the fence off this is the whole rule, so removing the fence refusal
-    restores it. The fenced clive case must then yield the fence as the inner
-    command: if it did not, the refusal would not be the reason the inner
-    command is the harness.
+    The record-field rule is restored whole — the fence refusal removed, and a
+    recorded command that resolves kept ahead of the flight layer's — because
+    the second half alone would compose the flight layer's harness and the
+    control would not redden for the reason it declares. The fenced clive case
+    must then yield the fence as the inner command: if it did not, the refusal
+    would not be the reason the inner command is the harness.
     """
     fixture = Fixture(tmp_path, "clive")
     fixture.isolate(monkeypatch)
-    monkeypatch.setattr(dispatch_sessions_module, "FENCE_WORKERS", True)
-    monkeypatch.setattr(dispatch_sessions_module, "_names_the_fence", lambda command: False)
+    _take_the_recorded_field_as_the_harness(monkeypatch)
 
     _, plan = fixture.resume(fence=True)
     argv = list(plan.argv)
@@ -283,16 +306,24 @@ def _negative_control_report(root: Path) -> list[str]:
     config_home = root / "config"
     config_home.mkdir(parents=True, exist_ok=True)
     saved_home = os.environ.get("RECKON_HOME")
-    saved_probe = dispatch_module._names_the_fence
-    saved_fence = dispatch_module.FENCE_WORKERS
+    # The resume reads these names from this module's own globals, so the
+    # mutation is applied here rather than on the dispatch facade, which holds
+    # its own binding and would leave the rule in force.
+    saved_probe = dispatch_sessions_module._names_the_fence
+    saved_fence = dispatch_sessions_module.FENCE_WORKERS
+    saved_relaunch = dispatch_sessions_module._relaunch_backend_settings
     os.environ["RECKON_HOME"] = str(config_home)
-    dispatch_module.FENCE_WORKERS = True
-    dispatch_module._names_the_fence = lambda command: False
+    dispatch_sessions_module.FENCE_WORKERS = True
+    dispatch_sessions_module._names_the_fence = lambda command: False
+    dispatch_sessions_module._relaunch_backend_settings = (
+        lambda record, backend, config: backend
+    )
     try:
         record, plan = fixture.resume(fence=True)
     finally:
-        dispatch_module._names_the_fence = saved_probe
-        dispatch_module.FENCE_WORKERS = saved_fence
+        dispatch_sessions_module._names_the_fence = saved_probe
+        dispatch_sessions_module.FENCE_WORKERS = saved_fence
+        dispatch_sessions_module._relaunch_backend_settings = saved_relaunch
         if saved_home is None:
             os.environ.pop("RECKON_HOME", None)
         else:
