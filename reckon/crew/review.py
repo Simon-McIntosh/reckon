@@ -1923,9 +1923,12 @@ def _gate_rerun_states_a_result(text: str) -> bool:
 # reddening a test; a statistical control states it by rejecting, failing or
 # holding the hypothesis it tested, and each is the outcome the element owes.
 # A line that names the control and stops states none of them, so it stays
-# refused: the promotion needs what the control did, not its name.
+# refused: the promotion needs what the control did, not its name. The outcome
+# is the verb, so every tense of holding is accepted — "holds" reads the same
+# element as "held" — and the irregular past participle is named separately
+# because no single stem covers both.
 _CONTROL_OUTCOME_RE = re.compile(
-    r"\b(?:redden\w*|reject\w*|fail\w*|held)\b", re.IGNORECASE
+    r"\b(?:redden\w*|reject\w*|fail\w*|hold\w*|held)\b", re.IGNORECASE
 )
 
 
