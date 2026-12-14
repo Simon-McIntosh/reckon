@@ -1,0 +1,62 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/crew/dispatch_sessions.py:1644 (resume_plan)",
+    "reckon/crew_run_commands.py:3203 (crew resume)",
+    "reckon/crew/resumption.py:2378 (sweep resume)"
+  ],
+  "completed_at": "",
+  "control_check": "comparing candidate[\"command\"] and backend[\"command\"] as strings in _relaunch_backend_settings, applied to an archive of 04e0b52ef9 under /tmp/reckon-crew-scratch/r-20261214T112431745688-review-of-a-run-recovers-without-a-hand-edit-s10/neg: reddened \u2014 test_a_bare_recorded_command_is_not_a_launcher_move failed alone, 1 failed, 6 passed, EXIT=1, matching the declared mutation and the run's own negative-control.log.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T11:25:13Z",
+  "findings": [],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_chooses_its_launcher_at_its_edges.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_launches_the_flight_layers_launcher.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_follows_the_launchers_move.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_fenced_resume_reaches_its_harness.py at 04e0b52ef92de35dea3cb50813c970b1759b4c90: passed \u2014 11 passed in 18.37s, EXIT=0, log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T112431745688-review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/logs/gate.log.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read commit by commit from ca4adbb8d3 \u2014 72f2f44b26 is the tuple return plus one recorded field with 193 lines of new test and two two-line mock adaptations, and 4d944c5e63 and 04e0b52ef9 correct the fragment's figures to the delivered revision and to the logs' own summaries.",
+    "done_when": "tests/test_a_resume_chooses_its_launcher_at_its_edges.py builds a pointer whose recorded command is the bare stub clive-at-a-fixture-search-path beside a flight layer naming the same stub absolutely and asserts launcher_moved is False, then a second stub at another path and asserts it is True; the gate ran that file beside \u00a71's, \u00a76's and the fenced-resume files.",
+    "goal": "the node goal is that a resume choose its launcher by the executable the two spellings resolve to; reckon/crew/dispatch_sessions.py:1252-1267 implements exactly the three cases the plan's \u00a710 deliverable names, and the resume records launcher_moved from that decision at reckon/crew/dispatch_sessions.py:1735.",
+    "manifest": "read; it records the gate as 11 passed EXIT=0, the negative control as 1 failed 6 passed EXIT=1, and the two population arms as 8 failed 532 passed each with identical ids.",
+    "write_paths": "the declared paths are the s10 evidence fragment and its figure directory; the diff writes the fragment inside the declaration and edits no figure, plan or state path, its other three paths being mergeable source and test files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_resume_chooses_its_launcher_at_its_edges.py:166 asserts launcher_moved is False against a value the code derives, and the string-comparison mutation reddens exactly that test.",
+    "evidence": "the gate in logs/gate.log is the four launcher and resume files at 72f2f44b26 and reads 11 passed EXIT=0, and logs/gate-population-base.log and -head.log carry identical sorted failing-id lists.",
+    "fit": "the three cases are named in place at reckon/crew/dispatch_sessions.py:1252-1266 in the style of the surrounding pre-flight, and the only added name is launcher_moved, which states what it records.",
+    "goal_fidelity": "reckon/crew/dispatch_sessions.py:1252 returns the flight layer's entry when it resolves elsewhere, the recorded composition when both resolve together, and raises the pre-flight refusal otherwise, recording the outcome at line 1735.",
+    "reuse": "the change extends the existing _relaunch_backend_settings and reuses preflight_launch_command; a search of reckon/crew for an executable-move owner found none, and tests/test_a_resume_follows_the_launchers_move.py holds no comparison helper to fork.",
+    "scope_discipline": "the fragment docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s10.html is the only declared-kind path the diff touches, and no plan, state or figure file is edited."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is that a resume choose its launcher by the executable the two spellings resolve to; reckon/crew/dispatch_sessions.py:1252-1267 implements exactly the three cases the plan's \u00a710 deliverable names, and the resume records launcher_moved from that decision at reckon/crew/dispatch_sessions.py:1735.\nVERDICT done_when: tests/test_a_resume_chooses_its_launcher_at_its_edges.py builds a pointer whose recorded command is the bare stub clive-at-a-fixture-search-path beside a flight layer naming the same stub absolutely and asserts launcher_moved is False, then a second stub at another path and asserts it is True; the gate ran that file beside \u00a71's, \u00a76's and the fenced-resume files.\nVERDICT write_paths: the declared paths are the s10 evidence fragment and its figure directory; the diff writes the fragment inside the declaration and edits no figure, plan or state path, its other three paths being mergeable source and test files.\nVERDICT manifest: read; it records the gate as 11 passed EXIT=0, the negative control as 1 failed 6 passed EXIT=1, and the two population arms as 8 failed 532 passed each with identical ids.\nVERDICT diff: read commit by commit from ca4adbb8d3 \u2014 72f2f44b26 is the tuple return plus one recorded field with 193 lines of new test and two two-line mock adaptations, and 4d944c5e63 and 04e0b52ef9 correct the fragment's figures to the delivered revision and to the logs' own summaries.\nCALL_SITES: reckon/crew/dispatch_sessions.py:1644 (resume_plan), reckon/crew_run_commands.py:3203 (crew resume), reckon/crew/resumption.py:2378 (sweep resume)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/dispatch_sessions.py:1252 returns the flight layer's entry when it resolves elsewhere, the recorded composition when both resolve together, and raises the pre-flight refusal otherwise, recording the outcome at line 1735.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: the gate in logs/gate.log is the four launcher and resume files at 72f2f44b26 and reads 11 passed EXIT=0, and logs/gate-population-base.log and -head.log carry identical sorted failing-id lists.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the fragment docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s10.html is the only declared-kind path the diff touches, and no plan, state or figure file is edited.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_resume_chooses_its_launcher_at_its_edges.py:166 asserts launcher_moved is False against a value the code derives, and the string-comparison mutation reddens exactly that test.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the three cases are named in place at reckon/crew/dispatch_sessions.py:1252-1266 in the style of the surrounding pre-flight, and the only added name is launcher_moved, which states what it records.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: the change extends the existing _relaunch_backend_settings and reuses preflight_launch_command; a search of reckon/crew for an executable-move owner found none, and tests/test_a_resume_follows_the_launchers_move.py holds no comparison helper to fork.\nOWNER reuse: worker\nREDERIVED: added_failure_count 0 \u2014 I re-derived the failing-id lists from logs/gate-population-head.log and logs/gate-population-base.log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10/logs/, both sorting to the same 8 ids (identical md5 ccf562af71d3cdfcfea82dac94403bef), and the gate figure 11 passed from the summary line of logs/gate.log.\nGATE_RERUN: PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_chooses_its_launcher_at_its_edges.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_launches_the_flight_layers_launcher.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_a_resume_follows_the_launchers_move.py /home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/tests/test_fenced_resume_reaches_its_harness.py at 04e0b52ef92de35dea3cb50813c970b1759b4c90: passed \u2014 11 passed in 18.37s, EXIT=0, log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T112431745688-review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d/logs/gate.log.\nCONTROL_CHECK: comparing candidate[\"command\"] and backend[\"command\"] as strings in _relaunch_backend_settings, applied to an archive of 04e0b52ef9 under /tmp/reckon-crew-scratch/r-20261214T112431745688-review-of-a-run-recovers-without-a-hand-edit-s10/neg: reddened \u2014 test_a_bare_recorded_command_is_not_a_launcher_move failed alone, 1 failed, 6 passed, EXIT=1, matching the declared mutation and the run's own negative-control.log.",
+  "rederived_number": "added_failure_count 0 \u2014 I re-derived the failing-id lists from logs/gate-population-head.log and logs/gate-population-base.log at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10/logs/, both sorting to the same 8 ids (identical md5 ccf562af71d3cdfcfea82dac94403bef), and the gate figure 11 passed from the summary line of logs/gate.log.",
+  "review_run_id": "r-20261214T112431745688-review-of-a-run-recovers-without-a-hand-edit-s10-04e0b52ef92d",
+  "reviewed_base_sha": "ca4adbb8d3beb3c650ed17d7c474a8bd48613798",
+  "reviewed_head_sha": "04e0b52ef92de35dea3cb50813c970b1759b4c90",
+  "reviewed_run_id": "r-20261214T103048802023-a-run-recovers-without-a-hand-edit-s10",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T11:30:50.534691+00:00",
+  "total": 112
+}
