@@ -19,7 +19,7 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
@@ -273,31 +273,6 @@
     <p><strong>Negative control.</strong> Passing the flat configured timeout to every arm regardless of its population
       makes the head case submit as the base does, and the test fails.</p>
 
-    <h2 id="s13">§13 — A qualified target is read by one owner</h2>
-<section data-reckon="section" data-id="s13" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p>§11's review found that the reading of a test-id-qualified target into the file it names has no single owner.
-      Since §11 the landing's command reader and the promotion's primary test scope both strip the id and agree. The
-      pair that still disagrees is the shared partition of a suite command into its test words and its other words,
-      which keeps a qualified target among the other words, against the landing's command reader, which counts it as
-      that file. The same partition also decides whether two suite commands are the same command. The finding is folded
-      here.</p>
-    <p><strong>Deliverable.</strong> The shared partition reads a test-id-qualified target in a collectible test file
-      as the file it names, so it and the landing's command reader agree on every token. Every consumer of that
-      partition reads the qualified token by its file: in particular a base arm that omits a qualified target its
-      revision does not hold, beside a head arm that names it, is judged as differing only by a test the base does not
-      hold. Whether two suite commands are the same command is unchanged for every command that names no qualified
-      target.</p>
-    <p><strong>Done when</strong> a test passes the same tokens to the shared partition and to the landing's command
-      reader: a bare test file, a file qualified by a test id, one qualified by a parametrised id, a non-collectible
-      module qualified by an id, and an option. At the dispatch base the two collectible qualified targets are among the
-      partition's other words while the command reader counts them as files. At the head both read every token the same
-      way, and the non-collectible qualified module is counted as a test file by neither, at base and head. In the same
-      file a pair whose base arm omits a qualified target that only the head revision holds is judged as differing only
-      by an unheld test at the head, and the command-matching verdicts of the existing tests that compare suite
-      commands are unchanged.</p>
-    <p><strong>Negative control.</strong> Leaving a qualified target among the partition's other words makes the two
-      readers disagree again, and the test fails.</p>
-
     <h2 id="s14">§14 — An accepted control outcome is a whole word</h2>
 <section data-reckon="section" data-id="s14" data-effort-hours="0.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§7's review found that its accepted outcome vocabulary matches any word beginning <em>hold</em>, so a control
@@ -370,6 +345,57 @@
       and the refusal state the same rule, and the two promotions behave as that rule says.</p>
     <p><strong>Negative control.</strong> Restoring the current help text makes the help and the refusal disagree, and
       the test fails.</p>
+    <h2 id="s19">§19 — A landing's first population arm is sized from the project's history</h2>
+<section data-reckon="section" data-id="s19" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>§12 sizes a population arm from a per-file rate, but on 14 December the landings of s14 and s16 both submitted
+      their population base arms, 222 and 223 files at eight workers, under the 1,800 s floor, and both were cancelled
+      at that bound. Each measurement records an estimated cost of zero, which is the reading of an arm sized with no
+      rate. The rate is read from the measurement records of the project's live runs only, and the landing paths other
+      than the landing pass read none, so the first landing after the project's measured runs have landed has no
+      history to size from, although dozens of this project's landings recorded population arms that day.</p>
+    <p><strong>Deliverable.</strong> Every path that measures a landing sizes a run's first population arm from the
+      project's recorded measurements, including those of runs that have since landed, so an arm whose population the
+      project's history prices above the floor is given a bound and worker count that fit it. A project with no recorded
+      measurement keeps the floor.</p>
+    <p><strong>Done when</strong> a test records measurements for runs of one project that are no longer live, at a
+      per-file rate that prices a 220-file population above the floor at the importer population's worker count, and
+      has a new run with no earlier measurement measured through the landing pass and through a coordinator's hand
+      landing, with the scheduler replaced by a recorder of each arm's worker count and bound. At the dispatch base both
+      submit the population arm under the floor. At the head both submit it with a worker count and bound whose
+      estimated cost fits the bound. A project with no recorded measurement still submits under the floor, and no real
+      crew directory is read or written.</p>
+    <p><strong>Negative control.</strong> Reading the history from live runs alone makes the head case submit under
+      the floor again, and the test fails.</p>
+    <h2 id="s20">§20 — An acceptance that loses the race to a landing records the landing</h2>
+<section data-reckon="section" data-id="s20" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>On 14 December s17's acceptance attempt began at 16:09Z. The lander merged s17 onto main at 16:30:30Z, and the
+      acceptance finished at 16:31:38Z recording <code>accepted: false</code> with the reason <em>[Errno 2] No such file
+      or directory: '…/docs/state/reckon/runs/&lt;run&gt;.json'</em>. The landings of s5 and s15 left the same record.
+      A coordinator then reads a refused promotion for a run whose head is already on main.</p>
+    <p><strong>Deliverable.</strong> An acceptance or promotion attempt that finds its run landed while it ran settles
+      as landed, naming the land commit, and is never recorded as a refusal. A run record missing for any other reason
+      is still refused, naming the file.</p>
+    <p><strong>Done when</strong> a test in a temporary repository starts an acceptance attempt for a run and, before
+      the attempt reads the run's record, lands the run as the lander does. At the dispatch base the attempt records
+      <code>accepted: false</code> with the missing-file reason. At the head it records the run landed, naming the land
+      commit, and the obligations view lists no refused promotion for it. In the same file a run whose record is missing
+      without a landing is still refused, naming the file.</p>
+    <p><strong>Negative control.</strong> Treating every missing run record as a refusal makes the landed case refuse
+      again, and the test fails.</p>
+    <section data-reckon="decisions" id="decisions" class="r-decisions">
+      <h2><span class="sec">§</span> Decisions</h2>
+      <div class="r-dec" data-key="qualified-target-owner" data-choice="withdraw" data-by="reckon coordinator" data-when="2026-12-14">
+        <p class="r-dec-q">Should the shared suite-command partition read a test-id-qualified target as the file it names?</p>
+        <p class="r-dec-ctx">§11's review found the reading of a qualified target had no single owner, and a section was written to move it into the shared partition.</p>
+        <p class="r-dec-opts">
+          <button class="r-opt chosen" data-value="withdraw">Withdraw the section</button>
+          <button class="r-opt" data-value="build">Build it</button>
+        </p>
+        <p class="r-dec-rat">Since §11 the two readers that land and promote a run already agree on a qualified target, and
+          the shared partition keeps such a target as a word of its own because canonical command identity depends on it,
+          so moving it would change every command comparison for no measured defect.</p>
+      </div>
+    </section>
     <section data-reckon="followups" id="followups" class="r-followups">
 <h2><span class="sec">§</span> Followups</h2>
 <article class="r-fu" data-id="f-arrwahe-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-14" data-recommends-skill="/reckon-build a-run-recovers-without-a-hand-edit" data-resolved-at="" data-resolved-by="">
