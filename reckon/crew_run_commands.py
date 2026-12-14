@@ -13,6 +13,7 @@ import click
 
 from reckon.crew.gate_watch import SUITE_RUN, VERIFY_GATE
 from reckon.crew.harness_sessions import live_sessions as _harness_live_sessions
+from reckon.crew.promotion_records import SUITE_DELTA_WAIVER_RULE
 from reckon.crew.tombstones import tombstone_command
 from reckon.crew_dispatch_commands import (
     _accept_a_matching_project,
@@ -4283,7 +4284,10 @@ def _record_suite_delta_waiver(
     callback=_refuse_a_flag_as_a_reason,
     default="",
     metavar="REASON",
-    help="Promote despite added suite failures and record the reason and delta.",
+    help=(
+        "Promote despite added suite failures and record the reason and the "
+        "delta. The rule: " + SUITE_DELTA_WAIVER_RULE + "."
+    ),
 )
 @click.option(
     "--waive-boundary-refusal",

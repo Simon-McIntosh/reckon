@@ -47,6 +47,19 @@ from reckon.crew.runs import (
 )
 
 
+# The one rule ``--waive-suite-delta`` states, embedded verbatim in both the
+# flag's help and every refusal that names it, so a coordinator reads the same
+# promise wherever they meet it. The behaviour is exactly this: a waiver given
+# for a complete, matched pair waives the added failure that pair reports, while
+# a waiver given for an arm that could not be re-measured records the arm as
+# unmeasured and leaves any failure the held arms report refused.
+SUITE_DELTA_WAIVER_RULE = (
+    "a suite-delta waiver covers an added failure only for a complete, matched "
+    "arm pair, and one given for an arm that could not be re-measured records "
+    "that arm as unmeasured and never waives an added failure"
+)
+
+
 def _read_json_object(path: Path) -> dict[str, Any]:
     """Read one small JSON object from the run directory, or return nothing.
 
@@ -2407,8 +2420,9 @@ def _evaluate_suite_delta(
                 "the partition it ran on with `reckon crew declare-gate --run "
                 f"{run_id} --command '<the command the arms ran>' --partition "
                 "<the partition>`, and re-promote; a pair that cannot be "
-                "re-measured is waived with --waive-suite-delta '<why>', which "
-                "never waives an added failure"
+                "re-measured is waived with --waive-suite-delta '<why>', and "
+                + SUITE_DELTA_WAIVER_RULE
+                + "."
             )
         if "after_suite.revision_matches_head" in missing and isinstance(
             after, Mapping
@@ -2552,8 +2566,8 @@ def _evaluate_suite_delta(
         detail = "armed promotion added suite failures: " + ", ".join(added)
         if waived_arm_fields:
             detail += (
-                "; an arm waiver never waives an added failure, so repair the "
-                "failure or record the arm the pair was actually run with"
+                "; " + SUITE_DELTA_WAIVER_RULE + ", so repair the failure or "
+                "record the arm the pair was actually run with"
             )
         raise ledger.SuiteDeltaError(detail, added_failure_ids=added)
     accepted_waiver_reason = waiver
