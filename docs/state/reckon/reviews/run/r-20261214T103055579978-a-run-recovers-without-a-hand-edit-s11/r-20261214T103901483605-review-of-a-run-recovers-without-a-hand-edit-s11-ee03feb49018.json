@@ -1,0 +1,73 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "basis": "baseline_suite ca4adbb8 exit 1, 11 failed / 507 passed; after_suite ee03feb490 exit 1, 11 failed / 509 passed; the two failure-id sets are identical, so 0 added; the two extra passing ids are this node's added cases.",
+  "call_sites": [
+    "reckon/crew/queue_landing.py:1779",
+    "reckon/crew/landing_measure.py:4599",
+    "reckon/crew/landing_measure.py:4224",
+    "reckon/crew/landing_measure.py:4369"
+  ],
+  "completed_at": "",
+  "control_check": "declared mutation (command_test_files matching the qualified target as a whole token instead of by its file, landing_measure.py:1394-1398 removed): reddened \u2014 2 failed in 1.55s EXIT=1 (log: run dir logs/mutation-red.log), test_the_command_names_a_qualified_target_by_the_file_it_qualifies (AssertionError: ['tests/test_first.py', 'tests/test_second.py']) and test_the_landing_pass_judges_the_qualified_target_by_its_file (assert 4 in (0, 1)); module restored and the tree is clean",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "coordinator",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-14T10:39:32Z",
+  "findings": [
+    {
+      "file": "tests/test_a_qualified_target_is_judged_by_its_file.py",
+      "line": "180",
+      "severity": "non-blocking",
+      "text": "the file ends without a newline, so it adds a ruff W292 finding and ruff format would reformat it, against the repository rule that a commit adds no findings"
+    },
+    {
+      "file": "reckon/crew/promotion_records.py",
+      "line": "1820",
+      "severity": "non-blocking",
+      "text": "the qualified-token decomposition (partition on :: plus is_collectible_test_path) now exists in two modules; promotion_records._primary_test_scope is the earlier site and neither is the shared owner"
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<review worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_qualified_target_is_judged_by_its_file.py tests/test_a_landing_splits_the_whole_armed_population.py at ee03feb49018d0023ca6bbd2c77d2b8314d29fbf: passed \u2014 9 passed in 4.20s, EXIT=0 (log: run dir logs/gate-rerun.log)",
+  "item_verdicts": {
+    "call_sites": "verified 4 production call site(s)",
+    "diff": "read commit by commit; 3 paths, +253/-5, all implied by the goal",
+    "done_when": "read; the gate drives the landing pass's own measure_run and asserts the arm split",
+    "goal": "read the goal; the diff implements it in landing_measure.py",
+    "manifest": "read; complete with gate and related-test results and their logs",
+    "write_paths": "read; the exclusive path written is the declared fragment"
+  },
+  "justifications": {
+    "durability": "reinstating the mutation at reckon/crew/landing_measure.py:1394 reddens tests/test_a_qualified_target_is_judged_by_its_file.py:141 and :165.",
+    "evidence": "tests/test_a_qualified_target_is_judged_by_its_file.py:165 asserts the base record's exit status and file_count from the landing pass's own measure_run; gate.log records 9 passed EXIT=0.",
+    "fit": "the change follows reckon/crew/landing_measure.py:1137's idiom, but tests/test_a_qualified_target_is_judged_by_its_file.py:180 ends without a newline and adds a ruff W292 finding.",
+    "goal_fidelity": "reckon/crew/landing_measure.py:1393 admits a qualified token by its collectible file and :1444 asks revision_holds about the file while the arm runs the whole token.",
+    "reuse": "is_collectible_test_path is reused; _qualified_file duplicates only the two-line :: split already inline at reckon/crew/promotion_records.py:1820, which owns no function to extend.",
+    "scope_discipline": "every path in the diff is the declared fragment or a mergeable source or test file the goal implies."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that a test-id-qualified target is judged by its file's revision; reckon/crew/landing_measure.py:1145 adds _qualified_file and reckon/crew/landing_measure.py:1393 admits the qualified token whose file is collectible into the arm population.\nVERDICT done_when: the done_when's measure is that a temporary repository's base arm reaches a pytest summary naming the qualified target left out while the head arm runs it; tests/test_a_qualified_target_is_judged_by_its_file.py:150 drives exactly that through landing_measure.measure_run and asserts base file_count 2, head file_count 3, left_out {'tests/test_added.py::test_one': ['base']}.\nVERDICT write_paths: the declared exclusive paths were the \u00a711 evidence fragment and its figure directory; the diff's fragment docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s11.html is inside them, and the other two paths are mergeable source and test files.\nVERDICT manifest: read; it states complete with commits aef4901295..ee03feb490, gate 9 passed in 4.51s EXIT=0 and related tests 36 passed EXIT=0, each naming its log, and it records the mutation it applied.\nVERDICT diff: read commit by commit from ca4adbb8; 3 paths, +253/-5 \u2014 one source file, one new test file, one evidence fragment, all consistent with the goal.\nCALL_SITES: reckon/crew/queue_landing.py:1779, reckon/crew/landing_measure.py:4599, reckon/crew/landing_measure.py:4224, reckon/crew/landing_measure.py:4369\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/crew/landing_measure.py:1393 admits a qualified token by its collectible file and reckon/crew/landing_measure.py:1444 asks revision_holds about the file while the arm runs the whole token.\nOWNER goal_fidelity: worker\nSCORE evidence: 18\nJUSTIFICATION evidence: the gate at tests/test_a_qualified_target_is_judged_by_its_file.py:165 asserts the base record's exit status and file_count from the landing pass's own measure_run, and its 9-passed EXIT=0 result is on disk at gate.log.\nOWNER evidence: coordinator\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: every path in the diff is the declared fragment docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s11.html or a mergeable source or test file the goal implies.\nOWNER scope_discipline: worker\nSCORE durability: 18\nJUSTIFICATION durability: reinstating the mutation at reckon/crew/landing_measure.py:1394 reddens tests/test_a_qualified_target_is_judged_by_its_file.py:141 and :165, so the added assertions fail on the very regression they guard.\nOWNER durability: worker\nSCORE fit: 14\nJUSTIFICATION fit: the change follows the module's own _target_name idiom at reckon/crew/landing_measure.py:1137, but tests/test_a_qualified_target_is_judged_by_its_file.py:180 ends without a newline, adding a ruff W292 finding the repository forbids.\nOWNER fit: worker\nSCORE reuse: 16\nJUSTIFICATION reuse: the change reuses is_collectible_test_path (reckon/crew/node.py:1184) for the collectibility question, and its _qualified_file duplicates only the two-line :: split already inline at reckon/crew/promotion_records.py:1820, which owns no function to extend.\nOWNER reuse: worker\nFINDING tests/test_a_qualified_target_is_judged_by_its_file.py:180 non-blocking: the file ends without a newline, so it adds a ruff W292 finding and ruff format would reformat it, against the repository rule that a commit adds no findings.\nFINDING reckon/crew/promotion_records.py:1820 non-blocking: the qualified-token decomposition (partition on :: plus is_collectible_test_path) now exists in two modules; promotion_records._primary_test_scope is the earlier site and neither is the shared owner.\n",
+  "rederived_number": "the suite pair's failure counts: manifest claims 11 failed at base and 11 at head; re-read from /home/ITER/mcintos/.cache/reckon-recovers-s11/base.log ('11 failed, 507 passed') and head.log ('11 failed, 509 passed') as 11 and 11 with identical id sets, so added_failure_count is 0 and the 2 extra passes are the added cases",
+  "review_run_id": "r-20261214T103901483605-review-of-a-run-recovers-without-a-hand-edit-s11-ee03feb49018",
+  "reviewed_base_sha": "ca4adbb8d3beb3c650ed17d7c474a8bd48613798",
+  "reviewed_head_sha": "ee03feb49018d0023ca6bbd2c77d2b8314d29fbf",
+  "reviewed_run_id": "r-20261214T103055579978-a-run-recovers-without-a-hand-edit-s11",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 14,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T10:44:10.932534+00:00",
+  "total": 103
+}
