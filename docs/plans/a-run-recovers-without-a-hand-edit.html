@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="A Run Recovers Without A Hand Edit">
+  <meta name="plan-summary" content="Five recovery paths that today end in a coordinator hand-editing a pointer, a review record or the ledger each finish through reckon's own verbs.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="7.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="crew,reckon-tooling">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
+  <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
+  <title>A Run Recovers Without A Hand Edit | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 14 December 2026 the imas-codex coordinator reported five places where recovering a run ended in a hand
+      edit or could not finish at all. Each was met on real imas-codex runs between 8 and 13 December, and in each the
+      coordinator had to change a record reckon owns: a run pointer's launch command, a stored review, an untracked
+      ledger row. A hand edit leaves no record of who changed what, and the next coordinator meeting the same case has
+      to rediscover it. This plan makes each recovery finish through reckon's own verbs.</p>
+    <table>
+      <thead><tr><th>§</th><th>What happened</th><th>Hand step it took</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>The clive launcher moved on 13 December. <code>crew resume</code> kept the old absolute path from
+          the pointer's <code>command</code> and refused: <em>backend command … cannot be resolved on the PATH this launch
+          would search</em>. The flight view already resolved the new path, and queued requests were unaffected.</td>
+          <td><code>command</code> edited on two pointers; eleven more still carry the old path.</td></tr>
+        <tr><td>2</td><td>A measurement-only run with a statistical control was refused at promotion as <em>not a positive
+          control: it lacks a control check</em>, because its stored control check did not contain the word
+          “redden”. No waiver applies and <code>crew repair --review --set</code> cannot change the field.</td>
+          <td>The statement appended to the review record file by hand.</td></tr>
+        <tr><td>3</td><td>On three runs the merged-head gate ran a manifest's <code>tests:</code> sentence as a shell
+          command, e.g. <code>sh -c 'focused tests/standard_names/test_name_reading.py 60 passed at …'</code>, got exit 2 and
+          reported that the gate did not pass.</td><td>Each landing measured and requested again by hand.</td></tr>
+        <tr><td>4</td><td><code>crew complete --land --wait</code> on
+          <code>r-20261210T051906022696-sn-pipeline-hygiene-s7</code> wrote its ledger row, then stopped with <em>plan
+          content changed after the snapshot; preserving the other writer's plan</em>. The head stayed unmerged, the
+          pointer live and the row untracked.</td><td><code>crew merge</code> to finish, then the ledger row committed by
+          hand.</td></tr>
+        <tr><td>5</td><td>Taking over an ended session's plans, the whole-plan dispatch answered <em>plan coordinated by
+          session &lt;ended&gt;</em> while that session held any pointer, complete-phase ones included, which the
+          lost-session record does not offer for adoption. Adoption also refused a session whose follower was not yet
+          armed.</td><td>None possible: the plans could not be taken on.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="s1">§1 — A resume relaunches after the backend's launcher moves</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A resume launches its run's backend from the command the flight layer resolves for
+      that backend now, as a fresh launch does, rather than from the absolute path recorded when the run first launched.
+      The resumed run's record names both the recorded command and the command it actually launched, so a moved
+      launcher is visible afterwards. A backend the flight layer cannot resolve at all is still refused, with the
+      refusal naming the recorded path and the paths it searched.</p>
+    <p><strong>Done when</strong> a test writes a run pointer whose recorded <code>command</code> is an absolute path that
+      does not exist, beside a flight layer that resolves the same backend to an executable stub in a temporary
+      directory. At the dispatch base, resuming that run is refused with <em>cannot be resolved on the PATH</em>. At
+      the head the resume launches the stub, and the run record names both paths. In the same file a backend that
+      resolves nowhere is still refused, and a pointer whose recorded path exists and matches the flight layer resumes
+      as before. No real pointer directory is read or written.</p>
+
+    <h2 id="s2">§2 — A statistical control can stand as a review's control check</h2>
+<section data-reckon="section" data-id="s2" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A review's control check is accepted when it states the outcome of the control the
+      node declared, whether that control is a code mutation that reddened a test or a statistical control that was
+      rejected, failed or held. A control check that names a control but states no outcome is still refused, so the
+      guard against a field filled with a word stays. A coordinator can also amend a stored review's control check
+      through <code>crew repair</code>. The amendment records the old text, the new text, the session and a reason,
+      and the promotion check reads the amended record.</p>
+    <p><strong>Done when</strong> a test stores three parsed reviews of one run in a temporary crew home. One has a
+      control check stating that a shuffled-label control was rejected, with its statistic. One states that a mutation
+      reddened a named test. One names a control and states no outcome. At the dispatch base the first is refused as
+      lacking a control check. At the head the first two are accepted and the third is still refused. In the same file
+      a refused review is amended through <code>crew repair</code>, the amendment's four fields are read back from the
+      stored record, and the promotion check then accepts it.</p>
+
+    <h2 id="s3">§3 — A gate line that is not a command is never run</h2>
+<section data-reckon="section" data-id="s3" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A manifest whose <code>tests:</code> line is a sentence rather than a command is
+      named as a manifest defect when the run is delivered. The finding quotes the line and asks for the command, so the
+      worker can be resumed to state it before any gate runs. The merged-head gate never executes such a line, and a
+      landing that reaches one reports that the run records no runnable gate, quoting the line, instead of reporting a
+      failed gate. A real command, including one that changes directory before running pytest, is replayed as
+      today.</p>
+    <p><strong>Done when</strong> a test delivers runs whose <code>tests:</code> lines are the three shapes seen:
+      <code>focused tests/a/test_x.py 60 passed at 2026-12-10T03:00Z</code>, a plain pytest command and a
+      <code>cd &lt;tree&gt; &amp;&amp; pytest …</code> command. At the dispatch base the sentence is replayed and reported
+      as a failed gate. At the head the sentence is named as a manifest defect at delivery, no process is started with
+      its text, and a landing of that run reports no runnable gate quoting the line. The two commands are replayed and
+      their verdicts are unchanged.</p>
+
+    <h2 id="s4">§4 — A landing that meets a concurrent plan write still finishes</h2>
+<section data-reckon="section" data-id="s4" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> When the plan document changes between a landing's snapshot and its commit, the
+      landing finishes against the newer plan. The head is merged, the ledger row is committed, the pointer is retired,
+      and the other writer's plan content is kept in the committed plan. No landing ends with its ledger row written but
+      untracked, its head unmerged and its pointer live.</p>
+    <p><strong>Done when</strong> a test in a temporary repository lands a run while a second writer commits a change to
+      the same plan between the landing's snapshot and its commit. At the dispatch base the landing stops with <em>plan
+      content changed after the snapshot</em> and leaves an untracked ledger row. At the head the run's head is an
+      ancestor of the primary branch, the ledger row is committed, the pointer is gone, <code>git status</code> shows no
+      untracked ledger file, and the second writer's change is present in the committed plan.</p>
+
+    <h2 id="s5">§5 — A live session can take over an ended session's plans</h2>
+<section data-reckon="section" data-id="s5" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> A plan whose coordinating session has ended can be taken on by a live session's
+      whole-plan dispatch, whatever pointers the ended session still holds, complete-phase ones included. Its sections
+      queue under the new session, and the plan-taken-on row names both sessions. A session can adopt the ended
+      session's work under its own id before its follower is armed. A session id that no live session record names is
+      still refused, so adoption cannot be claimed for a session that is not running.</p>
+    <p><strong>Done when</strong> a test builds a temporary crew home in which an ended session coordinates a plan and
+      holds one working and one complete-phase pointer. At the dispatch base a whole-plan dispatch from a live session
+      is answered <em>plan coordinated by session &lt;ended&gt;</em>. At the head it queues every implementable section
+      under the live session and writes the plan-taken-on row naming both. In the same file the live session adopts with
+      no follower process carrying its id and is accepted, an id with no live session record is refused, and a plan
+      whose coordinator is still live keeps answering that it is coordinated.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-arrwahe-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-14" data-recommends-skill="/reckon-build a-run-recovers-without-a-hand-edit" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build all five sections</h4>
+    <div class="r-fu-body"><p>The sections are independent and can run in parallel.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-run-recovers-without-a-hand-edit</pre>
+    </article>
+</section>
+  </main>
+</body>
+</html>
