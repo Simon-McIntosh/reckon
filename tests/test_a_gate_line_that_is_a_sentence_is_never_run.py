@@ -43,6 +43,23 @@ RUN = "r-sentence-gate"
 SENTENCE = "focused tests/a/test_x.py 60 passed at 2026-12-10T03:00Z"
 PLAIN = f"{shlex.quote(sys.executable)} -m pytest -q tests/a/test_x.py"
 
+# A findings paragraph a run actually delivered as its gate line: the count sits
+# in parentheses at the end of a sentence, so a classifier that treats brackets
+# as command syntax replays it as a command.
+FINDINGS_PARAGRAPH = (
+    "Focused gate at 0895a2c814 over the landing measure, bound, retry, split, "
+    "lander-width, partitioned-landing, large-population and population-share "
+    "dispatch cases (47 passed)."
+)
+# The same report written the other way round: it opens with the revision and
+# sets the count in parentheses.
+REVISION_AND_COUNT = "0895a2c814: focused gate over the landing measure (47 passed)"
+NEW_SENTENCES = pytest.mark.parametrize(
+    "sentence",
+    [FINDINGS_PARAGRAPH, REVISION_AND_COUNT],
+    ids=["findings-paragraph", "revision-and-count"],
+)
+
 
 def _repository(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
@@ -130,6 +147,71 @@ def test_the_classifier_reads_a_sentence_and_admits_a_command() -> None:
         )
         is None
     )
+
+
+@NEW_SENTENCES
+def test_the_classifier_reads_a_findings_paragraph_as_a_sentence(sentence: str) -> None:
+    """A report whose count sits in parentheses is still a report, and every
+    shape the classifier already decided keeps its verdict."""
+    assert manifest_faults.gate_command_sentence(sentence) == sentence
+    assert manifest_faults.gate_command_sentence(SENTENCE) == SENTENCE
+    assert manifest_faults.gate_command_sentence(PLAIN) is None
+    assert (
+        manifest_faults.gate_command_sentence("cd /scratch/tree && pytest tests/a.py")
+        is None
+    )
+
+
+@NEW_SENTENCES
+def test_delivery_names_a_findings_paragraph_as_a_manifest_defect(
+    tmp_path: Path, sentence: str
+) -> None:
+    """The delivery check refuses the paragraph as a sentence, quoting the line."""
+    repository = _repository(tmp_path)
+    text = (
+        f"node: sentence-gate\nstatus: complete\n"
+        f"commits: {_git(repository, 'rev-parse', 'HEAD')}\n"
+        "changed_paths: seed.txt\n"
+        f"tests: {sentence}\n"
+    )
+    manifest_path = tmp_path / "manifest.md"
+    manifest_path.write_text(text, encoding="utf-8")
+    node = TaskNode(
+        id="sentence-gate",
+        goal="A findings paragraph is not a gate line",
+        plan=PLAN,
+        role="implement",
+        write_paths=["seed.txt"],
+    )
+
+    audit = reports.audit_manifest(
+        text,
+        node,
+        worktree=repository,
+        repository=repository,
+        manifest_path=manifest_path,
+    )
+
+    findings = " ".join(audit["findings"])
+    assert sentence in findings, audit["findings"]
+    assert "sentence rather than a command" in findings
+
+
+@NEW_SENTENCES
+def test_the_merged_head_never_starts_a_process_for_a_findings_paragraph(
+    tmp_path: Path, sentence: str
+) -> None:
+    """The replay hands nothing to a shell for either new sentence."""
+    repository = _repository(tmp_path)
+    run = _RecordingRun()
+
+    report = _replay(repository, sentence, run, tmp_path / "findings.log")
+
+    assert run.calls == [], "a findings paragraph must not reach the shell"
+    assert report["ran"] is False
+    assert report["integrated_verdict"] == "not-run"
+    assert "no runnable gate" in str(report["reason"])
+    assert sentence in str(report["reason"])
 
 
 def test_delivery_names_the_sentence_as_a_manifest_defect(tmp_path: Path) -> None:

@@ -88,10 +88,15 @@ _OUTCOME_STAMP = re.compile(
 )
 
 # Shell syntax that marks a line as a command: an operator, quoting, a
-# redirection, an expansion or an option's ``=``. A line carrying any of these
-# is left to the other rules, because a result claim may legitimately sit in a
-# quoted argument or a log path.
-_COMMAND_SYNTAX = frozenset("&|;$><=*?!`\"'(){}[]~")
+# redirection, an expansion or an assignment's ``=``. A line carrying any of
+# these is left to the other rules, because a result claim may legitimately sit
+# in a quoted argument, a log path or an operator's operand.
+#
+# Grouping brackets are deliberately not in this set. They do not make a line a
+# command on their own, and a sentence that reports a check sets its count in
+# parentheses — ``… dispatch cases (47 passed).`` — so treating brackets as an
+# exemption let exactly that prose reach the shell.
+_COMMAND_SYNTAX = frozenset("&|;$><=*?!`\"'~")
 
 
 def gate_command_sentence(command: str) -> str | None:
@@ -105,11 +110,15 @@ def gate_command_sentence(command: str) -> str | None:
 
     The judgement is deliberately narrow, because a false refusal costs a
     coordinator a promotion. A sentence is recognised by the result it reports
-    — a count beside an outcome word, or an ``at <stamp>`` clause — and only on
-    a line carrying no shell syntax at all. A real command that quotes a
-    result, redirects to a log, or sets an option with ``=`` therefore keeps
-    its verdict: the claim is admitted as part of a command rather than read as
-    a whole sentence.
+    — a count beside an outcome word, or an ``at <stamp>`` clause — and on a
+    line carrying no operator, redirect, quoting or assignment. A real command
+    that quotes a result, redirects to a log, or sets an option with ``=``
+    therefore keeps its verdict: the claim is admitted as part of a command
+    rather than read as a whole sentence.
+
+    Grouping brackets are not an exemption of their own. A sentence sets its
+    reported count in parentheses, and a claim inside brackets on an otherwise
+    word-like line is still a report rather than a command.
 
     Returns the line itself when it is a sentence, so a refusal can quote it.
     """

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="A gate line written as a findings paragraph is never run">
+  <meta name="plan-summary" content="A manifest's tests: line that reports a check's result as prose, with its count in parentheses, is named a manifest defect at delivery and never replayed as a command.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s15">
+  <meta name="plan-recorded-at" content="2026-12-14">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,manifest,gate,promotion,landing">
+  <title>A gate line written as a findings paragraph is never run — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s15-record" data-node="a-run-recovers-without-a-hand-edit-s15" data-reckon="landed" data-when="2026-12-14">
+  <h2 id="a-run-recovers-without-a-hand-edit-s15-heading">A gate line written as a findings paragraph is never run</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s15-defect">After §3 landed, the s12 run delivered a <code>tests:</code> line that began <em>Focused gate at 0895a2c814 over the landing measure … (47 passed).</em> The delivery-time classification returned no fault, the merged-head gate ran it as <code>sh -c '…'</code>, exited 2, and the landing was refused as a failed gate until the coordinator replaced the line by hand. The classifier recognised a result claim only on a line carrying no shell-syntax character at all, and a sentence sets its reported count in parentheses, so the brackets exempted exactly the prose the rule was written to catch.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s15-change">Grouping brackets are no longer an exemption of their own in <code>manifest_faults.gate_command_sentence</code>: the exempt set now carries only the characters that really mark a command (an operator, a redirect, quoting, an expansion, an assignment's <code>=</code>). A result claim inside parentheses on an otherwise word-like line is a report, whether it sits at the end of the sentence or the line opens with the revision. Every real command §3 replays keeps its verdict, including a quoted result, a redirect to a log, and a <code>cd … &amp;&amp; pytest …</code> line.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s15-gate">The gate extends §3's own test file with the two prose shapes the plan names, and asserts the delivery reader names each a manifest defect and the merged-head replay starts no process for either. §3's three shapes keep their verdicts in the same file. The head arm is <code>49 passed in 3.35s</code>, <code>EXIT=0</code>, at <code>295d6ecd542b792ba36b5612057cf48bbf9ac3ee</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s15-negative">The negative control restores §3's classification — the bracketed exemption — in a scratch tree built from the base revision <code>256d484d218663ea2d80a9dfa1171f4821583b5c</code> with the new test file added: <code>6 failed, 8 passed in 0.95s</code>, <code>EXIT=1</code>. Both new sentences classify as no sentence at base, the delivery reader reports no finding for either, and the replay falls through to a later rule; the eight that pass are §3's existing cases, whose verdicts are unchanged at the head.</p>
+</article>
+</body>
+</html>
