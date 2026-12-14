@@ -1,0 +1,58 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T14:52:40Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:285",
+      "id": "done_when-1",
+      "reason": "a base case that already agrees makes the head assertion unfalsifiable and the negative control moot, so the section must name the pair that diverges (and say whether folding the qualified target into the shared partition may change the canonical command matching that partition also serves).",
+      "text": "\u00a713 says \"at least one token is read differently by the two\" readers it names, the landing measure's command reader and the promotion's primary test scope, but after \u00a711 both read a qualified token the same way: the landing's `command_test_files` takes `_qualified_file`, which strips the `::` id, and gates it on `is_collectible_test_path`; the promotion's `_primary_test_scope` (`reckon/crew/promotion_records.py:1820`) also takes `Path(word.partition(\"::\")[0])` and gates it on the same predicate, so a bare file, a test-id target, a parametrised target, a non-collectible module and an option all get the same answer from both. The pair that does disagree is the shared word partition `_partition_command_words` (which leaves a qualified token in `others`) against `command_test_files` (which adds it), so the fixture as written passes at the dispatch base and cannot show the defect it is meant to fold.",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "6350da55544b33b04eeacf63a5b4b138b02cfd83",
+  "plan_fingerprint": "22b82b43ab625579ebea30c84eee2b04383e725d5f8223e19852c88a392ea5d8",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 38,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T145205083694-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "d96a81af2f467d8cda9d52f9d794434552674ace",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 \u00a713 cites \u00a711, \u00a714 cites \u00a77 and \u00a72, \u00a715 cites \u00a73, \u00a716 cites \u00a74, \u00a717 cites \u00a712, and every one of those sections exists and is `done`; the plan-version 38 snapshot matches the live plan byte for byte.",
+    "done_when": "a finding \u2014 s13's base expectation does not hold for the two readers it names (see the finding); the other five are measurable, each names a negative control that restores the defect and makes the head fail, and s17's fixture exercises the flat-timeout shape the code still carries.",
+    "evidence_paths": "pass \u2014 every case is described from a run record or a gate log on a durable path, and each fixture names the temporary repository, recorder or stored record it reads, with no session scratchpad path.",
+    "naming": "pass \u2014 no plan labels, ticket numbers or version tags appear in the new prose; \"s12 run\" and \"\u00a77's review\" are plan-section references, and the mechanism words (flat timeout, percentage of population, whole word) name what is measured.",
+    "reasoning": "pass except for s13 \u2014 s14's premise verifies (`_CONTROL_OUTCOME_RE` in `reckon/crew/review.py:1931` matches `hold\\w*` and `fail\\w*`, so \"holder\", \"holdings\" and \"failure_count\" are accepted today), s15's verifies (`gate_command_sentence` refuses a line only when it carries no shell syntax, and the s12 sentence's parentheses defeat that guard), s16's names an observed refusal, s17's verifies in code (`measure_landing_arms` still passes the flat `timeout` to each arm while population arms are sized by `arm_size`), and s18's verifies (`crew complete --help` says \"Promote despite added suite failures\", `promotion_records.py:2410` says the waiver \"never waives an added failure\").",
+    "single_goal": "pass \u2014 each section has one deliverable: one owner for a token's file (s13), whole-word outcome acceptance (s14), a prose gate line named a defect (s15), a review promotion surviving a concurrent plan write (s16), armed arms sized like population arms (s17), and one waiver rule stated three ways (s18).",
+    "wiring": "pass \u2014 s13\u2013s18 declare no waits and nothing waits on them; each folds a review of a section already done (`s11`, `s7`, `s3`, `s4`, `s12`) or, for s18, states a contradiction between a help text and its own refusal, so `plan-section-depends-on` needs no addition and all six are dispatchable."
+  },
+  "section_digests": {
+    "_document": "980b7abd49200f0b165ef2fc2b511b2ef3231d6664c12bb814d8a7e50a9222a1",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s13": "672d7a51c30fddbc26e0b8caf071629c1f7c72d811fd7e13ffd14c135eae1256",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T14:56:01.780099+00:00",
+  "total": null
+}
