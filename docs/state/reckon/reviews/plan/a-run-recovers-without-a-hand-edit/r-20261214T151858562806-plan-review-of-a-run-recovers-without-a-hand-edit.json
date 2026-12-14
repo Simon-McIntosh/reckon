@@ -1,0 +1,66 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T15:19:54Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-run-recovers-without-a-hand-edit/r-20261214T151858562806-plan-review-of-a-run-recovers-without-a-hand-edit/plan.html:294",
+      "id": "done_when-1",
+      "reason": "without the refusal case the fixture is green on an implementation that asks git about the token, so the gate cannot show the one behaviour the section exists to guarantee for the pair comparison.",
+      "text": "the new pair clause names one direction, \"a base arm that omits a qualified target that only the head revision holds is judged as differing only by an unheld test\", which cannot distinguish reading the token from reading the file it names: a base arm that never named the token at all passes the same clause whichever string the tree probe asks about, because neither `tests/test_added.py::test_one` nor its absence is ever a path. The direction that discriminates is the refusal \u2014 a base arm naming `tests/test_a.py`, which the base revision does hold, beside a head arm naming `tests/test_a.py::test_one` \u2014 where a probe of the token answers `missing` and accepts a pair whose arms ran different selections (base ran the whole file, head ran one test, so a failure the head no longer runs cannot be added), while a probe of the file answers present at base, refuses, and keeps the two selections apart. The deliverable's \"every consumer reads the qualified token by its file\" implies the refusal, but no assertion in the done-when requires it.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-run-recovers-without-a-hand-edit/r-20261214T151858562806-plan-review-of-a-run-recovers-without-a-hand-edit/plan.html:284",
+      "id": "reasoning-1",
+      "reason": "the section's endpoint is not single-valued on the reading that changes command identity, and a worker taking the substitution reading produces a false match on a surface the promotion uses to decide that two arms ran one suite.",
+      "text": "\"The shared partition reads a test-id-qualified target in a collectible test file as the file it names\" and \"Every consumer of that partition reads the qualified token by its file\" do not fix whether the word the partition keeps is the token or the file, and the two readings differ in the one observable the partition also decides: canonical command identity. Measured in this tree, the qualified token is a word of its own today (`python -m pytest tests/test_a.py::test_one` canonicalises to `(\u2026/python, -m, pytest, tests/test_a.py::test_one)`), while `python -m pytest tests/test_a.py` canonicalises to `(\u2026/python, -m, pytest, tests/test_a.py)` \u2014 different tuples, so an arm that ran one test does not match a command that ran the file. A partition that rewrites the token to its file makes the two tuples equal, at which point the arm comparison reports a match for two different selections and the pair comparison sees no difference at all; the deliverable's only identity clause excludes exactly this case (\"unchanged for every command that names no qualified target\"), and the done-when's \"both read every token the same way\" is true under either reading if the test compares whether each token names a test rather than which word the partition returns.",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b9fc8d434b5ebe89a9d35ffa2b3796ae193f9f31",
+  "plan_fingerprint": "79cb051ff5165c86aaee18197ed7c91bdaed5b73ec00fe5e87c49f53e4137832",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 38,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T151858562806-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "10e5342af0a2c04d70ea0bc34da32f060fa5b6e2",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the \u00a711 review it folds exists, and the tests it now requires sit beside the existing pair tests that resolve (`tests/test_a_clean_delivery_is_accepted_on_a_red_main.py:259`).",
+    "done_when": "a finding \u2014 \u00a713's pair clause (line 294) asserts only the accept direction, so the implementation that asks the tree about the token rather than the file it names satisfies every stated assertion.",
+    "evidence_paths": "pass \u2014 \u00a713 names no evidence path; its gate is a repository test, recorded on the run's own durable paths.",
+    "naming": "pass \u2014 \u00a713 names mechanisms only, with no plan labels, ticket numbers or changelog prose.",
+    "reasoning": "a finding \u2014 the deliverable (line 284) leaves one observable unstated: whether a qualified token becomes the file it names in the partition's word, which decides whether an arm that ran one test matches a command that ran the whole file.",
+    "single_goal": "pass \u2014 \u00a713 delivers one change, one owner for a qualified target's reading, and its pair and regression clauses measure that change.",
+    "wiring": "pass \u2014 the plan's three declared waits (s6\u2192s1, s7\u2192s2, s9\u2192s5) resolve to sections that exist and are done at this revision, and s13 declares no wait of its own."
+  },
+  "section_digests": {
+    "_document": "980b7abd49200f0b165ef2fc2b511b2ef3231d6664c12bb814d8a7e50a9222a1",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s13": "869c68d06a123bfe2972957ebd5330e8267d78719d7043481ade286139ef6db7",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T15:22:48.309290+00:00",
+  "total": null
+}
