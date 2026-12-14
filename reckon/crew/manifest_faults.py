@@ -18,7 +18,7 @@ What belongs here is a fault judged from the manifest alone, with no repository
 measurement: whether the two readers agree is the whole point, and a rule that
 had to run git would refuse differently depending on where it was called from.
 
-Four rules live here, and each reason names the repair:
+Five rules live here, and each reason names the repair:
 
 * a suite arm whose revision is prose or an abbreviation, which cannot be
   compared with the base;
@@ -28,7 +28,9 @@ Four rules live here, and each reason names the repair:
   carries only variable assignments, so a shell has nothing to start and the
   landing's replay stalls before measuring;
 * a gate command that submits a batch job without waiting for it, whose
-  status is the submission's rather than the tests'.
+  status is the submission's rather than the tests';
+* a gate line that is a sentence rather than a command: it reports the check's
+  result instead of naming the program and arguments that produced it.
 
 A gate command the run's own gate declaration supplies is judged in place of
 the recorded line: the declaration states what the arms actually ran, and a
@@ -38,9 +40,9 @@ A commit entry is not judged here. Both readers resolve an entry to the ids it
 carries, so a citation written as ``<sha> <subject>`` reads as the revision it
 names on either side and needs no rule to keep the two agreeing.
 
-An unrecognised status is the fourth fault and is not restated here: both
-readers refuse it through the manifest reader, which already raises with one
-rejection message for both.
+An unrecognised status is refused beside these rules and is not restated here:
+both readers refuse it through the manifest reader, which already raises with
+one rejection message for both.
 """
 
 from __future__ import annotations
@@ -71,17 +73,79 @@ _WORD_TRIM = "\"'`,;:()[]{}<>"
 _SHELL_ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 
 
+# A result claim is what a sentence reports in place of a command: a count
+# beside a runner's outcome word, or a trailing "at <stamp>" naming when the
+# result was seen. A command line does not carry either on its own.
+_RESULT_CLAIM = re.compile(
+    r"(?<![\w./-])\d+\s+"
+    r"(?:passed|failed|errors?|skipped|xfailed|xpassed|warnings?|tests)"
+    r"(?![\w./-])",
+    re.IGNORECASE,
+)
+_OUTCOME_STAMP = re.compile(
+    r"\bat\s+\d{2,4}[-/:]\d{1,2}[-/:]\d{1,2}"
+    r"(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?(?:Z|[+-]\d{2}:?\d{2})?(?![\w./-])"
+)
+
+# Shell syntax that marks a line as a command: an operator, quoting, a
+# redirection, an expansion or an option's ``=``. A line carrying any of these
+# is left to the other rules, because a result claim may legitimately sit in a
+# quoted argument or a log path.
+_COMMAND_SYNTAX = frozenset("&|;$><=*?!`\"'(){}[]~")
+
+
+def gate_command_sentence(command: str) -> str | None:
+    """The sentence a gate line states instead of a command, or None.
+
+    A ``tests:`` line is replayed by a shell, so a line that *reports* the
+    check's result rather than naming the command that produced it describes
+    evidence and cannot be re-executed: the shell starts its first word as a
+    program, and the run is recorded as a gate that failed for a reason the
+    merged revision never caused.
+
+    The judgement is deliberately narrow, because a false refusal costs a
+    coordinator a promotion. A sentence is recognised by the result it reports
+    — a count beside an outcome word, or an ``at <stamp>`` clause — and only on
+    a line carrying no shell syntax at all. A real command that quotes a
+    result, redirects to a log, or sets an option with ``=`` therefore keeps
+    its verdict: the claim is admitted as part of a command rather than read as
+    a whole sentence.
+
+    Returns the line itself when it is a sentence, so a refusal can quote it.
+    """
+    text = str(command or "").strip()
+    if not text:
+        return None
+    if any(character in _COMMAND_SYNTAX for character in text):
+        return None
+    if _RESULT_CLAIM.search(text) or _OUTCOME_STAMP.search(text):
+        return text
+    return None
+
+
+def gate_sentence_reason(command: str) -> str:
+    """The refusal for a gate line that is a sentence rather than a command."""
+    return (
+        f"the tests: line {command!r} is a sentence rather than a command: it "
+        "reports the check's result instead of naming the program and arguments "
+        "that produced it, so no gate can re-run it. Record the literal command "
+        "that ran on this line, so the gate can be re-executed at the merged "
+        "head (for example `.venv/bin/python -m pytest tests/test_a.py`), and "
+        "put the readable result in the outcome or the gate log"
+    )
+
+
+def is_full_revision(revision: str) -> bool:
+    """Whether a recorded revision is a commit object id rather than a spelling."""
+    return FULL_REVISION.fullmatch(revision.strip().lower()) is not None
+
+
 @dataclass(frozen=True)
 class Fault:
     """One refusal a manifest earns, with the words both readers use."""
 
     field: str
     reason: str
-
-
-def is_full_revision(revision: str) -> bool:
-    """Whether a recorded revision is a commit object id rather than a spelling."""
-    return FULL_REVISION.fullmatch(revision.strip().lower()) is not None
 
 
 def manifest_faults(manifest: Mapping[str, Any]) -> list[Any]:
@@ -212,6 +276,12 @@ def _gate_command_faults(manifest: Mapping[str, Any]) -> list[Fault]:
     command = str(manifest.get("tests") or "")
     if not command.strip():
         return []
+    sentence = gate_command_sentence(command)
+    if sentence is not None:
+        # No gate can run a description, so the sentence is the whole fault:
+        # the shape rules below judge a command's words and would only add
+        # noise beside the one repair the worker can make.
+        return [Fault(field="tests", reason=gate_sentence_reason(sentence))]
     faults = []
     root = tempfile.gettempdir()
     for word in _command_words(command):
