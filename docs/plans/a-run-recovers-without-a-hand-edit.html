@@ -19,12 +19,12 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;implementable&quot;,&quot;s4&quot;:&quot;implementable&quot;,&quot;s5&quot;:&quot;implementable&quot;}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches, and nothing waits on its evidence.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="5">
+<meta name="plan-version" content="6">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -61,7 +61,7 @@
     </table>
 
     <h2 id="s1">§1 — A resume relaunches after the backend's launcher moves</h2>
-<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p><strong>Deliverable.</strong> A resume launches its run's backend from the command the flight layer resolves for
       that backend now, as a fresh launch does, rather than from the absolute path recorded when the run first launched.
       The resumed run's record names both the recorded command and the command it actually launched, so a moved
@@ -152,7 +152,10 @@
     <div class="r-comment-body"><p>Review of r-20261214T064749737151-a-run-recovers-without-a-hand-edit-s1 at ea1bab08d8 scored 15/18/18/18/17/18 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with zero added failures and two non-blocking findings; the gate re-ran green and the declared base-arm control reddened as declared.</p></div>
 </div>
 <div class="r-comment" data-section="s1" data-id="c-run-r-20261214T064749737151-a-run-recovers-without-a-hand-edit-s1" data-who="reckon-build" data-when="2026-12-14T07:02:39.814Z">
-    <div class="r-comment-body"><p>A resume now launches the command the flight layer resolves for its backend when the pointer&#x27;s recorded path no longer resolves (and records it as `launched_command` beside the recorded `command`), while a recorded path that still resolves launches unchanged and a backend resolving nowhere is still refused; the gate arm moves from 2 failed/1 passed at the base revision to 3 passed at the head.</p></div>
+    <div class="r-comment-body"><p>A resume now launches the command the flight layer resolves for its backend when the pointer's recorded path no longer resolves (and records it as `launched_command` beside the recorded `command`), while a recorded path that still resolves launches unchanged and a backend resolving nowhere is still refused; the gate arm moves from 2 failed/1 passed at the base revision to 3 passed at the head.</p></div>
+</div>
+<div class="r-comment" data-section="s1" data-id="c-close-s1" data-who="reckon-build" data-when="2026-12-14T07:59:33.818879+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T064749737151-a-run-recovers-without-a-hand-edit-s1 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s1">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
