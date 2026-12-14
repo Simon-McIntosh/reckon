@@ -19,7 +19,7 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
@@ -383,6 +383,28 @@
       without a landing is still refused, naming the file.</p>
     <p><strong>Negative control.</strong> Treating every missing run record as a refusal makes the landed case refuse
       again, and the test fails.</p>
+    <h2 id="s21">§21 — Two review promotions that interleave on one plan both finish</h2>
+<section data-reckon="section" data-id="s21" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p>After §16 landed, two review promotions of this plan's runs met on 14 December. The s20 review's promotion
+      committed the plan with its comment at 20:16Z. The s19 review's promotion, whose snapshot predated that commit,
+      wrote its own comment and then refused at 20:17Z with <em>plan content changed after the snapshot; preserving the
+      other writer's plan</em>. The bytes on disk held the s20 comment re-rendered at a different place beside the new
+      s19 comment, so they were neither the committed plan, the case §16 adopts, nor the committed plan with comments
+      appended. The ledger row was written while the comment and review record stayed uncommitted and the pointer
+      live, until the coordinator committed them by hand. The s20 run's own acceptance met the same refusal minutes
+      later and was finished only by the landing's finish pass.</p>
+    <p><strong>Deliverable.</strong> A promotion finishes when the plan on disk holds the committed plan's content
+      and comments plus this run's own comment, however the committed comments are ordered: its comment and record are
+      committed, its pointer is retired, and every comment the other writer committed is kept. A plan carrying an
+      authored change that no writer recorded is still refused.</p>
+    <p><strong>Done when</strong> a test in a temporary repository promotes reviews of runs on two sections of one
+      plan, takes the second promotion's snapshot before the first commits, lets the first commit its comment, and
+      then has the second write its own comment so that the first's committed comment sits at a different place in
+      the bytes on disk. At the dispatch base the second promotion refuses with that message and leaves its comment
+      uncommitted. At the head both comments are committed, both pointers are gone, and no plan or record file is left
+      modified. In the same file a plan whose prose carries an unrecorded authored change is still refused.</p>
+    <p><strong>Negative control.</strong> Adopting only bytes equal to the committed plan, or the committed plan with
+      comments appended, makes the second promotion refuse again, and the test fails.</p>
     <section data-reckon="decisions" id="decisions" class="r-decisions">
 <h2><span class="sec">§</span> Decisions</h2>
 <div class="r-dec" data-key="qualified-target-owner" data-choice="withdraw" data-by="reckon coordinator" data-when="2026-12-14">
