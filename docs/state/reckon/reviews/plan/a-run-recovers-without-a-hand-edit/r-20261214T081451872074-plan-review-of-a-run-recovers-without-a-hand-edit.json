@@ -1,0 +1,57 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-14T08:19:36Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:209",
+      "id": "done_when-1",
+      "reason": "the head arm cannot pass until either the fixture also carries a live harness record for that session or the deliverable says the reachability gate is part of the answer the three surfaces share, and without one of those the worker meets a failure the plan does not explain.",
+      "text": "\u00a79's head arm requires the automatic lost-session pass to treat the census-running session as running, but the pass also keeps a coordinator only when `_session_reachability` answers True for it (`lost_session_work.py:541`), and that answer comes from a harness session record (`harness_sessions.addresses`, keyed off `sessionId` and a live pid) which the fixture's \"census host is live and owned by it\" does not supply \u2014 the same pass will keep excluding the session after the dispatching-now filter is corrected.",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-run-recovers-without-a-hand-edit.html:24",
+      "id": "wiring-1",
+      "reason": "the machine field the wiring rule reads is `plan-section-depends-on`, which is correct; the sentence is prose a later reader could be misled by, and correcting it is a one-line edit the author can take or decline.",
+      "text": "`plan-standalone` still states \"nothing waits on its evidence\" while `plan-section-depends-on` declares three waits (s6 on s1, s7 on s2, s9 on s5), and s9 consumes s5's landed running answer, so the sentence now contradicts the plan's own wiring.",
+      "type": "wiring",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49",
+  "plan_fingerprint": "90e645896f4bf72eeadfd659995d7be11beaa51cce81ccf419c5bc1505659e6b",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 8,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261214T081451872074-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "08fcf2ad17fbdcf3c0745a3f940a75cc08e8ae2d",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 `tests/test_a_resume_follows_the_launchers_move.py` resolves at the head and not at `2f7976dbbe`, and `tests/test_a_statistical_control_stands_as_a_control_check.py` is the file an unlanded s2 head carries, named as the log named it; `tests/test_a_live_session_takes_over_an_ended_sessions_plan.py` that \u00a79 keeps passing resolves and holds four tests.",
+    "done_when": "a finding \u2014 \u00a79's head arm expects the automatic lost-session pass to treat a census-running coordinator as running, but the fixture gives that session no harness record and the pass gates adoption on the harness-reachability answer as well.",
+    "evidence_paths": "pass \u2014 \u00a78 cites the base revision and the arm logs it read; the review's own report sits under the run's report directory, and no gate evidence is written to a scratch path.",
+    "naming": "pass \u2014 no plan labels, gate IDs, ticket numbers or changelog prose in the changed text; `session_running` and the census names are mechanism names.",
+    "reasoning": "pass \u2014 \u00a78's cause now matches the arm logs (the wider population the armed command names is never split by revision; the s2 log at `2f7976dbbe` names the head-only file repository-relative in that population and exits 4), and \u00a79's two premises check out in the code (`plan_coordinator.py:314` defines the dispatching-now reading that `lost_session_work.py:541` filters on; `lost_sessions.session_running` is defined and called nowhere, colliding by name with `fleet_supervisor.session_running`).",
+    "single_goal": "pass \u2014 \u00a78 states one repair (every file an armed command names is judged per arm revision) and \u00a79 one (the automatic pass reads the same running answer), each with its own negative control.",
+    "wiring": "a finding \u2014 s9 declares depends-on s5 (now done) and the declarations match the section states, but the plan's `plan-standalone` sentence still says nothing waits on the plan's evidence."
+  },
+  "section_digests": {
+    "_document": "bc13fbbd877923d06a821273ddf9759a8c18189a54f777a3d3445df3ad8f599e",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "a01f0882776bc88bb9081c582f83058fdace75dda93437160a2bb416fdfb84c1"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-14T08:23:33.638533+00:00",
+  "total": null
+}
