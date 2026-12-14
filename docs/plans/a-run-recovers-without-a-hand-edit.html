@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;implementable&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="59">
+<meta name="plan-version" content="60">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -346,7 +346,7 @@
     <p><strong>Negative control.</strong> Restoring the current help text makes the help and the refusal disagree, and
       the test fails.</p>
     <h2 id="s19">§19 — A landing's first population arm is sized from the project's history</h2>
-<section data-reckon="section" data-id="s19" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s19" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§12 sizes a population arm from a per-file rate, but on 14 December the landings of s14 and s16 both submitted
       their population base arms, 222 and 223 files at eight workers, under the 1,800 s floor, and both were cancelled
       at that bound. Each measurement records an estimated cost of zero, which is the reading of an arm sized with no
@@ -497,7 +497,10 @@
     <div class="r-comment-body"><p>§19 review — parsed record scoring goal_fidelity 18, evidence 17, scope_discipline 16, durability 16, fit 19, reuse 15 (total 101) over reviewed_base_sha 3e748350da78782b29861b3d355369838742acd3 and reviewed_head_sha 740f88c256a8396e347e77c3a6fc02ecbbf83fba; the node's gate re-ran green (2 passed, EXIT=0) at the head and the declared mutation reddened the same arm at the 1.0 s floor; three non-blocking findings (the declared s19 evidence fragment was not written, _carries_a_rate repeats landing_measure's rate predicate, and the head gate log stamps the dispatch base as its revision), none of which holds the landing.</p></div>
 </div>
 <div class="r-comment" data-section="s19" data-id="c-run-r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19" data-who="reckon-build" data-when="2026-12-14T20:08:16.606Z">
-    <div class="r-comment-body"><p>§19 — a landing writes the per-file rate its population arms measured into one record per project under the crew home, and every path that measures a landing (the pass, a coordinator&#x27;s hand landing, a grouped delivery) sizes a run&#x27;s first population arm from that record; measured through the landing pass on a 220-importer project at 0.1 s/file with an 8-worker arm, the first population arm at the head is submitted with 8 workers under a 5.5 s bound against an estimated 2.75 s, where at the dispatch base the same arm is submitted at the 1.0 s floor.</p></div>
+    <div class="r-comment-body"><p>§19 — a landing writes the per-file rate its population arms measured into one record per project under the crew home, and every path that measures a landing (the pass, a coordinator's hand landing, a grouped delivery) sizes a run's first population arm from that record; measured through the landing pass on a 220-importer project at 0.1 s/file with an 8-worker arm, the first population arm at the head is submitted with 8 workers under a 5.5 s bound against an estimated 2.75 s, where at the dispatch base the same arm is submitted at the 1.0 s floor.</p></div>
+</div>
+<div class="r-comment" data-section="s19" data-id="c-close-s19" data-who="reckon-build" data-when="2026-12-14T21:06:59.495449+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T194101801777-a-run-recovers-without-a-hand-edit-s19 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s19">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s2" data-id="c-run-r-20261214T065954104109-review-of-a-run-recovers-without-a-hand-edit-s2-83cf85c21fe7" data-who="reckon-build" data-when="2026-12-14T07:12:33.828Z">
     <div class="r-comment-body"><p>review record stored for run r-20261214T064757641161-a-run-recovers-without-a-hand-edit-s2 at 83cf85c21fe7, parsed, six dimensions 108/120, two non-blocking findings</p></div>
