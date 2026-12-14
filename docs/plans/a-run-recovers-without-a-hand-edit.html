@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;implementable&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s13&quot;:&quot;implementable&quot;,&quot;s14&quot;:&quot;implementable&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;implementable&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="49">
+<meta name="plan-version" content="50">
 <meta name="plan-modified" content="2026-12-14">
 </head>
 <body>
@@ -343,7 +343,7 @@
     <p><strong>Negative control.</strong> Restricting §4's handling to implement landings makes the review case stop
       again, and the test fails.</p>
     <h2 id="s17">§17 — A landing's armed arm is sized like its population arm</h2>
-<section data-reckon="section" data-id="s17" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s17" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>§12 sizes a landing's population arms from their cost. On 14 December the lander, reloaded onto §12's code,
       measured s7's population on <code>rigel</code> under a five-hour bound and finished it, while its armed arm over
       the same files still ran one file at a time on the one-hour partition under the flat 30-minute bound and was
@@ -440,7 +440,10 @@
     <div class="r-comment-body"><p>Re-review of the delta r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 gained since b40ae328d9 (7d1f576301 repairs the single-file bound at reckon/crew/landing_measure.py:4331, 36852b87dd and 251e75ba33 record it and both suite arms) scores 19/16/17/14/18/19 with 0 added failures from the recorded arms (14 failed/652 passed at base, 13 failed/653 passed at the repair head, differing only by this node's own case); the gate re-ran green at 251e75ba33 (2 passed, EXIT=0), the declared flat-timeout mutation reddened the case (1 failed, EXIT=1), and two non-blocking findings remain: the fragment still misstates a history-priced pair as unchanged, and the repaired single-file branch has no committed test.</p></div>
 </div>
 <div class="r-comment" data-section="s17" data-id="c-run-r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17" data-who="reckon-build" data-when="2026-12-14T16:02:10Z">
-    <div class="r-comment-body"><p>A landing&#x27;s multi-file armed pair is now sized with the importer population&#x27;s own minimum worker count, so with no recorded rate both the armed pair and the population arm are submitted with `-n 8`, the same 1,800 s bound and the same partition (`1 passed in 1.85s`, EXIT=0); leaving the armed pair on the flat timeout reddens the case (`1 failed in 2.17s`, EXIT=1). A single-file arm keeps a bound sized from its own cost, so the isolated re-run of one added failure is not pinned to the floor: the bound a 3,000 s serial cost reads is `(2, 3000.0)` with the repair and `(8, 1800.0)` without it.</p></div>
+    <div class="r-comment-body"><p>A landing's multi-file armed pair is now sized with the importer population's own minimum worker count, so with no recorded rate both the armed pair and the population arm are submitted with `-n 8`, the same 1,800 s bound and the same partition (`1 passed in 1.85s`, EXIT=0); leaving the armed pair on the flat timeout reddens the case (`1 failed in 2.17s`, EXIT=1). A single-file arm keeps a bound sized from its own cost, so the isolated re-run of one added failure is not pinned to the floor: the bound a 3,000 s serial cost reads is `(2, 3000.0)` with the repair and `(8, 1800.0)` without it.</p></div>
+</div>
+<div class="r-comment" data-section="s17" data-id="c-close-s17" data-who="reckon-build" data-when="2026-12-14T16:31:19.949728+00:00">
+    <div class="r-comment-body"><p>Landed r-20261214T150126715799-a-run-recovers-without-a-hand-edit-s17 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s17">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s18" data-id="c-run-r-20261214T152718202388-review-of-a-run-recovers-without-a-hand-edit-s18-e8c5feb114ab" data-who="reckon-build" data-when="2026-12-14T15:32:47.373Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T150129072952-a-run-recovers-without-a-hand-edit-s18 at head e8c5feb114ab: §18's deliverable is met — one SUITE_DELTA_WAIVER_RULE constant is embedded verbatim in the crew complete help and both refusals, behaviour unchanged, the new test reads the rendered help, the no-waiver refusal and both promotions (matched pair waived with added_failure_ids ["tests/test_one.py::test_new"] and empty waiver_covered_fields; arm-mismatch waived as unmeasured), gate 9 passed EXIT=0 re-run at the reviewed head, negative control red at the help assertion EXIT=1, 0 added failures; scores 19/18/18/17/19/18, three non-blocking findings (constant-vs-help assertion independence, added_failure_ids compared to its own input, broad-arm logs carry no revision header).</p></div>
