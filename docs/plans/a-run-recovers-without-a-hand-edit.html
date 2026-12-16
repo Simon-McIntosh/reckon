@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s24&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="72">
+<meta name="plan-version" content="73">
 <meta name="plan-modified" content="2026-12-16">
 </head>
 <body>
@@ -440,7 +440,7 @@
     <p><strong>Negative control.</strong> Dropping the classifier's detail from the duty makes the head case omit the
       undeclared path again, and the test fails.</p>
     <h2 id="s24">§24 — A population measurement moved to the long partition finishes there</h2>
-<section data-reckon="section" data-id="s24" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s24" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 16 December the landing pass measured s21's importer population, 235 files. The first attempt, on the short
       partition, ran its base arm in 26 minutes and was cancelled at the job's 30-minute limit during the head arm.
       The pass then submitted a second attempt to rigel with a job bound of 18000 s. Inside that job the base arm still
@@ -630,6 +630,15 @@
 <div class="r-comment" data-section="s23" data-id="c-close-s23" data-who="reckon-build" data-when="2026-12-16T01:37:01.427016+00:00">
     <div class="r-comment-body"><p>Landed r-20261216T002520896893-a-run-recovers-without-a-hand-edit-s23 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s23">evidence</a></p></div>
 </div>
+<div class="r-comment" data-section="s24" data-id="c-run-r-20261216T061302970302-review-of-a-run-recovers-without-a-hand-edit-s24-f300996555fd" data-who="reckon-build" data-when="2026-12-16T06:18:52.562Z">
+    <div class="r-comment-body"><p>A parsed landed-rubric review of r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24 at head f300996555 scores 19/16/18/19/18/16, records zero added failures, re-runs the named gate green and the declared control red, and files two non-blocking findings: the base arm fails one branch earlier than the done_when's base clause states, and every terminal job state is recorded as a full-bound timeout. Neither holds the node.</p></div>
+</div>
+<div class="r-comment" data-section="s24" data-id="c-run-r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24" data-who="reckon-build" data-when="2026-12-16T06:12:35.193Z">
+    <div class="r-comment-body"><p>A measurement whose scheduler job ends now leaves a note naming the files, workers and bound of the arm that was running, and the landing pass turns the ended job into a stored measurement priced at that bound, so the retry is sized from the attempt that timed out instead of from nothing, and the ended-job refusal is environmental so the head is measured again; the recorder in the new landing test shows job 43000 ended on all_debug at a 00:50:00 bound with a 234-file population arm costing 2925 s against a 300 s arm bound, the retry as job 43001 on rigel whose 234-file arms carry a 6000 s bound inside its 03:20:00 job, and the landed record holding all 235 population files with a non-zero estimate, 2 passed.</p></div>
+</div>
+<div class="r-comment" data-section="s24" data-id="c-close-s24" data-who="reckon-build" data-when="2026-12-16T06:54:09.791112+00:00">
+    <div class="r-comment-body"><p>Landed r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s24">evidence</a></p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261214T083305279309-review-of-a-run-recovers-without-a-hand-edit-s3-dec7489c5907" data-who="reckon-build" data-when="2026-12-14T08:39:02.084Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3 at dec7489c5907dbd7abb502cdce486ff8ff35c7eb against base cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49: goal_fidelity 19, evidence 16, scope_discipline 19, durability 19, fit 18, reuse 17 (total 110/120), 0 added failures, two non-blocking findings (stale base-arm/control logs vs the committed test at line 190; triplicated refusal prose across the three callers); the gate re-ran green and the declared mutation reddened.</p></div>
 </div>
@@ -695,12 +704,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-14T08:56:19.045195+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s24" data-id="c-run-r-20261216T061302970302-review-of-a-run-recovers-without-a-hand-edit-s24-f300996555fd" data-who="reckon-build" data-when="2026-12-16T06:18:52.562Z">
-    <div class="r-comment-body"><p>A parsed landed-rubric review of r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24 at head f300996555 scores 19/16/18/19/18/16, records zero added failures, re-runs the named gate green and the declared control red, and files two non-blocking findings: the base arm fails one branch earlier than the done_when's base clause states, and every terminal job state is recorded as a full-bound timeout. Neither holds the node.</p></div>
-</div>
-<div class="r-comment" data-section="s24" data-id="c-run-r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24" data-who="reckon-build" data-when="2026-12-16T06:12:35.193Z">
-    <div class="r-comment-body"><p>A measurement whose scheduler job ends now leaves a note naming the files, workers and bound of the arm that was running, and the landing pass turns the ended job into a stored measurement priced at that bound, so the retry is sized from the attempt that timed out instead of from nothing, and the ended-job refusal is environmental so the head is measured again; the recorder in the new landing test shows job 43000 ended on all_debug at a 00:50:00 bound with a 234-file population arm costing 2925 s against a 300 s arm bound, the retry as job 43001 on rigel whose 234-file arms carry a 6000 s bound inside its 03:20:00 job, and the landed record holding all 235 population files with a non-zero estimate, 2 passed.</p></div>
 </div>
 </section>
 </main>
