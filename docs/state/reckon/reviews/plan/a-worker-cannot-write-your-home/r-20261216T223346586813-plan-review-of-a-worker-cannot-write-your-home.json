@@ -1,0 +1,81 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-16T22:34:24Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-worker-cannot-write-your-home/r-20261216T223346586813-plan-review-of-a-worker-cannot-write-your-home/plan.html:1613",
+      "id": "wiring-1",
+      "reason": "every prior implementable section reached dispatch through a followup carrying its /reckon-build invocation (\u00a719, \u00a720/\u00a721 and \u00a724 were all repaired this way), so without one \u00a725 has no scheduled entry and the plan's remaining work is invisible to the roadmap.",
+      "text": "\u00a725 is declared implementable in plan-section-declarations (:26), but it is the only work left on the plan and no followup carries it \u2014 the list ends at f-awcwyh-024 and '\u00a725' appears exactly once in the snapshot, at the section's own heading \u2014 so the plan's own routing record names nothing for the section that must run next",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-worker-cannot-write-your-home/r-20261216T223346586813-plan-review-of-a-worker-cannot-write-your-home/plan.html:26",
+      "id": "wiring-2",
+      "reason": "an open followup recommending a section the plan calls done either redispatches finished work or leaves the landed outcome unrecorded, and one of the two records must be corrected for the plan to state what actually shipped.",
+      "text": "_document declares s24 done, while f-awcwyh-024 (:1829) remains data-status=\"open\" and still recommends '/reckon-build a-worker-cannot-write-your-home \u00a724', so the declaration list and the followup list disagree about the same section",
+      "type": "wiring",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-worker-cannot-write-your-home/r-20261216T223346586813-plan-review-of-a-worker-cannot-write-your-home/plan.html:1498",
+      "id": "reasoning-1",
+      "reason": "the plan now asserts a completion its own cited evidence contradicts, and a later reader cannot tell whether the arm was retired by a decision, satisfied since, or simply declared done.",
+      "text": "_document flips \u00a76 to done, but \u00a76's done-when requires 'the codex pause is lifted' and the plan's own attached comment at :2363 records that clause as unmet ('The third arm \u2014 lifting the codex pause \u2014 is not met: decision aeba5ccd keeps the pause'), with no later comment recording it met",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "b221f35f9addb215d22f33abeebfd3c01b1d7bc6",
+  "plan_fingerprint": "b47793a4a0072994b9fd68bc46f19413b92bb88ddefa61ee9be835c715ff8033",
+  "plan_slug": "a-worker-cannot-write-your-home",
+  "plan_version": 258,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261216T223346586813-plan-review-of-a-worker-cannot-write-your-home",
+  "reviewed_blob_sha": "e4e218d9fab552d0f4072e1b78090c67eca4ad6e",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited run directory ~/.config/reckon/crew/runs/r-20261216T200001782518-body-316l-sized resolves with 5,773 entries (find -maxdepth 1), matching the section's own figure; reckon/nested_launch.py and reckon/_worker_fence.py both exist; the test file is declared new.",
+    "done_when": "pass \u2014 \u00a725's done-when names two measurable arms (the composed fence's total argv word count equal for 10,000-entry and 10-entry directories; review-records/ writable vs every other entry refusing a write) and a negative control that must fail at the base revision with bwrap's argument-limit message.",
+    "evidence_paths": "pass \u2014 \u00a725 names its gate host (all_debug, each arm over its own tree), its new test file and its write paths; no scratchpad or node-local temporary path is used as an evidence location, and the run-directory evidence other sections cite is on GPFS.",
+    "naming": "pass \u2014 \u00a725's title and its test name carry no plan label, stage name, ticket number or version tag, and no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a725's reasoning holds (the 5,773-entry count times three arguments per entry gives the section's ~17,300, and 9,000/3 gives its ~2,800-entry threshold), but _document now declares \u00a76 done while \u00a76's own attached comment records its third done-when clause as unmet.",
+    "single_goal": "pass \u2014 \u00a725's arms (entry-count independence, write/refuse, base-revision control, one live review) all measure the one deliverable: a review fence that launches whatever its reviewed run directory holds.",
+    "wiring": "a finding \u2014 \u00a725 is declared implementable at plan.html:26 but no followup carries it (grep '\u00a725' over the snapshot returns only its own heading), and \u00a724 is declared done while f-awcwyh-024 (plan.html:1829) is still open recommending it."
+  },
+  "section_digests": {
+    "_document": "ccdd69b256f50aabceb393f0b9765a1b47377a3183154ced0a5f016a3fdc89b8",
+    "s1": "20aea2196f748a0a26dcd8c4f13a51e89056dc090927dcbf7c88e3384e3a5ab4",
+    "s10": "c5c7fe720643fd4e73b5f1c9fff30c26f8357f46808e3b91eb33b5271d3a19bc",
+    "s11": "f2f305292dacd47d88930479053d919c6bce05b3f863e60a502ce40a2b1c1239",
+    "s12": "bcbf84b314096bf944f58481d98177c11ed6732c763472dc6bc259bc0ad8f54e",
+    "s13": "274d2cd914af10830f75d7ac253c9a1833d25cf9ac0e37e28c0c48ba60b77628",
+    "s14": "fcefb6cd20b26029bf0d8c785373a493532289cca9f2b4b01a93bf7b4ef7c19a",
+    "s15": "2d4c8c79a854bdbb21757053e30b9cf1366a1b627dc8c8ef6e7760cb15af06a2",
+    "s16": "f2c003eb41a15d4a475407c4f28b7405bf87620a7ee1c9732c823c0bd535923c",
+    "s17": "2d2d08c8567a83cca3bdd3a30b5cca94fa8e377c6e1552aed6dfb8e1d15db707",
+    "s18": "8f63d2e9144312cbecd9a2f55a3526ba207f322d3d1f237392b076ed1b4abf53",
+    "s19": "19da2176124b0de549bb7c585cc22ee853204ec373eb89082871457fa89862bf",
+    "s2": "dfbb662d3da9aa4d3d153e8d2cd5e2c614534034829ebd298f56063c2150b8b6",
+    "s20": "0e83d5fb9828cc778802066bff24b452e47586b9a89ef3f93a84aaed1fe3cb99",
+    "s21": "dca32e63251fb5b4cd4bc5d1f524afc97180a85eaba73e88b4b62111045239dd",
+    "s22": "ef5b9c4c529863e2e86cecfa7d84a4924ba83f404bdc9ca035f4819836210b4d",
+    "s23": "ab07a99f68b5d4dbe39f548e45b055fcc2611d7773c1283d19ef18f4840969cf",
+    "s24": "1c6ea02d6c7e69d70e086f7d431769fb7a63a0c9bebf7741b05079af12687f24",
+    "s25": "a3b5ff36fdd0c23ec2c61c4ddb3a68ef4b0a8bc151169365526f5e5293fc9cc9",
+    "s3": "8a798e91551442bdcf324bf0e8f2801e9ced17b35f45f3867f8314e98619dde9",
+    "s4": "b249a7c0cf7296d1b03a7dcdc45216481b546ee13550784bcaabea3f34abe51d",
+    "s5": "b591d224f29bac0f9b5918e6ee3a87b55260f3424887d057e5a8bec79aec03b1",
+    "s6": "a2ea9ae61376b301400c70bae6a0060a2a2abf072b89cbf83a102cea2ab5f3b4",
+    "s7": "b363364b7464f2f7c7af654833037ddd56f6af79fd55aa44a6d3327083f626a5",
+    "s8": "af9d785f0f9f36ee58ec7010366aec4f06efdf850c84cf4ce0619311174d54dd",
+    "s9": "131001034a4d533c7f8c0beb295eb3570f2b7e1fc7853a1a09da023955ff5c4d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T22:38:52.253382+00:00",
+  "total": null
+}
