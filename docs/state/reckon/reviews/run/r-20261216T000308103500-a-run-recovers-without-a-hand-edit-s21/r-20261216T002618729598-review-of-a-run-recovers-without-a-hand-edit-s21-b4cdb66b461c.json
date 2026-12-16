@@ -1,0 +1,71 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion.py:_commit_with_plan_snapshot",
+    "reckon/crew/promotion.py:_adopt_a_plan_edited_after_the_snapshot"
+  ],
+  "completed_at": "",
+  "control_check": "adopting only bytes equal to the committed plan, or the committed plan with comments appended: reddened - gate-base.log at 51a001cfed28f768abe3257903c55f633205bfc2 fails test_two_review_promotions_interleave_on_one_plan with 'plan content changed after the snapshot; preserving the other writer's plan' (1 failed, 2 passed, EXIT=1), and the in-file control at tests/test_two_review_promotions_interleave_on_one_plan.py:289 reproduces the refusal under the same restricted adoption.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-16T00:29:17Z",
+  "findings": [
+    {
+      "file": "reckon/crew/promotion.py",
+      "line": 2341,
+      "severity": "non-blocking",
+      "text": "non-blocking: _comments_without_section_order re-implements the structural plan comparison the repository already owns at reckon/crew/promotion_scope.py:2354 (_plan_differs_only_by_the_stores_own_writes with _strip_store_owned_content and _collapse_inter_tag) instead of extending it, and _comment_fields at promotion.py:2375 re-derives the four fields reckon/_plan_html.py:1468 _comment_identity already compares; both owners are already imported into this module."
+    },
+    {
+      "file": "reckon/crew/promotion.py",
+      "line": 2421,
+      "severity": "non-blocking",
+      "text": "non-blocking: the two documents' parsed soups are compared without _collapse_inter_tag, so any inter-tag whitespace difference outside the removed comment records reads as an authored change and refuses - the same class of brittleness this node exists to remove, and the collapsing helper is already imported at promotion.py:4925."
+    }
+  ],
+  "findings_answered": [],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_two_review_promotions_interleave_on_one_plan.py at b4cdb66b461c79c678501aca3870f1cb9a2315aa: passed - 3 passed in 3.06s, EXIT=0.",
+  "item_verdicts": {
+    "diff": "read commit by commit: 65f1bbc9c2 adds 106 lines of promotion.py and a 321-line test, b4cdb66b46 adds the 30-line evidence fragment; nothing else is touched.",
+    "done_when": "the done_when names a test that takes the second snapshot before the first commits and has the second write over the first's bytes; that test is tests/test_two_review_promotions_interleave_on_one_plan.py:249 and its base and head results are both recorded in gate-base.log and gate-head.log.",
+    "goal": "the node's goal is that two review promotions interleaving on one plan both finish; reckon/crew/promotion.py:2385 recognises the committed content plus both comments, and tests/test_two_review_promotions_interleave_on_one_plan.py:249 exercises exactly that interleave.",
+    "manifest": "read; status complete, commits 65f1bbc9c2 and b4cdb66b46, gate command and both arm logs named, with a negative_control_note that matches the file it names.",
+    "write_paths": "the manifest declares docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s21.html and the figures directory; the evidence fragment lands there and the two source paths are mergeable files a node never declares."
+  },
+  "justifications": {
+    "durability": "tests/test_two_review_promotions_interleave_on_one_plan.py:249 fails at the dispatch base with the exact refusal (gate-base.log, 1 failed/2 passed, EXIT=1) and passes at the head, so it reddens on the regression it guards.",
+    "evidence": "the base-arm and head-arm logs (gate-base.log, gate-head.log) carry revision, tree, literal command and a closing EXIT= line, and the head-arm assertions at tests/test_two_review_promotions_interleave_on_one_plan.py:258-273 read HEAD through git rather than the run's own summary.",
+    "fit": "reckon/crew/promotion.py:2341 follows the module's helper idiom but its name describes an ordering tolerance while the function actually removes the comment records from the comparison.",
+    "goal_fidelity": "reckon/crew/promotion.py:2385 _landing_comments_meet_head lets a promotion finish on a document holding HEAD's content, every committed comment and only its own, which is the goal stated for \u00a721.",
+    "reuse": "reckon/crew/promotion.py:2341 re-implements the parse-and-strip plan comparison owned by reckon/crew/promotion_scope.py:2354 without extending it, and promotion.py:2375 re-derives reckon/_plan_html.py:1468 _comment_identity's four fields.",
+    "scope_discipline": "the diff 51a001cf..b4cdb66b changes only reckon/crew/promotion.py, the new test file and the declared evidence fragment; no plan, state or figure path is touched."
+  },
+  "negative_control_note": "the declared mutation is realised two ways in the run: the dispatch-base revision is exactly the plain-shape-only adoption (gate-base.log), and the third case in the test file applies the restriction to the head code and asserts the refusal.",
+  "project": "reckon",
+  "raw_text": "see the emission lines in the manifest",
+  "rederived_number": "the run claims '3 passed, EXIT=0' at the head and '1 failed, 2 passed, EXIT=1' at the base; re-derived by re-running the gate at b4cdb66b46 (3 passed in 3.06s, EXIT=0, /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T002618729598-review-of-a-run-recovers-without-a-hand-edit-s21-b4cdb66b461c/gate-rerun-review.log) and by reading the run's own gate-head.log and gate-base.log tail lines, which carry the same two figures.",
+  "review_run_id": "r-20261216T002618729598-review-of-a-run-recovers-without-a-hand-edit-s21-b4cdb66b461c",
+  "reviewed_base_sha": "51a001cfed28f768abe3257903c55f633205bfc2",
+  "reviewed_head_sha": "b4cdb66b461c79c678501aca3870f1cb9a2315aa",
+  "reviewed_run_id": "r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 17,
+    "fit": 16,
+    "goal_fidelity": 19,
+    "reuse": 5,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T00:36:32.205513+00:00",
+  "total": 94
+}
