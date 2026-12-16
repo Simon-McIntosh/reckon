@@ -1,0 +1,70 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/recovery_review_dispatch.py:6058",
+    "reckon/crew/resumption.py:3451"
+  ],
+  "completed_at": "",
+  "control_check": "dropping the classifier's detail from the duty (removing the scope branch from the unrequested-review reason): reddened \u2014 negative-control.log at 041a40bb records '1 failed, 1 passed in 1.32s', EXIT=1, failing only test_a_run_held_for_its_scope_names_the_path_and_the_widen_command at the assertion on the scope finding, while test_a_run_held_for_another_reason_keeps_its_own_reason stays green.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-16T00:54:13Z",
+  "findings": [
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 5862,
+      "severity": "non-blocking",
+      "text": "non-blocking: SCOPE_HOLD_DETAIL_PREFIX restates the scope-finding prefix that reckon/crew/dispatch_sessions.py:474 writes and :580 enumerates; nothing ties the two, so a rewording of the audit's finding would silently stop the duty naming the hold."
+    },
+    {
+      "file": "reckon/crew/recovery_review_dispatch.py",
+      "line": 5881,
+      "severity": "non-blocking",
+      "text": "non-blocking: the phase=='blocked' detail branch is not reached by either added test \u2014 the audit writes orientation_check beside the detail, so the first branch always returns first \u2014 leaving an untested path that reads as coverage of the blocked-pointer case."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_delivered_run_is_reviewed_within_minutes.py tests/test_every_delivered_run_gets_its_review.py tests/test_scoring_dispatches_its_review.py tests/test_a_scope_finding_names_its_remedy.py tests/test_a_scope_held_run_names_its_paths.py at 9379411af81c15e11a3a5d6021332373afd02b00: passed \u2014 21 passed in 92.04s, EXIT=0.",
+  "item_verdicts": {
+    "diff": "read commit by commit from 29a2f8ee84; the source change is _scope_hold_detail plus one branch in _unrequested_reason, with the test and the evidence fragment, and nothing else.",
+    "done_when": "tests/test_a_scope_held_run_names_its_paths.py:180-214 asserts the duty names the refusal, pyproject.toml and the exact widen command and that the next pass dispatches after widen; :217-240 keeps a measurement run's own reason, and the base arm reddens the scope case.",
+    "goal": "the node's goal is that the duty for a run held for its write scope names the cause, the undeclared paths and the widen command; reckon/crew/recovery_review_dispatch.py:5914-5916 returns the audit's own finding as the duty reason, matching the section text at docs/plans/a-run-recovers-without-a-hand-edit.html:426-430.",
+    "manifest": "read complete with four commits, the five-file gate command and three logs whose printed summaries match the manifest's artifact counts.",
+    "write_paths": "the declared evidence fragment is delivered; the two other paths are mergeable source and test files, which the brief places in scope rather than outside it."
+  },
+  "justifications": {
+    "durability": "tests/test_a_scope_held_run_names_its_paths.py:196 reddens when the scope branch is removed, as negative-control.log at 041a40bb records, so the assertion fails on the regression it guards.",
+    "evidence": "tests/test_a_scope_held_run_names_its_paths.py:196-204 asserts the duty text the done_when names, and gate.log, base-arm.log and negative-control.log each carry a header and a bare EXIT line.",
+    "fit": "reckon/crew/recovery_review_dispatch.py:5859-5887 follows the module's constant-plus-helper idiom, but the added prefix constant restates wording another module owns.",
+    "goal_fidelity": "reckon/crew/recovery_review_dispatch.py:5914-5916 makes the unrequested-review reason carry the audit's own finding, which already names each undeclared path and the widen command.",
+    "reuse": "reckon/crew/recovery_review_dispatch.py:5865 reads the finding the write-time audit already stored rather than re-deriving the scope rule, though :5862 duplicates reckon/crew/dispatch_sessions.py:474's literal instead of importing it.",
+    "scope_discipline": "the diff touches only reckon/crew/recovery_review_dispatch.py, tests/test_a_scope_held_run_names_its_paths.py and the declared evidence fragment; no plan, state or shared index file is modified."
+  },
+  "negative_control_note": "the declared mutation removes the scope branch from the unrequested-review reason; negative-control.log shows only the scope case reddening, with the measurement case still green, which is the declaration's claim.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node's goal is that the duty for a run held for its write scope names the cause, the undeclared paths and the widen command; reckon/crew/recovery_review_dispatch.py:5914-5916 returns the audit's own finding as the duty reason, and the section text at docs/plans/a-run-recovers-without-a-hand-edit.html:426-430 asks for exactly that.\nVERDICT done_when: the done_when names one test file delivering a run with one declared and one undeclared path into a temporary crew home; tests/test_a_scope_held_run_names_its_paths.py:180-214 asserts the duty names the refusal, pyproject.toml and the exact widen command, and asserts the next pass dispatches after the widen, while :217-240 keeps a measurement run's own reason.\nVERDICT write_paths: the node declared docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s23.html and a figure topic directory; the diff adds that fragment plus reckon/crew/recovery_review_dispatch.py and tests/test_a_scope_held_run_names_its_paths.py, which are mergeable source and test files and therefore in scope under the brief's rule.\nVERDICT manifest: read; it records status complete, the four commits, the five-file gate command, and gate.log 21 passed EXIT=0, base-arm.log 1 failed 1 passed EXIT=1, negative-control.log 1 failed 1 passed EXIT=1; the artifact counts match the logs.\nVERDICT diff: read commit by commit from 29a2f8ee84; 8b5579a7a4 adds _scope_hold_detail and the scope branch in _unrequested_reason plus the 237-line test, 041a40bb0e reformats, f569ca0225 and 9379411af8 add and then reconcile the evidence fragment; nothing outside those three paths changed.\nCALL_SITES: reckon/crew/recovery_review_dispatch.py:6058, reckon/crew/resumption.py:3451",
+  "rederived_number": "the run claims 21 passed for the head gate and 1 failed/1 passed for the base arm; re-derived by reading '21 passed in 92.50s (0:01:32)' from gate.log and '1 failed, 1 passed in 1.24s' from base-arm.log in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T002520896893-a-run-recovers-without-a-hand-edit-s23/logs/, and independently re-ran the gate at 9379411af (21 passed in 92.04s, EXIT=0).",
+  "review_run_id": "r-20261216T005340850032-review-of-a-run-recovers-without-a-hand-edit-s23-9379411af81c",
+  "reviewed_base_sha": "29a2f8ee84a0bac805737341a44d91db658e1527",
+  "reviewed_head_sha": "9379411af81c15e11a3a5d6021332373afd02b00",
+  "reviewed_run_id": "r-20261216T002520896893-a-run-recovers-without-a-hand-edit-s23",
+  "rubric": "landed",
+  "scores": {
+    "durability": 18,
+    "evidence": 18,
+    "fit": 17,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T00:59:11.182313+00:00",
+  "total": 107
+}
