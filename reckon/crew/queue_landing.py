@@ -860,6 +860,14 @@ def _is_environmental(guard: str) -> bool:
         and " arm could not run on " in text
     ):
         return True
+    if (
+        text.startswith("landing measure unreadable: ")
+        and landing_measure.JOB_ENDED in text
+    ):
+        # The scheduler ended the measurement job before it wrote its result,
+        # so the reading belongs to the host and the delivery was never read:
+        # the same head is measured again once the retry's wait has elapsed.
+        return True
     return (
         text.startswith("landing measure unreadable: ")
         and "exceeded its" in text
@@ -1385,6 +1393,136 @@ def _measurement_record(run_id: str) -> dict[str, Any] | None:
     return dict(record) if isinstance(record, Mapping) else None
 
 
+def _attempt_note(directory: Path):
+    """The note one measurement leaves about the arm it is about to run.
+
+    A measurement submitted as one scheduler job writes nothing until that job
+    returns, so a job the scheduler ends at its limit takes the whole reading
+    with it: the next attempt has no elapsed time, no file count and therefore
+    no rate to price its arms from, and it runs them under the floor again and
+    is ended the same way. The note is written before each population arm runs,
+    so the attempt that dies still names the population it read and the bound
+    it had to read it in. It is a reading of the *bound*, not of the arm's
+    cost — the arm never finished — and a later attempt treats it as the least
+    its population costs.
+    """
+
+    def note(files: int, workers: int, limit: float) -> None:
+        from reckon._store import write_json_atomically
+
+        try:
+            write_json_atomically(
+                directory / "attempt.json",
+                {
+                    "files": int(files),
+                    "workers": int(workers),
+                    "limit_seconds": float(limit),
+                },
+            )
+        except OSError:
+            # A note that cannot be written leaves the attempt exactly as it
+            # was: the retry keeps the floor rather than the landing refusing.
+            return
+
+    return note
+
+
+def _record_timed_out_attempt(
+    run_id: str, job: Mapping[str, Any], reason: str, project: str = ""
+) -> bool:
+    """Keep what a job the scheduler ended had measured, for the retry's size.
+
+    A measurement job that is cancelled at its time limit leaves no result, so
+    nothing of the attempt reaches the run's record and the retry is sized at
+    zero. What the attempt did leave is the note it wrote before its arm ran,
+    naming the population it was reading and the workers it read with, and the
+    job's own bound, which is how long it ran before the scheduler ended it.
+    Recorded as a population arm, that pair prices the retry's arms from what
+    the timed-out attempt cost, so the retry is submitted above the floor that
+    ended it instead of under the same floor again.
+    """
+    request_path = Path(str(job.get("request_path") or ""))
+    # Each attempt is submitted into a directory of its own, named when it was
+    # written, so a note in this request's directory is this attempt's note and
+    # no earlier attempt can supply one.
+    note_path = request_path.parent / "attempt.json"
+    try:
+        note = json.loads(note_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(note, Mapping):
+        return False
+    files = note.get("files")
+    workers = note.get("workers")
+    # What the attempt cost is how long the job ran before the scheduler ended
+    # it, not the arm's own bound: an arm killed by its job had been running for
+    # the whole of the job's bound, and the arm's bound says only what it was
+    # allowed. The note's bound is the fallback for a job record that kept none.
+    limit = job.get("bound_seconds") or note.get("limit_seconds")
+    if (
+        isinstance(files, bool)
+        or not isinstance(files, (int, float))
+        or files <= 0
+        or isinstance(workers, bool)
+        or not isinstance(workers, (int, float))
+        or workers <= 0
+        or isinstance(limit, bool)
+        or not isinstance(limit, (int, float))
+        or limit <= 0
+    ):
+        return False
+    arm = {
+        "command": [],
+        "exit_status": None,
+        "failure_ids": [],
+        "log_path": str(job.get("log_path") or ""),
+        "timed_out": True,
+        "elapsed_seconds": float(limit),
+        "file_count": int(files),
+        "workers": int(workers),
+        "estimated_seconds": 0.0,
+        "job_id": str(job.get("job_id") or ""),
+    }
+    record = {
+        "command": str(job.get("command") or ""),
+        "head": str(job.get("head") or ""),
+        "project": str(project or ""),
+        "execution": "slurm",
+        "suite": {},
+        "population": {"files": [], "base": arm, "head": dict(arm)},
+        "isolated": {},
+        # The attempt took no verdict, so no reader may reuse it as evidence;
+        # its arms are read for one thing only, the rate they price.
+        "unreadable": reason,
+    }
+    directory = runs.run_dir(run_id) / "landing-measure"
+    earlier = _measurement_record(run_id)
+    if earlier is not None:
+        if not str(earlier.get("unreadable") or ""):
+            # A readable record is evidence about this run, and an attempt the
+            # scheduler ended produced nothing to replace it with.
+            return False
+        known = max(
+            (
+                float(record.get("elapsed_seconds") or 0.0)
+                for _section, record in landing_measure._arm_records(earlier)
+            ),
+            default=0.0,
+        )
+        if known >= float(limit):
+            # An earlier attempt already bought a longer reading of this
+            # population; a shorter one must not shrink the retry's bound.
+            return False
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "measurement.json").write_text(
+            json.dumps(record, indent=2, sort_keys=True), encoding="utf-8"
+        )
+    except OSError:
+        return False
+    return True
+
+
 def _pass_history(
     pointers: Sequence[Mapping[str, Any]], project: str
 ) -> list[dict[str, Any]]:
@@ -1812,6 +1950,7 @@ def _measure_delivery(
                     declared_long_partition=declared_long_partition,
                     done_when=str(runs.node_field(pointer, "done_when") or ""),
                     previous=_measurement_record(run_id),
+                    attempt_note=_attempt_note(Path(logs)) if request else None,
                 )
                 measured = replace(
                     measured,
@@ -3603,6 +3742,11 @@ def _land_deliveries(settled_landings: set[str] | None = None) -> dict[str, Any]
             except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                 job = pointer.get("landing_measurement_job")
                 if isinstance(job, Mapping):
+                    # A job the scheduler ended took its result with it, but not
+                    # the note its arm left: record what the attempt read so the
+                    # retry is sized from it rather than from the floor it died
+                    # under.
+                    _record_timed_out_attempt(run_id, job, str(exc), project)
                     active_measurements.discard(run_id)
                     runs._mutate_pointer(
                         run_id,
