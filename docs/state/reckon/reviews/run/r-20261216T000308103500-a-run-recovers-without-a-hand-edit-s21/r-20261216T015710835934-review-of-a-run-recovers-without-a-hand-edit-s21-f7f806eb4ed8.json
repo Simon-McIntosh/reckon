@@ -1,0 +1,59 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/promotion.py:_commit_with_plan_snapshot",
+    "reckon/crew/promotion.py:_adopt_a_plan_edited_after_the_snapshot",
+    "reckon/crew/promotion_scope.py:_refuse_unrelated_plan_edit"
+  ],
+  "completed_at": "",
+  "control_check": "adopting only bytes equal to the committed plan, or the committed plan with comments appended: reddened - gate-base-node-2.log at 51a001cfed fails both adopting cases (test_two_review_promotions_interleave_on_one_plan and test_a_whitespace_only_difference_still_adopts) with 'plan content changed after the snapshot; preserving the other writer's plan', 2 failed/2 passed, EXIT=1, and the in-file control at tests/test_two_review_promotions_interleave_on_one_plan.py:316 reproduces the refusal under the same restriction at the head.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-16T02:00:08Z",
+  "findings": [],
+  "findings_answered": [],
+  "gate_rerun": "PYTHONPATH=$PWD /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_two_review_promotions_interleave_on_one_plan.py at f7f806eb4ed87f22a0037a5c98a9a85988de51ad: passed - 4 passed in 5.20s, EXIT=0; the manifest's 48-minute suite command was not re-run, the brief forbidding a full-suite re-run and the worker's pair recording it at 959ada8ca9 with identical ids.",
+  "item_verdicts": {
+    "diff": "read the two commits gained since the b4cdb66b46 review: 959ada8ca9 extracts the comparison and rewires both callers, f7f806eb4e updates the evidence fragment; no other path changed.",
+    "done_when": "the done_when's four conditions map to tests/test_two_review_promotions_interleave_on_one_plan.py:273 (interleave), :303 (authored-change refusal), :316 (byte-shape control) and the whitespace case at :285; the base and head node arms record both results.",
+    "goal": "the node's goal is that two review promotions interleaving on one plan both finish; reckon/crew/promotion.py:2354 recognises the committed content plus both comments and tests/test_two_review_promotions_interleave_on_one_plan.py:273 exercises it.",
+    "manifest": "read; status complete with four commits, four arm logs, baseline_suite and after_suite JSON with 43 failure ids each, and a correction comment recording a sha the coordinator repaired.",
+    "write_paths": "the manifest declares the s21 evidence fragment and a figures directory; the fragment lands there and the three source and test paths are mergeable files a node never declares."
+  },
+  "justifications": {
+    "durability": "tests/test_two_review_promotions_interleave_on_one_plan.py:285 fails at 51a001cfed beside the interleave case (gate-base-node-2.log, 2 failed/2 passed) and depends on _collapse_inter_tag at reckon/crew/promotion_scope.py:2400, so the whitespace case reddens if the shared collapse is removed.",
+    "evidence": "gate-base-node-2.log and gate-head-node-2.log carry revision, tree, module, cwd, command and a closing EXIT= line, and the two suite arms at gate-base-2.log and gate-head-2.log share 43 identical failure ids with passed rising 1679 to 1683.",
+    "fit": "reckon/crew/promotion_scope.py:2354 names the extracted function by the capability it holds and the path-level guard delegates to it at promotion_scope.py:2411, matching the module's existing delegation idiom.",
+    "goal_fidelity": "reckon/crew/promotion.py:2354 _landing_comments_meet_head now decides the interleaved document with the plan store's own content comparison, so the section deliverable holds without a private duplicate, and tests/test_two_review_promotions_interleave_on_one_plan.py:273 still exercises the interleave.",
+    "reuse": "reckon/crew/promotion.py:2354 now calls _plan_texts_match_outside_the_stores_own_writes and _plan_html._comment_identity instead of local copies, and reckon/crew/promotion_scope.py:2411 makes the path guard share the same implementation.",
+    "scope_discipline": "the delta 959ada8ca9 and f7f806eb4e touches only reckon/crew/promotion.py, reckon/crew/promotion_scope.py, the node test file and the declared evidence fragment; the promotion_scope.py change is the extraction the reuse repair required."
+  },
+  "negative_control_note": "the declared mutation is realised by the dispatch-base module (plain-shape-only adoption) in gate-base-node-2.log and by the third case in the test file at the head; both produce the identical refusal.",
+  "project": "reckon",
+  "raw_text": "see the emission lines in the manifest",
+  "rederived_number": "the run claims the two suite arms share identical failure ids and the head adds four passing node cases (1679 to 1683); re-derived 43 identical ids by sorting the FAILED and ERROR lines of gate-base-2.log and gate-head-2.log (diff empty, 43 lines each) and read '37 failed, 1679 passed, 6 errors' and '37 failed, 1683 passed, 6 errors' from those logs' summary lines.",
+  "review_run_id": "r-20261216T015710835934-review-of-a-run-recovers-without-a-hand-edit-s21-f7f806eb4ed8",
+  "reviewed_base_sha": "51a001cfed28f768abe3257903c55f633205bfc2",
+  "reviewed_head_sha": "f7f806eb4ed87f22a0037a5c98a9a85988de51ad",
+  "reviewed_run_id": "r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T02:05:33.968680+00:00",
+  "total": 111
+}
