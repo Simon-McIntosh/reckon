@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;implementable&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;done&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;done&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="69">
+<meta name="plan-version" content="70">
 <meta name="plan-modified" content="2026-12-16">
 </head>
 <body>
@@ -384,7 +384,7 @@
     <p><strong>Negative control.</strong> Treating every missing run record as a refusal makes the landed case refuse
       again, and the test fails.</p>
     <h2 id="s21">§21 — Two review promotions that interleave on one plan both finish</h2>
-<section data-reckon="section" data-id="s21" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s21" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>After §16 landed, two review promotions of this plan's runs met on 14 December. The s20 review's promotion
       committed the plan with its comment at 20:16Z. The s19 review's promotion, whose snapshot predated that commit,
       wrote its own comment and then refused at 20:17Z with <em>plan content changed after the snapshot; preserving the
@@ -583,7 +583,10 @@
     <div class="r-comment-body"><p>Independent review of the two commits r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21 gained since b4cdb66b46 (959ada8ca9 reuse refactor, f7f806eb4e evidence) at 51a001cfed..f7f806eb4e scores all six dimensions parsed (19/18/18/19/18/19), records zero added failures from the run's own suite arms whose 43 failure ids are identical at both revisions, finds both earlier reuse and comparison findings repaired with a new durable whitespace case and no defect remaining; the node gate re-ran 4 passed EXIT=0 at the reviewed head and the declared plain-shape-only adoption reddened both adopting cases at the base arm.</p></div>
 </div>
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21" data-who="reckon-build" data-when="2026-12-16T01:52:01Z">
-    <div class="r-comment-body"><p>A review promotion that writes its own landing comment after another promotion has committed the plan now finishes when the document matches the committed plan outside the plan store&#x27;s own regions, keeps every comment that plan carried, and adds only its own comment; its content comparison is the plan-write guard&#x27;s own, so an authored change still refuses and a whitespace-only difference adopts.</p></div>
+    <div class="r-comment-body"><p>A review promotion that writes its own landing comment after another promotion has committed the plan now finishes when the document matches the committed plan outside the plan store's own regions, keeps every comment that plan carried, and adds only its own comment; its content comparison is the plan-write guard's own, so an authored change still refuses and a whitespace-only difference adopts.</p></div>
+</div>
+<div class="r-comment" data-section="s21" data-id="c-close-s21" data-who="reckon-build" data-when="2026-12-16T05:18:18.997778+00:00">
+    <div class="r-comment-body"><p>Landed r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s21">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s22" data-id="c-run-r-20261216T005221752143-review-of-a-run-recovers-without-a-hand-edit-s22-d500d3e26773" data-who="reckon-build" data-when="2026-12-16T00:58:19.225Z">
     <div class="r-comment-body"><p>Independent review of r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22 at head d500d3e267: scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 19, reuse 20; one non-blocking finding (the evidence fragment's exact 1034/1035 descriptor pair is stated but never printed by the test, so it sits in no committed log); added_failure_count 0, added_failure_ids []; the node gate re-ran at d500d3e267 with 1 passed and EXIT=0, and the declared select-only mutation reddened the head case with the same ValueError the dispatch base produces.</p></div>
