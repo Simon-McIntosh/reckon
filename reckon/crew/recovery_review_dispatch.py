@@ -5152,6 +5152,24 @@ def _take_review_head_claim(
     )
 
 
+def _review_delivery_fields(
+    fields: Mapping[str, Any], reviewer_id: str
+) -> dict[str, Any]:
+    """Declare record delivery in the reviewing run before dispatch admission."""
+    paths = review_module.run_review_record_paths(
+        runs.run_dir(reviewer_id),
+        str(fields["run_id"]),
+        reviewed_head_sha=str(fields.get("head") or ""),
+        rubric=str(fields.get("rubric") or "") or None,
+    )
+    return {
+        **fields,
+        "receipt_run_id": reviewer_id,
+        "write_path": paths[0],
+        "write_paths": paths,
+    }
+
+
 def _launch_composed_review(
     record: Mapping[str, Any],
     fields: Mapping[str, Any],
@@ -5165,20 +5183,15 @@ def _launch_composed_review(
     """Launch either review subject from the shared fields and dispatch path."""
     run_id = str(record.get("run_id") or "")
     dispatch_subject = record if record.get("subject") == "plan" else run_id
-    if not dry_run and record.get("subject") != "plan":
-        from reckon.crew.stage_receipts import record_stage
-
+    if record.get("subject") != "plan":
         reviewer_id = runs.new_run_id(
             str(fields.get("node_id") or f"review-of-{run_id}")
         )
-        fields = {**fields, "receipt_run_id": reviewer_id}
-        # The receipt records that this run was asked for a review and names the
-        # attempt that asked. It is written before the lane decides, so a
-        # dispatch that is not launched still shows the request it made: the
-        # census reports a request with no launch, which is what happened. The
-        # receipt is not a pointer and is not the refused dispatch's leftovers —
-        # the composed brief and record directory are, and those are removed.
-        record_stage(run_id, "review_requested", attempt=reviewer_id)
+        fields = _review_delivery_fields(fields, reviewer_id)
+        if not dry_run:
+            from reckon.crew.stage_receipts import record_stage
+
+            record_stage(run_id, "review_requested", attempt=reviewer_id)
     if record.get("subject") != "plan":
         _list_write_grants_in_brief(record, fields)
     rubric = str(fields.get("rubric") or "")

@@ -613,79 +613,6 @@ def encode_fence_recipe(recipe: Mapping) -> str:
     return base64.urlsafe_b64encode(json.dumps(recipe).encode()).decode()
 
 
-def _review_seal_arguments(record_directories):
-    """Expand directory seal instructions only where the fence will run."""
-    import os
-    from pathlib import Path
-
-    seals = {}
-    for raw in record_directories:
-        record = Path(raw)
-        for sibling in sorted(record.parent.iterdir()):
-            target = sibling.resolve()
-            if target == record.resolve():
-                continue
-            if os.path.ismount(sibling):
-                raise ValueError(
-                    f"refusing to grant {record.parent} writable for a review: "
-                    f"its sibling {sibling} is a mount point, so sealing it "
-                    "read-only would not stop a write beneath it"
-                )
-            seals[str(target)] = None
-    return [word for path in seals for word in ("--ro-bind-try", path, path)]
-
-
-def _run_review_fence(
-    prefix, command, record_directories, scratch, scheduler_directory=""
-):
-    """Pass expanded mounts through an anonymous fd rather than exec arguments."""
-    import os
-    import subprocess
-    import tempfile
-
-    if not record_directories:
-        return subprocess.run([*prefix, "--", *command], check=False)
-    arguments = [*prefix[1:], *_review_seal_arguments(record_directories)]
-    # A review bootstrap re-enters its outer fence. Its scheduler paths are
-    # already masked there, while the relay still holds the real inode. Bind
-    # that existing mount to itself on re-entry, leaving the carried recipe's
-    # original source intact for a task starting on another node.
-    # File bind mounts on the same device are absent from os.path.ismount's
-    # inode/device comparison, so read the kernel's mount table instead.
-    mounted = set()
-    if scheduler_directory:
-        try:
-            with open("/proc/self/mountinfo") as stream:
-                mounted = {line.split()[4] for line in stream if len(line.split()) > 4}
-        except OSError:
-            pass
-    for index, option in enumerate(arguments):
-        if option != "--ro-bind-try" or index + 2 >= len(arguments):
-            continue
-        destination = arguments[index + 2]
-        mount_destination = "".join(
-            f"\\{ord(character):03o}" if character in " \t\n\\" else character
-            for character in destination
-        )
-        if (
-            scheduler_directory
-            and os.path.dirname(destination) == scheduler_directory
-            and mount_destination in mounted
-        ):
-            arguments[index + 1] = destination
-    words = [os.fsencode(word) for word in arguments]
-    if any(b"\0" in word for word in words):
-        raise ValueError("a fence argument contains a NUL byte")
-    with tempfile.TemporaryFile(dir=scratch) as stream:
-        stream.write(b"\0".join(words) + b"\0")
-        stream.seek(0)
-        return subprocess.run(
-            [prefix[0], "--args", str(stream.fileno()), "--", *command],
-            pass_fds=(stream.fileno(),),
-            check=False,
-        )
-
-
 def job_fence(environ: Mapping[str, str]) -> JobFence | None:
     """The fence a process in a submitted job runs under, or None if unfenced.
 
@@ -710,10 +637,11 @@ def job_fence(environ: Mapping[str, str]) -> JobFence | None:
         ) from exc
     if not isinstance(argv, list):
         raise TypeError(f"{WORKER_FENCE_ENV}'s recipe names no fence argv")
-    return fence_roots(
-        [str(word) for word in argv]
-        + _review_seal_arguments(recipe.get("review_record_directories", ()))
-    )
+    if recipe.get("review_record_directories"):
+        raise ValueError(
+            "review fence grants another run's directory; relaunch the review"
+        )
+    return fence_roots([str(word) for word in argv])
 
 
 class FenceUnestablishedError(ValueError):
@@ -1074,7 +1002,7 @@ try:
         command = [script, *command]
     encoded = encode_fence_recipe(recipe)
     prefix += ["--setenv", spec["env"], encoded]
-    result = _run_review_fence(prefix, command, recipe.get("review_record_directories", ()), recipe["scratch"], recipe.get("scheduler_directory", ""))
+    result = subprocess.run([*prefix, "--", *command], check=False)
 finally:
     if script is not None:
         os.unlink(script)
@@ -1089,14 +1017,7 @@ _TASK_REENTRY = (
     .replace("_FENCE_SOURCE_STATUS", str(FENCE_SOURCE_STATUS))
     .replace(
         "_FENCE_HELPERS",
-        "\n".join(
-            inspect.getsource(helper)
-            for helper in (
-                encode_fence_recipe,
-                _review_seal_arguments,
-                _run_review_fence,
-            )
-        ),
+        "\n".join(inspect.getsource(helper) for helper in (encode_fence_recipe,)),
     )
 )
 
@@ -1105,6 +1026,10 @@ def _task_command(
     recipe: Mapping, command: Sequence[str], *, script: bytes | None = None
 ) -> list[str]:
     """Carry a fence to the scheduler task without depending on exported env."""
+    if recipe.get("review_record_directories"):
+        raise ValueError(
+            "review fence grants another run's directory; relaunch the review"
+        )
     spec = {"fence": recipe, "command": list(command), "env": WORKER_FENCE_ENV}
     if script is not None:
         spec["script"] = base64.b64encode(script).decode()

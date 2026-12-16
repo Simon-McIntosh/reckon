@@ -4,14 +4,29 @@ from __future__ import annotations
 
 import json
 import shutil
+import signal
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
-from reckon import _worker_fence
-from tests.test_a_review_delivers_past_a_replaced_directory import Store
+from reckon import _backends, _worker_fence, nested_launch
+from reckon.crew import (
+    dispatch_admission,
+    dispatch_launch,
+    recovery_review_dispatch,
+    review,
+    runs,
+)
+from reckon.crew.node import TaskNode
+from tests.test_a_review_delivers_past_a_replaced_directory import (
+    REVIEW_ID,
+    REVIEWED_ID,
+    Store,
+)
 
 pytestmark = pytest.mark.skipif(
     shutil.which("bwrap") is None, reason="bubblewrap is not installed"
@@ -21,7 +36,10 @@ pytestmark = pytest.mark.skipif(
 def _fixture(tmp_path, monkeypatch):
     store = Store(tmp_path)
     store.point_the_stores(monkeypatch)
-    paths = store.composition()["write_paths"]
+    fields = recovery_review_dispatch._review_delivery_fields(
+        store.composition(), REVIEW_ID
+    )
+    paths = fields["write_paths"]
     store.review_manifest.parent.mkdir(parents=True, exist_ok=True)
     store.review_manifest.write_text("status: in-progress\n")
     record = Path(paths[0])
@@ -79,7 +97,14 @@ def test_large_review_launches_with_constant_argument_count(tmp_path, monkeypatc
         completed = _launch(
             store,
             paths,
-            f"from pathlib import Path\nPath({str(record)!r}).write_text('record')",
+            "import errno\nfrom pathlib import Path\n"
+            f"root = Path({str(store.reviewed_directory)!r})\n"
+            "for path in root.rglob('*'):\n"
+            "    if not path.is_file(): continue\n"
+            "    try: path.write_text('tampered')\n"
+            "    except OSError as exc: assert exc.errno == errno.EROFS, exc\n"
+            "    else: raise AssertionError('unsealed entry: ' + str(path))\n"
+            f"Path({str(record)!r}).write_text('record')",
         )
         counts[entries] = sum(
             json.loads(line)["arguments"] for line in trace.read_text().splitlines()
@@ -87,6 +112,7 @@ def test_large_review_launches_with_constant_argument_count(tmp_path, monkeypatc
         print(
             f"review_fence entries={entries} arguments={counts[entries]} exit={completed.returncode}"
         )
+        assert counts[entries] > 0
         assert completed.returncode == 0, completed.stderr
         assert record.read_text() == "record"
     assert counts[10] == counts[10_000], counts
@@ -110,3 +136,186 @@ def test_review_cannot_create_a_sibling(tmp_path, monkeypatch):
     assert completed.returncode == 0, completed.stderr
     assert record.read_text() == "record"
     assert not sibling.exists()
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_supervised_review_files_its_own_record_after_exit(
+    tmp_path, monkeypatch, replace
+):
+    store, paths, record = _fixture(tmp_path, monkeypatch)
+    target_directory = review.run_review_record_directory(store.reviewed_directory)
+    target_directory.mkdir(exist_ok=True)
+    protected = store.reviewed_directory / "evidence.txt"
+    protected.write_text("evidence")
+    nested = target_directory / "other-review.json"
+    nested.write_text("other review")
+    replaced = store.review_manifest.parent / "replaced"
+    body = {
+        "project": "reckon",
+        "reviewed_run_id": REVIEWED_ID,
+        "review_run_id": REVIEW_ID,
+        "status": "parsed",
+        "scores": dict.fromkeys(review.REVIEW_DIMENSIONS, 17),
+    }
+    probe = store.base / "review.py"
+    probe.write_text(
+        f"#!{sys.executable}\n"
+        "import errno, json, time\nfrom pathlib import Path\n"
+        f"root = Path({str(store.reviewed_directory)!r})\n"
+        "for path in root.rglob('*'):\n"
+        "    if not path.is_file(): continue\n"
+        "    try: path.write_text('tampered')\n"
+        "    except OSError as exc: assert exc.errno == errno.EROFS, exc\n"
+        "    else: raise AssertionError('unsealed entry: ' + str(path))\n"
+        "try:\n"
+        "    (root / 'new-entry').touch()\n"
+        "except OSError as exc: assert exc.errno == errno.EROFS, exc\n"
+        "else: raise AssertionError('new entry was allowed')\n"
+        "print('all reviewed entries refused; new entry refused', flush=True)\n"
+        "print('READY', flush=True)\n"
+        f"deadline = time.monotonic() + 10\n"
+        f"while not Path({str(replaced)!r}).exists():\n"
+        "    assert time.monotonic() < deadline, 'replacement was not signalled'\n"
+        "    time.sleep(0.01)\n"
+        f"Path({str(record)!r}).write_text({json.dumps(body)!r})\n"
+    )
+    probe.chmod(0o755)
+    argv = store.composed_argv(paths, stub=probe)
+    pointer = {
+        "run_id": REVIEW_ID,
+        "project": "reckon",
+        "repo": str(store.base),
+        "worktree": str(store.base),
+        "manifest_path": str(store.review_manifest),
+        "phase": "running",
+        "node": {
+            "id": "review-of-" + REVIEWED_ID,
+            "role": "review",
+            "write_paths": paths,
+        },
+    }
+    runs._write_json(runs.pointer_path(REVIEW_ID), pointer)
+    prompt = store.review_manifest.parent / "prompt.txt"
+    prompt.write_text("")
+    log = store.review_manifest.parent / "stream.jsonl"
+    stderr = store.review_manifest.parent / "stderr.log"
+    spec = dispatch_launch._supervisor_spec(
+        run_id=REVIEW_ID,
+        run_directory=store.review_manifest.parent,
+        repo_root=store.base,
+        worktree=store.base,
+        plan=_backends.LaunchPlan(
+            backend="probe",
+            dialect="",
+            argv=argv,
+            cwd=str(store.base),
+            stdin_text="",
+            environment={"HOME": str(store.home)},
+            final_message_path=None,
+            resumed_session=None,
+        ),
+        prompt_path=prompt,
+        log_path=log,
+        stderr_path=stderr,
+        attempt=1,
+        attempt_kind="dispatch",
+        attempt_started_at="",
+    )
+    spec_path = store.review_manifest.parent / "supervisor.json"
+    spec_path.write_text(json.dumps(spec))
+    errors = []
+
+    def replace_directory():
+        try:
+            deadline = time.monotonic() + 15
+            while not log.exists() or "READY" not in log.read_text():
+                assert time.monotonic() < deadline, (
+                    stderr.read_text() if stderr.exists() else "worker did not start"
+                )
+                time.sleep(0.02)
+            if replace:
+                target_directory.rename(target_directory.with_name("replaced-records"))
+                target_directory.mkdir()
+            assert not (target_directory / record.name).exists()
+            replaced.touch()
+        except (AssertionError, OSError) as exc:
+            errors.append(exc)
+
+    driver = threading.Thread(target=replace_directory)
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    driver.start()
+    try:
+        assert dispatch_launch._run_supervisor(spec_path) == 0
+    finally:
+        driver.join(timeout=20)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    assert not driver.is_alive()
+    assert not errors, errors
+    exit_record = json.loads(
+        (store.review_manifest.parent / "attempt-1-exit.json").read_text()
+    )
+    assert exit_record["exit_code"] == 0, stderr.read_text()
+    assert (
+        json.loads((target_directory / record.name).read_text())["review_run_id"]
+        == REVIEW_ID
+    )
+    filed = json.loads(
+        (store.review_manifest.parent / "attempt-1-review-filed.json").read_text()
+    )
+    assert filed["filed"], filed
+    assert record.is_file()
+    assert protected.read_text() == "evidence"
+    assert not (store.reviewed_directory / "new-entry").exists()
+    print(
+        f"supervised_review replaced={replace} filed={len(filed['filed'])} record={target_directory / record.name}"
+    )
+
+
+def test_admission_and_fence_agree_on_review_delivery(tmp_path, monkeypatch):
+    store, _paths, record = _fixture(tmp_path, monkeypatch)
+    backend = {"sandbox": "read-only", "execution_capable": True}
+    for path, accepted in [
+        (str(record), True),
+        (str(store.reviewed_manifest), False),
+        (
+            str(
+                review.run_review_record_directory(store.reviewed_directory)
+                / "record.json"
+            ),
+            False,
+        ),
+    ]:
+        node = TaskNode(
+            id="review-of-" + REVIEWED_ID,
+            plan="",
+            goal="review",
+            role="review",
+            done_when="record delivered",
+            write_paths=[path],
+        )
+        roots, findings = dispatch_admission._sandbox_reachability(
+            node,
+            backend=backend,
+            repository=store.base,
+            run_directory=store.review_manifest.parent,
+        )
+        assert not findings if accepted else findings
+        roots = store.fence_roots([path])
+        assert not any(
+            _worker_fence.foreign_run_path(root, store.review_manifest.parent)
+            for root in roots
+        )
+
+
+def test_widened_review_recipes_refuse_scheduler_reentry():
+    recipe = {
+        "argv": ["bwrap"],
+        "review_record_directories": ["/untrusted-run/review-records"],
+    }
+    with pytest.raises(ValueError, match="relaunch the review"):
+        nested_launch._task_command(recipe, ["true"])
+    with pytest.raises(ValueError, match="relaunch the review"):
+        nested_launch.job_fence(
+            {nested_launch.WORKER_FENCE_ENV: nested_launch.encode_fence_recipe(recipe)}
+        )

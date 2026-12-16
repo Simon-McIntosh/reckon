@@ -337,8 +337,43 @@ def file_review_records_into_store(record: Mapping[str, Any]) -> list[Path]:
     directory = _review_record_delivery_directory(record, project)
     if directory is None:
         return []
+    own_directory = run_dir(str(record.get("run_id") or ""))
+    own_paths = [
+        path
+        for declared in (record.get("node") or {}).get("write_paths") or ()
+        if (path := review_module.run_review_record_location(declared, own_directory))
+        is not None
+    ]
     try:
-        return review_module.file_delivered_run_reviews(record, run_directory=directory)
+        if not own_paths:
+            return review_module.file_delivered_run_reviews(
+                record, run_directory=directory
+            )
+        accepted = []
+        for source in own_paths:
+            try:
+                body = json.loads(source.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if (
+                isinstance(body, dict)
+                and body.get("review_run_id") == record.get("run_id")
+                and body.get("reviewed_run_id") == directory.name
+                and body.get("project") == project
+            ):
+                accepted.append(str(source))
+        delivery = {
+            **record,
+            "node": {**(record.get("node") or {}), "write_paths": accepted},
+        }
+        filed = review_module.file_delivered_run_reviews(
+            delivery, run_directory=own_directory
+        )
+        for path in filed:
+            body = json.loads(path.read_text(encoding="utf-8"))
+            target = review_module.run_review_record_directory(directory) / path.name
+            review_module._write_record(target, body)
+        return filed
     except (OSError, ValueError):
         return []
 
