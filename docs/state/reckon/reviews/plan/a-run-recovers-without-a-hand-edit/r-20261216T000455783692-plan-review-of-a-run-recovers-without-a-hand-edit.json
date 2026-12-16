@@ -1,0 +1,62 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-16T00:05:36Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-run-recovers-without-a-hand-edit.html:420",
+      "id": "done_when-1",
+      "reason": "a worker would write a follower arm that cannot reproduce the quoted ValueError, blocking the node, and the section's attributed subject (the follower's own wait) is not the wait that failed.",
+      "text": "s22's base arm says \"At the dispatch base each raises the out-of-range error\" for a follower and the session host's reader, but the hand-armed `crew follow` loop waits with `sleeper(poll_interval)` and never calls `select.select` (reckon/crew_follow_commands.py, the follow loop), so a follower with descriptors above 1023 does not raise; only the session host's request read (`reckon/crew/session_host.py:2361`) and the other select sites can, so the follower half of the base arm cannot fail as written",
+      "type": "done_when",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "5337f4239c14df25309e0b64426e80b894339252",
+  "plan_fingerprint": "c14f47a1ba829d8e08e08f693ae9db88b6862fb39868fbdb9ace1d728d1822dd",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 60,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261216T000455783692-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "5c712ac4ee640c06a91618f7a8faf78033708aef",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 s23's \u00a7-references resolve, \"crew widen\" is a real verb (reckon/crew_run_commands.py:2272) and the incident's duty text matches the station's sweep-failed detail; no file or section anchor in these units fails.",
+    "done_when": "a finding \u2014 s22's base arm requires \"a follower\" to raise the out-of-range error, but the follower's wait is a sleep-based poll and never calls select(), so that arm cannot be produced.",
+    "evidence_paths": "pass \u2014 both sections' evidence is a test in a temporary crew home (and repository), and each forbids reading or writing a real crew directory.",
+    "naming": "pass \u2014 neither section names a symbol or file of its own; the quoted refusal and command strings are evidence, and \u00a7/s-numbered labels appear only as plan prose.",
+    "reasoning": "pass \u2014 s23's stated cause (a scope hold makes the review pass request no review, and widening starts it) matches its evidence; s22's select() 1024-descriptor mechanism matches the quoted ValueError and its endpoint is reachable \u2014 the subject error is recorded under done_when.",
+    "single_goal": "pass \u2014 s22 carries one deliverable (a reader keeps delivering above descriptor 1023) and s23 carries one (the scope-hold duty names its cause, paths and widen command).",
+    "wiring": "pass \u2014 _document now declares s22 and s23 implementable, matching their section elements, and neither section needs a cross-section wait; the unchanged depends-on set still reads correctly."
+  },
+  "section_digests": {
+    "_document": "63404b895a9d485f09f40e4de251306784b07b39cca2023af3ac79939b1d9e9d",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s19": "4596652f9e3809f5dd25491bcbc962bff7b570220121709b703c0e0308b7835d",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s20": "e2837e14c3d9dc4b045dd85bdd839d8c714018602d7f0e2444d9f3b8fb970a02",
+    "s21": "25e3bbb4800f934cfbcbe567364ee957e14184354cb497021e1be24fadced6be",
+    "s22": "1fe953772b717b254817d22b52b89209651463a2fe6d2f216d746fadd79f61b5",
+    "s23": "9aee898e43dce28354ba74a017491d9326d38612c3b1e33ef99babced65b3dad",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T00:12:46.706924+00:00",
+  "total": null
+}
