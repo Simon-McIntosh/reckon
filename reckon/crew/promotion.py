@@ -2338,6 +2338,103 @@ def _landing_comments_appended_to_head(
     return head_text, head_state, current_state
 
 
+def _comments_without_section_order(text: str):
+    """A parsed document with every comment record removed.
+
+    The comparison a landing makes against the committed plan has to see the
+    document's authored content and must not see the lifecycle a comment append
+    rewrites: the comment ledger, whose order and entity spelling a renderer
+    may legitimately change, and the version, modified and status stamps the
+    append moves in the same write. Parsing both sides and dropping those
+    elements leaves exactly the content that must have survived.
+    """
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(text, "html.parser")
+    for element in soup.select('section[data-reckon="comments"], .r-comment'):
+        element.decompose()
+    for name in ("plan-version", "plan-modified", "plan-status"):
+        for element in soup.find_all("meta", attrs={"name": name}):
+            element.decompose()
+    return soup
+
+
+def _comment_by_id(state: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every comment record a parsed state holds, keyed by its own id."""
+    records: dict[str, dict[str, Any]] = {}
+    for entries in (state.get("comments") or {}).values():
+        for entry in entries or []:
+            if not isinstance(entry, Mapping):
+                continue
+            identity = str(entry.get("id") or "")
+            if identity:
+                records[identity] = dict(entry)
+    return records
+
+
+def _comment_fields(record: Mapping[str, Any]) -> tuple[str, str, str, str]:
+    """The fields two records must agree on to be judged the same comment."""
+    return (
+        str(record.get("who") or ""),
+        str(record.get("when") or ""),
+        str(record.get("quote") or ""),
+        str(record.get("body") or ""),
+    )
+
+
+def _landing_comments_meet_head(
+    checkout: Path, path: Path, current_text: str, own_comment_id: str
+) -> tuple[str, Mapping[str, Any], Mapping[str, Any]] | None:
+    """HEAD's plan text and both states, when the file is HEAD plus this comment.
+
+    A promotion that writes its own comment after another promotion has
+    committed the plan leaves a document holding the committed plan's content,
+    every comment that plan carried, and its own comment. That document is not
+    necessarily an append: the comment section's groups may be rendered in a
+    different order, and a body's entity spelling is not carried by the parsed
+    state, so re-rendering HEAD cannot be expected to reproduce the bytes.
+    Recognising such a document structurally is what lets the promotion finish
+    instead of refusing: the content outside the comments must parse equal to
+    HEAD's, every comment HEAD holds must survive with the same fields, and the
+    only comment the file adds must be this run's own.
+
+    A document that changed anything else — authored prose, a heading, a
+    section's own body — does not parse equal outside the comments and is not
+    recognised, so an unrecorded authored change still refuses.
+    """
+    from reckon import _plan_html
+
+    relative = path.relative_to(checkout).as_posix()
+    shown = _git(checkout, "show", f"HEAD:{relative}", check=False)
+    if shown.returncode:
+        return None
+    head_text = shown.stdout
+    try:
+        head_state = _plan_html.read_state(head_text)
+        current_state = _plan_html.read_state(current_text)
+    except (TypeError, ValueError):
+        return None
+    if _state_without_the_comment_ledger(
+        head_state
+    ) != _state_without_the_comment_ledger(current_state):
+        return None
+    if _comments_without_section_order(head_text) != _comments_without_section_order(
+        current_text
+    ):
+        return None
+    held = _comment_by_id(head_state)
+    if not held:
+        return None
+    now = _comment_by_id(current_state)
+    for identity, record in held.items():
+        surviving = now.get(identity)
+        if surviving is None or _comment_fields(surviving) != _comment_fields(record):
+            return None
+    if set(now) - set(held) != {own_comment_id}:
+        return None
+    return head_text, head_state, current_state
+
+
 def _commit_landing_comments_left_in(
     checkout: Path, path: Path, run_id: str
 ) -> list[str] | None:
@@ -2604,6 +2701,15 @@ def _adopt_a_plan_edited_after_the_snapshot(
     recognised = _landing_comments_appended_to_head(
         snapshot.checkout, snapshot.path, current_text
     )
+    if recognised is None:
+        # A promotion that wrote its comment after a peer committed the plan
+        # leaves the committed document's content and comments plus its own,
+        # but its comment groups and body spelling need not reproduce HEAD's
+        # bytes. Recognise that document structurally before treating the
+        # difference as another writer's authored edit.
+        recognised = _landing_comments_meet_head(
+            snapshot.checkout, snapshot.path, current_text, snapshot.comment_id
+        )
     if recognised is None:
         from reckon import _plan_html
 
