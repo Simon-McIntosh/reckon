@@ -860,12 +860,10 @@ def _review_pointer_rubric(
     suffix and reviewed head. Reading those declared paths identifies the
     rubric a live review will write without treating its node id as a type tag.
 
-    The expected paths are computed from the reviewed run's directory, because
-    that is where the composer declares them: a run review writes its record
-    inside ``<the reviewed run>/review-records/`` so its fence reaches no other
-    run's record. Computing them from the reviewer's own directory — where the
-    review's own run files live — names a path no dispatch composes, so a live
-    review never matched and every review read as missing.
+    The record names encode the reviewed run, head and rubric. Declarations
+    under the reviewing run's directory carry the same identity as records
+    filed under the reviewed run's directory, so either location can identify
+    a standing review without granting access to the reviewed run.
 
     A review of a run whose head resolves must declare the head-keyed path the
     composer grants for that head, because that is where the dispatch it was
@@ -891,7 +889,10 @@ def _review_pointer_rubric(
     declared = index.declared_records(pointer)
     if not reviewed_run_id or not declared:
         return None
-    inside = declared.get(index.record_directory(reviewed_run_id))
+    inside = set(declared.get(index.record_directory(reviewed_run_id), ()))
+    reviewer_id = str(pointer.get("run_id") or "")
+    if reviewer_id:
+        inside.update(declared.get(index.record_directory(reviewer_id), ()))
     if not inside:
         return None
     composed = index.composed_record_names(reviewed_run_id, reviewed_head)

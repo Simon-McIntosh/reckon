@@ -349,6 +349,32 @@ def test_printed_review_delivery_binds_to_the_dispatched_run(tmp_path, monkeypat
     )
 
 
+@pytest.mark.parametrize("rubric", [None, review.FIGURE_REVIEW_RUBRIC])
+def test_own_record_declarations_identify_the_standing_review(
+    tmp_path, monkeypatch, rubric
+):
+    store, _paths, _record = _fixture(tmp_path, monkeypatch)
+    head = "a" * 40
+    paths = review.run_review_record_paths(
+        store.review_manifest.parent,
+        REVIEWED_ID,
+        reviewed_head_sha=head,
+        rubric=rubric,
+    )
+    pointer = {
+        "run_id": REVIEW_ID,
+        "project": "reckon",
+        "node": {
+            "id": "review-of-" + REVIEWED_ID,
+            "role": "review",
+            "write_paths": paths,
+        },
+    }
+    index = recovery_review_dispatch._ReviewInFlightIndex([pointer])
+    assert index.standing_review(REVIEWED_ID, head, rubric, "reckon") == REVIEW_ID
+    assert index.standing_review(REVIEWED_ID, "b" * 40, rubric, "reckon") == ""
+
+
 @pytest.mark.parametrize("field", ["review_run_id", "reviewed_run_id", "project"])
 def test_own_record_filing_refuses_a_different_identity(tmp_path, monkeypatch, field):
     _store, paths, record = _fixture(tmp_path, monkeypatch)

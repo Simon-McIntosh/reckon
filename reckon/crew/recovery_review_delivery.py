@@ -57,15 +57,10 @@ def _review_store_record_paths(
 ) -> list[Path]:
     """The paths a reviewer was told to write its record to, in order.
 
-    The dispatch composes them from the reviewed run, so they name the record
-    this run is meant to deliver. A run review declares them inside a directory
-    of the run it reviews, which is where they are resolved: the reviewed run's
-    directory is the identity the composer and this reader both hold, so naming
-    it here is what keeps the reader off the store until the record has been
-    filed into it. A declaration that is not one of these is still read as a
-    store path when it sits under the store's own project directory, so a
-    pointer written before the record moved still names the record it was
-    dispatched for.
+    The record names identify the reviewed run and head. A reviewer declares
+    them under its own directory, and the supervisor files them under the
+    reviewed run after exit. Resolved declarations in either run directory are
+    read here, along with legacy declarations under the project review store.
 
     A path is selected by where it sits rather than by its filename, because
     the head-keyed and legacy spellings differ only in a suffix the reader must
@@ -297,7 +292,7 @@ def _review_record_delivery_directory(
     *,
     pointers: Sequence[Mapping[str, Any]] | None = None,
 ) -> Path | None:
-    """Where a review run delivers its record: the reviewed run's directory.
+    """Where the supervisor files a review: the reviewed run's directory.
 
     Resolved from the run the review's node id spells. A review whose id does
     not spell one — a re-review, or a hand dispatch under a coordinator's own
