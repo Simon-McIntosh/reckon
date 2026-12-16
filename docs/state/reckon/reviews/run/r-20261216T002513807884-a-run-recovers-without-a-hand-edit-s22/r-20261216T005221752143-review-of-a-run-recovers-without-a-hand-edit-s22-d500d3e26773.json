@@ -1,0 +1,63 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": [
+    "reckon/crew/session_host.py:2365 SessionHost.supervise",
+    "reckon/crew/session_host.py:2433 run",
+    "reckon/crew_follow_commands.py:3468 session_host_module.run"
+  ],
+  "completed_at": "",
+  "control_check": "head with _wait_readable replaced by a select.select call (the declared 'wait that accepts only descriptors below 1024'): reddened \u2014 1 failed, EXIT=1, AssertionError on 'assert not result[\"errors\"]' with ['ValueError: filedescriptor out of range in select()'] at negative-control.log, the same id and the same ValueError as the dispatch-base arm gate-base.log.",
+  "dispatched_at": "2026-12-16T00:52:57Z",
+  "findings": [
+    {
+      "file": "docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s22.html",
+      "line": 26,
+      "severity": "non-blocking",
+      "summary": "The fragment states the case waited on descriptors numbered 1034 (request) and 1035 (wake), but the passing run never prints them: the test's driver returns that JSON through subprocess.run(capture_output=True) and the test only asserts min(request_fd, wake_fd) > 1023 on success, so the exact numbers sit in no committed log. The load-bearing claim (>1023) is asserted in the test and reproduced at the base; the specific pair is an unverifiable detail in the evidence record."
+    }
+  ],
+  "gate_rerun": "cd <review worktree> && PYTHONPATH=<review worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -B -m pytest -p no:cacheprovider -q tests/test_a_session_host_waits_on_high_descriptors.py at d500d3e26773513ee842eb93f47cd50290afb585: passed \u2014 '1 passed in 1.48s', EXIT=0 (gate-rerun.log).",
+  "justifications": {
+    "durability": "tests/test_a_session_host_waits_on_high_descriptors.py:254 reddens at the dispatch base and under the declared select-only mutation with the same ValueError, and its assertions compare the loop's observed result rather than a value the test passed in.",
+    "evidence": "gate-head.log and gate-base.log each carry revision, tree, command, module and a closing EXIT= line; the one deduction is the unverifiable 1034/1035 pair at docs/evidence/fragments/a-run-recovers-without-a-hand-edit/a-run-recovers-without-a-hand-edit-s22.html:26.",
+    "fit": "The private helper sits beside _poll_seconds and _initial_backoff and follows the module's existing read/drain/EOF idiom; no plan, sprint or ticket label appears in the source, tests or fragment.",
+    "goal_fidelity": "The wait in reckon/crew/session_host.py:210 uses select.poll, which takes a list of descriptors and raises no FD_SETSIZE bound, and the loop serves a request at fd 1034 at head.",
+    "reuse": "No shared poll/select-readable-wait helper exists in reckon (searched reckon/ for select.poll, select.select and readable-wait helpers; only inline call sites at reckon/crew/census.py:403 and reckon/crew_follow_commands.py:3019), so _wait_readable extends no existing owner and forks none.",
+    "scope_discipline": "The diff touches only reckon/crew/session_host.py, two session-host test files and the declared evidence fragment; no plan, docs/state or figure file is edited."
+  },
+  "owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "project": "reckon",
+  "rederived_number": "neighbouring head population summary claimed as '4 failed, 244 passed in 407.53s (0:06:47)': re-derived by re-reading the final summary line and '^FAILED ' count in neighbours-head.log, which reads '4 failed, 244 passed in 407.53s (0:06:47)' with exactly 4 FAILED ids, and the base arm neighbours-base.log reads '4 failed, 10 passed in 77.75s (0:01:17)' with the same 4 ids; the head gate arm gate-head.log reads '1 passed in 1.71s'.",
+  "review_run_id": "r-20261216T005221752143-review-of-a-run-recovers-without-a-hand-edit-s22-d500d3e26773",
+  "reviewed_base_sha": "29a2f8ee84a0bac805737341a44d91db658e1527",
+  "reviewed_head_sha": "d500d3e26773513ee842eb93f47cd50290afb585",
+  "reviewed_run_id": "r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 18,
+    "fit": 19,
+    "goal_fidelity": 19,
+    "reuse": 20,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T00:58:31.598115+00:00",
+  "total": 114,
+  "verdicts": {
+    "diff": "Read commit by commit against 29a2f8ee84: one source change (poll wait), one new test, two adjusted neighbour cases, and four evidence-fragment commits; nothing outside the section's expected scope.",
+    "done_when": "The done_when names a temporary-home test that raises the soft limit above 1100, opens descriptors past 1023, runs the real supervise loop and serves one request; tests/test_a_session_host_waits_on_high_descriptors.py runs exactly that, and gate-head.log/gate-base.log record pass-at-head and the out-of-range error at base.",
+    "goal": "The node goal is a session host that keeps waiting and serving when its descriptors are numbered above 1023; reckon/crew/session_host.py:210 adds _wait_readable using select.poll, called from SessionHost.supervise at line 2384, with no fd_set bound.",
+    "manifest": "Read; it records status complete, the six commits, the gate command, the head/base/negative-control/neighbour logs, and 4 pre-existing neighbour failures that fail identically at base.",
+    "write_paths": "Declared paths are the evidence fragment and the figure topic directory; the diff writes the fragment as a new file inside the declared path and commits no figure, and the source and test edits are mergeable files the rubric keeps in scope."
+  }
+}
