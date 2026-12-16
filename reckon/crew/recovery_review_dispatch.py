@@ -5880,9 +5880,8 @@ def _scope_hold_detail(record: Mapping[str, Any] | None) -> str:
         if detail.startswith(SCOPE_HOLD_DETAIL_PREFIX):
             return detail
     detail = str(record.get("detail") or "")
-    if (
-        str(record.get("phase") or "") == "blocked"
-        and detail.startswith(SCOPE_HOLD_DETAIL_PREFIX)
+    if str(record.get("phase") or "") == "blocked" and detail.startswith(
+        SCOPE_HOLD_DETAIL_PREFIX
     ):
         return detail
     return ""

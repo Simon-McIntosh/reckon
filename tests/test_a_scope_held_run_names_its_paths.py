@@ -39,7 +39,7 @@ from reckon.crew import (
 from tests.test_scoring_dispatches_its_review import (
     CONFIG,
     _release_armed_producer,
-    isolated_project,  # noqa: F811 - fixture
+    isolated_project,  # noqa: F401 - fixture
 )
 
 PROJECT = "sample"
