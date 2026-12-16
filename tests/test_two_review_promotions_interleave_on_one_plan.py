@@ -204,6 +204,7 @@ def _interleave(
     repository: Path,
     *,
     authored_change: bool = False,
+    whitespace_change: bool = False,
 ) -> None:
     """Let the peer promotion commit, then write our comment over its bytes.
 
@@ -220,9 +221,32 @@ def _interleave(
                 edited = rendered.replace(AUTHORED_TEXT, "An authored change.")
                 assert edited != rendered
                 (repository / PLAN_PATH).write_text(edited, encoding="utf-8")
+            if whitespace_change:
+                spaced = rendered.replace("\n</main>", "</main>", 1)
+                assert spaced != rendered
+                (repository / PLAN_PATH).write_text(spaced, encoding="utf-8")
         return real(snapshot, **kwargs)
 
     monkeypatch.setattr(promotion, "_record_comment_with_snapshot", wrapper)
+
+
+def _assert_both_landed(repository: Path, result: dict[str, Any]) -> None:
+    assert result["pointer_removed"] is True
+    assert not pointer_path(OWN["review"]).exists(), "the review left its pointer live"
+    assert not pointer_path(PEER["review"]).exists(), "the peer left its pointer live"
+
+    head_plan = _git(repository, "show", f"HEAD:{PLAN_PATH}")
+    assert "c-run-" + OWN["review"] in head_plan, (
+        "the second review's own comment is missing from the committed plan"
+    )
+    assert PEER_TEXT in head_plan, (
+        "the first writer's plan comment was dropped from the committed plan"
+    )
+
+    tracked = _git(repository, "ls-files", "--", "docs/state")
+    assert OWN["review"] in tracked, "the second review's record is uncommitted"
+    status = _git(repository, "status", "--porcelain").strip()
+    assert status == "", f"the promotion left modified files: {status!r}"
 
 
 @pytest.fixture()
@@ -255,22 +279,25 @@ def test_two_review_promotions_interleave_on_one_plan(
 
     result = crew.complete(OWN["review"], gate="not-run", root=repository)
 
-    assert result["pointer_removed"] is True
-    assert not pointer_path(OWN["review"]).exists(), "the review left its pointer live"
-    assert not pointer_path(PEER["review"]).exists(), "the peer left its pointer live"
+    _assert_both_landed(repository, result)
 
-    head_plan = _git(repository, "show", f"HEAD:{PLAN_PATH}")
-    assert "c-run-" + OWN["review"] in head_plan, (
-        "the second review's own comment is missing from the committed plan"
-    )
-    assert PEER_TEXT in head_plan, (
-        "the first writer's plan comment was dropped from the committed plan"
-    )
 
-    tracked = _git(repository, "ls-files", "--", "docs/state")
-    assert OWN["review"] in tracked, "the second review's record is uncommitted"
-    status = _git(repository, "status", "--porcelain").strip()
-    assert status == "", f"the promotion left modified files: {status!r}"
+def test_a_whitespace_only_difference_still_adopts(
+    repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whitespace between tags outside the comment records is not authorship.
+
+    Removing a store record leaves the gap that held it, and a writer may leave
+    a blank line where it rendered no element. That is not a prose change, so
+    the document is still the committed plan plus this run's own comment.
+    """
+    _deliver(repository, tmp_path, PEER)
+    _deliver(repository, tmp_path, OWN, landing=OWN_LANDING)
+    _interleave(monkeypatch, repository, whitespace_change=True)
+
+    result = crew.complete(OWN["review"], gate="not-run", root=repository)
+
+    _assert_both_landed(repository, result)
 
 
 def test_an_unrecorded_authored_change_is_still_refused(

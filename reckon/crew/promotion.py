@@ -2338,27 +2338,6 @@ def _landing_comments_appended_to_head(
     return head_text, head_state, current_state
 
 
-def _comments_without_section_order(text: str):
-    """A parsed document with every comment record removed.
-
-    The comparison a landing makes against the committed plan has to see the
-    document's authored content and must not see the lifecycle a comment append
-    rewrites: the comment ledger, whose order and entity spelling a renderer
-    may legitimately change, and the version, modified and status stamps the
-    append moves in the same write. Parsing both sides and dropping those
-    elements leaves exactly the content that must have survived.
-    """
-    from bs4 import BeautifulSoup
-
-    soup = BeautifulSoup(text, "html.parser")
-    for element in soup.select('section[data-reckon="comments"], .r-comment'):
-        element.decompose()
-    for name in ("plan-version", "plan-modified", "plan-status"):
-        for element in soup.find_all("meta", attrs={"name": name}):
-            element.decompose()
-    return soup
-
-
 def _comment_by_id(state: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """Every comment record a parsed state holds, keyed by its own id."""
     records: dict[str, dict[str, Any]] = {}
@@ -2370,16 +2349,6 @@ def _comment_by_id(state: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
             if identity:
                 records[identity] = dict(entry)
     return records
-
-
-def _comment_fields(record: Mapping[str, Any]) -> tuple[str, str, str, str]:
-    """The fields two records must agree on to be judged the same comment."""
-    return (
-        str(record.get("who") or ""),
-        str(record.get("when") or ""),
-        str(record.get("quote") or ""),
-        str(record.get("body") or ""),
-    )
 
 
 def _landing_comments_meet_head(
@@ -2394,12 +2363,15 @@ def _landing_comments_meet_head(
     different order, and a body's entity spelling is not carried by the parsed
     state, so re-rendering HEAD cannot be expected to reproduce the bytes.
     Recognising such a document structurally is what lets the promotion finish
-    instead of refusing: the content outside the comments must parse equal to
-    HEAD's, every comment HEAD holds must survive with the same fields, and the
-    only comment the file adds must be this run's own.
+    instead of refusing: the content outside the plan store's own regions must
+    match HEAD's, every comment HEAD holds must survive with the same fields,
+    and the only comment the file adds must be this run's own. The content
+    comparison is the one promotion already uses to judge a plan whose working
+    copy differs only by the store's bookkeeping, so it admits a re-encoded
+    entity and the whitespace a removed record leaves between tags.
 
     A document that changed anything else — authored prose, a heading, a
-    section's own body — does not parse equal outside the comments and is not
+    section's own body — does not match outside those regions and is not
     recognised, so an unrecorded authored change still refuses.
     """
     from reckon import _plan_html
@@ -2418,9 +2390,7 @@ def _landing_comments_meet_head(
         head_state
     ) != _state_without_the_comment_ledger(current_state):
         return None
-    if _comments_without_section_order(head_text) != _comments_without_section_order(
-        current_text
-    ):
+    if not _plan_texts_match_outside_the_stores_own_writes(head_text, current_text):
         return None
     held = _comment_by_id(head_state)
     if not held:
@@ -2428,7 +2398,9 @@ def _landing_comments_meet_head(
     now = _comment_by_id(current_state)
     for identity, record in held.items():
         surviving = now.get(identity)
-        if surviving is None or _comment_fields(surviving) != _comment_fields(record):
+        if surviving is None or _plan_html._comment_identity(
+            surviving
+        ) != _plan_html._comment_identity(record):
             return None
     if set(now) - set(held) != {own_comment_id}:
         return None
@@ -4942,6 +4914,7 @@ from reckon.crew.promotion_scope import (
     _path_has_a_staged_change,
     _plan_comment_store_path,
     _plan_differs_only_by_the_stores_own_writes,
+    _plan_texts_match_outside_the_stores_own_writes,
     _primary_read_targets,
     _promoted_revision,
     _prose_changed_paths_name_no_paths,

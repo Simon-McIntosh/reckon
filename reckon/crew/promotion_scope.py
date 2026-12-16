@@ -2351,49 +2351,41 @@ def _path_differs_from_head(checkout: Path, path: Path) -> bool:
     return diff.returncode != 0
 
 
-def _plan_differs_only_by_the_stores_own_writes(
-    checkout: Path, plan_file: Path
+def _plan_texts_match_outside_the_stores_own_writes(
+    head_text: str, disk_text: str
 ) -> bool:
-    """Whether the plan file's working copy differs from HEAD only by writes
-    the plan store itself makes.
+    """Whether two plan texts agree everywhere the plan store does not write.
 
     The store is the sole writer of a plan's reckon-owned content: the
-    ``plan-*`` scalars (``impl``, ``status``, the version stamps and the rest)
-    and every element carrying ``data-reckon``. That marker declares the store's
-    own region whatever the tag, so the admitted class is every ``data-reckon``
-    element the store writes — the section records, the sections such as gates,
-    decisions, followups, questions, research and comments, and the landed and
-    landing notes are examples rather than an exhaustive list. Every one of
-    those is a plan-state write the store makes, so a change confined to them —
-    an impl or status move, a resolved followup, an appended landing comment, a
-    collapsed section's landed note, a re-encoded entity — is the run's own
-    bookkeeping and is admitted. The comparison therefore reads each side as
-    parsed HTML and keeps only the authored content outside those store-owned
-    regions; an authored prose edit, which the store never regenerates, survives
-    on both sides and is the only thing that refuses.
+    ``plan-*`` scalars and every element carrying ``data-reckon``. That marker
+    declares the store's own region whatever the tag, so the admitted class is
+    every ``data-reckon`` element the store writes — the section records, the
+    sections such as gates, decisions, followups, questions, research and
+    comments, and the landed and landing notes are examples rather than an
+    exhaustive list. Every one of those is a plan-state write the store makes,
+    so a change confined to them — an impl or status move, a resolved followup,
+    an appended landing comment, a collapsed section's landed note, a
+    re-encoded entity — is the run's own bookkeeping and is admitted. Both
+    sides are read as parsed HTML and only the authored content outside those
+    store-owned regions is kept; an authored prose edit, which the store never
+    regenerates, survives on both sides and is the only thing that refuses.
 
     Parsing both sides through the same HTML reader also normalises a
     re-encoded entity, so the store's canonical re-encoding does not read as an
     authored change. A body-resident comment the working copy holds and HEAD
     does not is a landing record the store appended outside its comments
     section and is dropped before comparing, while one HEAD already carries
-    survives on both sides.
+    survives on both sides. Whitespace between adjacent tags is not authorship
+    either: removing the store's records leaves the whitespace that held them,
+    so it is collapsed rather than read as a change, while text inside a tag is
+    untouched so prose edits still differ.
     """
     from bs4 import BeautifulSoup
 
     try:
-        relative = plan_file.resolve().relative_to(checkout.resolve()).as_posix()
-    except ValueError:
-        return False
-    head = _git(checkout, "show", f"HEAD:{relative}", check=False)
-    if head.returncode != 0:
-        return False
-    try:
-        head_text = head.stdout
-        disk_text = plan_file.read_text(encoding="utf-8", errors="replace")
         head_soup = BeautifulSoup(head_text, "html.parser")
         disk_soup = BeautifulSoup(disk_text, "html.parser")
-    except Exception:  # noqa: BLE001 - an unreadable plan is not provably clean
+    except Exception:  # noqa: BLE001 - unparsable text is not provably equal
         return False
     head_ids = {
         str(element.get("data-id") or "") for element in head_soup.select(".r-comment")
@@ -2405,13 +2397,31 @@ def _plan_differs_only_by_the_stores_own_writes(
             element.decompose()
     for soup in (head_soup, disk_soup):
         _strip_store_owned_content(soup)
-    # Removing the store's records leaves the whitespace between the tags that
-    # held them, which is not authorship either side carried. Collapse
-    # whitespace between adjacent tags so the removed records do not read as a
-    # change; text inside a tag is untouched, so prose edits still differ.
-    left = _collapse_inter_tag(str(head_soup))
-    right = _collapse_inter_tag(str(disk_soup))
-    return left == right
+    return _collapse_inter_tag(str(head_soup)) == _collapse_inter_tag(str(disk_soup))
+
+
+def _plan_differs_only_by_the_stores_own_writes(
+    checkout: Path, plan_file: Path
+) -> bool:
+    """Whether the plan file's working copy differs from HEAD only by writes
+    the plan store itself makes.
+
+    Reads HEAD and the working copy, then defers to
+    `_plan_texts_match_outside_the_stores_own_writes`, which holds the
+    comparison and the class of changes it admits.
+    """
+    try:
+        relative = plan_file.resolve().relative_to(checkout.resolve()).as_posix()
+    except ValueError:
+        return False
+    head = _git(checkout, "show", f"HEAD:{relative}", check=False)
+    if head.returncode != 0:
+        return False
+    try:
+        disk_text = plan_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return _plan_texts_match_outside_the_stores_own_writes(head.stdout, disk_text)
 
 
 _RECORD_ATTRIBUTES = _store.PLAN_BOOKKEEPING_ATTRIBUTES
