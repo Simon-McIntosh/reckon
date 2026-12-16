@@ -1,0 +1,49 @@
+{
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_sites": "reckon/crew/queue_landing.py:_measure_delivery, reckon/crew/queue_landing.py:_land_deliveries, reckon/crew/queue_landing.py:_is_environmental, reckon/crew/landing_measure.py:read_measurement_job",
+  "completed_at": "",
+  "control_check": "HOLD_ARMS_TO_FLOOR=1, holding each arm to the 300 s floor inside the longer job, on test_a_job_the_scheduler_ended_prices_the_retry: reddened \u2014 1 failed at line 405 'the retry did not land the delivery', exactly as the node declared",
+  "dispatched_at": "2026-12-16T06:14:08Z",
+  "findings": [
+    {
+      "file": "tests/test_a_timed_out_measurement_sizes_its_retry.py",
+      "line": 398,
+      "severity": "non-blocking",
+      "text": "The base arm does not demonstrate the done_when's stated base behaviour: the done_when says that at the dispatch base the retry's arm carries an estimate of zero and stops at the short limit inside its longer job bound, but the base arm fails one branch earlier at the measurement-existence assertion (base-arm.log: 'the run recorded no measurement at .../landing-measure/measurement.json'), so the zero-estimate/short-limit stop is never exercised at the base. The head and the negative control still carry the essential measure, so this is an evidence gap in the base clause rather than a hole in the guard."
+    },
+    {
+      "file": "reckon/crew/queue_landing.py",
+      "line": 1480,
+      "severity": "non-blocking",
+      "text": "_record_timed_out_attempt records every terminal measurement job state as an arm that 'timed_out' with elapsed_seconds equal to the job's full bound, while read_measurement_job raises JOB_ENDED for CANCELLED, FAILED, OUT_OF_MEMORY and NODE_FAIL as well as TIMEOUT. A job that died early is therefore priced as if it ran the whole bound, inflating the retry's sized bound. The error is conservative (a larger retry bound, the plan's goal still met) so it does not block."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=<worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_timed_out_measurement_sizes_its_retry.py at f300996555fdf7e03db290860f584b9b35ca8b5a: passed \u2014 2 passed in 2.72s",
+  "project": "reckon",
+  "rederived_number": "The evidence fragment and manifest claim each population arm reads 234 files at a recorded cost of 2925 s; re-derived from ARM_FILES=234 and SECONDS_PER_FILE=100 divided by landing_measure.POPULATION_WORKERS=8 (reckon/crew/landing_measure.py:75) as 234*100/8 = 2925.0 s, read from tests/test_a_timed_out_measurement_sizes_its_retry.py:57-63.",
+  "review_run_id": "r-20261216T061302970302-review-of-a-run-recovers-without-a-hand-edit-s24-f300996555fd",
+  "reviewed_base_sha": "365d8b02c94a58edb20f712d1e2ab3a30d6d2773",
+  "reviewed_head_sha": "f300996555fdf7e03db290860f584b9b35ca8b5a",
+  "reviewed_run_id": "r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24",
+  "rubric": "landed",
+  "scores": {
+    "durability": 19,
+    "evidence": 16,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 16,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T06:19:06.501682+00:00",
+  "total": 106,
+  "verdicts": {
+    "diff": "read commit by commit from 365d8b02 to f3009965: four commits add JOB_ENDED and the attempt note plumbing in landing_measure.py, _attempt_note/_record_timed_out_attempt and the environmental classification in queue_landing.py, the new 449-line recorder test, and the evidence fragment whose final commit only corrects the revisions it cites.",
+    "done_when": "the done_when names the 235-file recorder test; the manifest records gate.log '2 passed', base-arm.log '1 failed, 1 passed', negative-control.log '1 failed' and the matched regression pair, and the head case asserts the retry bound exceeds the floor and both retry arms complete and the run lands.",
+    "goal": "the node's goal is that a retried population measurement is sized from the attempt the scheduler ended; reckon/crew/queue_landing.py:1430 _record_timed_out_attempt turns the ended attempt's note into a stored arm whose elapsed is the job's bound, and landing_measure._measure_run's previous/sized_rate path prices the retry from it.",
+    "manifest": "read; it states status complete, cites the gate/base-arm/negative-control/regression logs, records measurement_module and measurement_cwd for the scratch base tree, and names the two base-identical landing-pass failures under failure_attribution and outside_scope.",
+    "write_paths": "the declared exclusive paths are the evidence fragment and the figures directory; no declared exclusive path is touched, and the source/test files are mergeable files the section's deliverable requires."
+  }
+}
