@@ -90,25 +90,25 @@ class _TickCountingHost(module.SessionHost):
             self.request_stop()
 
 
-def _stealing_select(original, other_reader: int, stolen: list[bytes]):
-    """A select that reports the reader readable after another reader drains it.
+def _stealing_wait(original, other_reader: int, stolen: list[bytes]):
+    """A wait that reports the reader readable after another reader drains it.
 
-    The first call does exactly what the race does: bytes are in the FIFO, select
-    reports it readable, and the other reader -- not the host -- takes them. The
-    host is then handed a readable descriptor with nothing left in it.
+    The first call does exactly what the race does: bytes are in the FIFO, the
+    wait reports it readable, and the other reader -- not the host -- takes
+    them. The host is then handed a readable descriptor with nothing left in it.
     """
     calls = {"count": 0}
 
-    def _select(rlist, wlist, xlist, timeout=None):
+    def _wait(descriptors, timeout):
         calls["count"] += 1
         if calls["count"] == 1:
             stolen.append(os.read(other_reader, 65536))
             # Only the request descriptor: the wake pipe is idle here, and
             # reporting it readable would end the concern, and the case, early.
-            return ([rlist[0]], [], [])
-        return original(rlist, wlist, xlist, timeout)
+            return [descriptors[0]]
+        return original(descriptors, timeout)
 
-    return _select
+    return _wait
 
 
 def test_a_read_another_reader_emptied_ends_the_pass_and_ticks(
@@ -145,9 +145,9 @@ def test_a_read_another_reader_emptied_ends_the_pass_and_ticks(
     request = b'{"project": "alpha", "session": "sess"}\n'
     os.write(writer, request)
     monkeypatch.setattr(
-        module.select,
-        "select",
-        _stealing_select(module.select.select, other_reader, stolen),
+        module,
+        "_wait_readable",
+        _stealing_wait(module._wait_readable, other_reader, stolen),
     )
     try:
         started = time.monotonic()
@@ -202,9 +202,9 @@ def test_a_stop_wakes_a_host_that_is_waiting_on_a_drained_fifo(
     stolen: list[bytes] = []
     os.write(writer, b'{"project": "alpha", "session": "sess"}\n')
     monkeypatch.setattr(
-        module.select,
-        "select",
-        _stealing_select(module.select.select, other_reader, stolen),
+        module,
+        "_wait_readable",
+        _stealing_wait(module._wait_readable, other_reader, stolen),
     )
     finished: list[float] = []
 
