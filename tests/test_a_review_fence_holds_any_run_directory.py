@@ -17,7 +17,9 @@ from reckon import _backends, _worker_fence, nested_launch
 from reckon.crew import (
     dispatch_admission,
     dispatch_launch,
+    recovery_review_delivery,
     recovery_review_dispatch,
+    recovery_review_subject,
     review,
     runs,
 )
@@ -324,7 +326,9 @@ def test_widened_review_recipes_refuse_scheduler_reentry():
 def test_printed_review_delivery_binds_to_the_dispatched_run(tmp_path, monkeypatch):
     store = Store(tmp_path)
     store.point_the_stores(monkeypatch)
-    fields = store.composition()
+    fields = recovery_review_subject._review_dispatch_fields(
+        {"run_id": REVIEWED_ID, "project": "reckon", "node": {}}, delta=None
+    )
     assert all(path.startswith("{run_directory}/") for path in fields["write_paths"])
     paths = dispatch_admission.bind_run_delivery_paths(
         fields["write_paths"], store.review_manifest.parent
@@ -338,3 +342,28 @@ def test_printed_review_delivery_binds_to_the_dispatched_run(tmp_path, monkeypat
     assert all(
         Path(path).is_relative_to(store.review_manifest.parent) for path in paths
     )
+
+
+@pytest.mark.parametrize("field", ["review_run_id", "reviewed_run_id", "project"])
+def test_own_record_filing_refuses_a_different_identity(tmp_path, monkeypatch, field):
+    _store, paths, record = _fixture(tmp_path, monkeypatch)
+    body = {
+        "project": "reckon",
+        "reviewed_run_id": REVIEWED_ID,
+        "review_run_id": REVIEW_ID,
+        "status": "parsed",
+        "scores": dict.fromkeys(review.REVIEW_DIMENSIONS, 17),
+    }
+    body[field] = "different"
+    record.write_text(json.dumps(body))
+    pointer = {
+        "run_id": REVIEW_ID,
+        "project": "reckon",
+        "node": {
+            "id": "review-of-" + REVIEWED_ID,
+            "role": "review",
+            "write_paths": paths,
+        },
+    }
+    assert recovery_review_delivery.file_review_records_into_store(pointer) == []
+    assert not review.review_path("reckon", REVIEWED_ID).exists()

@@ -1,22 +1,4 @@
-"""A review's record reaches its grant after that directory is replaced.
-
-A run review is granted its record inside ``review-records/`` in the directory
-of the run it reviews. The fence binds that directory at launch, and bubblewrap
-pins a bind to the destination inode in the mount namespace: once the directory
-is replaced while the review runs, every write to the path fails ``read-only
-file system``.
-
-The fence now binds the reviewed run's directory — the inode that stays — and
-seals every entry it already held read-only after the grant. The record lands in
-whatever ``review-records/`` stands at the granted path when the write happens,
-and the run under review still cannot be rewritten by its reviewer.
-
-This test composes the fence through the production path a run review's launch
-uses, runs it, replaces the record directory while the fenced command is alive,
-and then lets the command write. The negative control is the base revision,
-where the write after the replacement is refused and no record reaches the
-granted path.
-"""
+"""A review delivers from its own run while the subject's directory changes."""
 
 from __future__ import annotations
 
@@ -29,7 +11,12 @@ from pathlib import Path
 import pytest
 
 from reckon import _worker_fence
-from reckon.crew import dispatch_admission, recovery_review_subject, runs
+from reckon.crew import (
+    dispatch_admission,
+    recovery_review_dispatch,
+    recovery_review_subject,
+    runs,
+)
 from reckon.crew import review as review_module
 
 PROJECT = "reckon"
@@ -119,7 +106,7 @@ class Store:
 
     def composition(self) -> dict:
         """The run review's dispatch fields, composed through the production path."""
-        return recovery_review_subject._review_dispatch_fields(
+        fields = recovery_review_subject._review_dispatch_fields(
             {
                 "run_id": REVIEWED_ID,
                 "project": PROJECT,
@@ -127,6 +114,9 @@ class Store:
             },
             delta=None,
         )
+        fields = recovery_review_dispatch._review_delivery_fields(fields, REVIEW_ID)
+        Path(fields["write_paths"][0]).parent.mkdir(parents=True, exist_ok=True)
+        return fields
 
     def fence_roots(self, write_paths) -> tuple:
         return dispatch_admission._fence_write_roots(
@@ -173,9 +163,9 @@ def test_a_review_delivers_past_a_replaced_directory(
         store.reviewed_directory
     )
     record_path = Path(write_paths[0])
-    assert record_path.parent == record_directory, (
+    assert record_path.parent == store.review_directory / "review-records", (
         f"the review's first granted path {record_path} is not inside the "
-        f"record directory {record_directory}"
+        f"reviewer's record directory {store.review_directory / 'review-records'}"
     )
     # Both entries exist before the fence is composed, so the grant and its
     # seals are decided against the real run directory rather than an empty one.

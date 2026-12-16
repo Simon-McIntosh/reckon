@@ -4702,26 +4702,15 @@ def store_review(
     return path
 
 
-# ── A run review delivers its record through the reviewed run's directory ───
-# The store holds every run of a project as a flat file beside every other
-# run's, so a run review that declared a store path declared a file that did
-# not exist yet, and the fence granted the whole project directory to reach it —
-# measured 2026-10-16, on a directory holding 4,233 records. A run review
-# therefore declares its record inside the directory of the run it reviews, in
-# a subdirectory of its own: that subdirectory holds review records and nothing
-# of another run's, so no grant a review holds reaches a record it was not
-# asked about, and the record is filed into the store when the run ends, so
-# every reader of the store finds it exactly where it found it before.
-#
-# The location is keyed on the reviewed run because a review is composed before
-# the run id dispatch mints for it exists — the composing reflex runs, and this
-# path is declared to it, ahead of the run it launches. The reviewed run is the
-# one identity both the composer and every later reader already hold.
+# A worker writes its record inside its reviewing run. The supervisor files
+# that delivery into the reviewed run's record directory and the shared store
+# outside the fence. Both locations use names keyed by subject and reviewed
+# head, so readers select the same review whichever copy they hold.
 RUN_REVIEW_RECORD_DIRNAME = "review-records"
 
 
 def run_review_record_directory(run_directory: str | Path) -> Path:
-    """The record directory a run review delivers into, inside the run's own."""
+    """The record subdirectory beneath a run's durable home."""
     return Path(run_directory) / RUN_REVIEW_RECORD_DIRNAME
 
 
@@ -4771,17 +4760,27 @@ def delivered_run_review_paths(
     written. The content arm below finds that record, so the filing is decided
     by what a record says about itself as well as by where it was meant to sit.
     """
+    from reckon.crew import runs
+
     node = record.get("node") or {}
-    located = (
-        run_review_record_location(declared, run_directory)
-        for declared in node.get("write_paths") or ()
-    )
-    paths = [path for path in located if path is not None]
-    seen = set(paths)
-    for path in _records_naming_this_review(record, run_directory):
-        if path not in seen:
-            paths.append(path)
-            seen.add(path)
+    reviewer = str(record.get("run_id") or record.get("review_run_id") or "")
+    directories = [Path(run_directory)]
+    if reviewer:
+        own = runs.run_dir(reviewer)
+        if own not in directories:
+            directories.append(own)
+    paths = []
+    for declared in node.get("write_paths") or ():
+        for directory in directories:
+            located = run_review_record_location(declared, directory)
+            if located is not None and located not in paths:
+                paths.append(located)
+    for directory in directories:
+        for path in _records_naming_this_review(
+            record, directory, reviewed_run_id=Path(run_directory).name
+        ):
+            if path not in paths:
+                paths.append(path)
     return paths
 
 
@@ -4790,6 +4789,7 @@ def _records_naming_this_review(
     run_directory: str | Path,
     *,
     rubric: str | None = None,
+    reviewed_run_id: str | None = None,
 ) -> list[Path]:
     """Records in the reviewed run's record directory that name this review.
 
@@ -4811,7 +4811,7 @@ def _records_naming_this_review(
     review_run_id = str(
         record.get("run_id") or record.get("review_run_id") or ""
     ).strip()
-    reviewed_run_id = Path(run_directory).name
+    reviewed_run_id = reviewed_run_id or Path(run_directory).name
     if not review_run_id or not reviewed_run_id:
         return []
     found: list[Path] = []
@@ -4871,6 +4871,25 @@ def file_delivered_run_review_report(
             continue
         if not isinstance(body, dict):
             refused.append({"record": str(source), "reason": "record is not an object"})
+            continue
+        from reckon.crew import runs
+
+        own = runs.run_dir(str(record.get("run_id") or ""))
+        if (
+            record.get("run_id")
+            and source.is_relative_to(own)
+            and (
+                body.get("review_run_id") != record.get("run_id")
+                or body.get("reviewed_run_id") != Path(run_directory).name
+                or body.get("project") != record.get("project")
+            )
+        ):
+            refused.append(
+                {
+                    "record": str(source),
+                    "reason": "record names a different review or subject",
+                }
+            )
             continue
         brief_refusal = review_brief_head_refusal(body, review_run=record)
         if brief_refusal:

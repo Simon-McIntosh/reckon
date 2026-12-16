@@ -22,6 +22,7 @@ from reckon.crew import (
 )
 from reckon.crew.node import TaskNode
 from tests.test_a_run_review_cannot_remove_a_siblings_record import (
+    REVIEW_ID,
     REVIEWED_ID,
     SIBLING_ID,
     Store,
@@ -36,27 +37,6 @@ from tests.test_scoring_dispatches_its_review import (
 # Set to reproduce the widened grant the node replaces: with it, a review node
 # naming run A that declares run B's record path is admitted rather than refused.
 RUN_NEGATIVE = os.environ.get("RECKON_TEST_REVIEW_RECORD_RUN_NEGATIVE") == "1"
-
-
-def _any_runs_record_directory_grant(
-    declared: str, *, reviewed_run_id: str
-) -> Path | None:
-    """The pre-change grant: any existing run's ``review-records/`` is admitted."""
-    raw = Path(declared).expanduser()
-    if not raw.is_absolute():
-        return None
-    path = raw.resolve()
-    try:
-        within_runs = path.relative_to(runs.runs_dir().resolve())
-    except ValueError:
-        return None
-    if (
-        len(within_runs.parts) != 3
-        or within_runs.parts[1] != review_module.RUN_REVIEW_RECORD_DIRNAME
-        or not path.parent.is_dir()
-    ):
-        return None
-    return path.parent
 
 
 def _review_node(write_paths: list[str], *, node_id: str) -> TaskNode:
@@ -102,7 +82,10 @@ def _composed_semantic_fields() -> dict:
         "project": "reckon",
         "node": {"id": SEMANTIC_NODE_ID, "time_budget": "20m"},
     }
-    return recovery_review_dispatch._review_dispatch_fields(record, delta=None)
+    return recovery_review_dispatch._review_delivery_fields(
+        recovery_review_dispatch._review_dispatch_fields(record, delta=None),
+        REVIEW_ID,
+    )
 
 
 def _seed_live_pointer(store: Store, run_id: str, node_id: str) -> None:
@@ -148,12 +131,15 @@ def test_composed_run_review_records_pass_scope_and_match_the_fence(
     _separate_sandbox_temp(tmp_path, monkeypatch)
     if os.environ.get("RECKON_TEST_REVIEW_RECORD_ADMISSION_NEGATIVE") == "1":
         monkeypatch.setattr(
-            dispatch_admission,
-            "_review_record_directory_grant",
-            lambda declared, *, reviewed_run_id: None,
+            _backends,
+            "foreign_run_path",
+            lambda path, run_directory: True,
         )
-    fields = recovery_review_dispatch._review_dispatch_fields(
-        _reviewed_record(), delta=None
+    fields = recovery_review_dispatch._review_delivery_fields(
+        recovery_review_dispatch._review_dispatch_fields(
+            _reviewed_record(), delta=None
+        ),
+        REVIEW_ID,
     )
     paths = fields["write_paths"]
     node = _review_node(paths, node_id=_reviewed_run_node_id())
@@ -189,9 +175,12 @@ def test_review_cannot_declare_another_runs_record_directory(
     _separate_sandbox_temp(tmp_path, monkeypatch)
     if RUN_NEGATIVE:
         monkeypatch.setattr(
-            dispatch_admission,
-            "_review_record_directory_grant",
-            _any_runs_record_directory_grant,
+            _backends,
+            "foreign_run_path",
+            lambda path, run_directory: False,
+        )
+        monkeypatch.setattr(
+            _backends, "sandbox_can_write", lambda *args, **kwargs: True
         )
     # Run A's own record directory exists, so the refusal below is the identity
     # check holding rather than the directory being absent.
@@ -211,9 +200,7 @@ def test_review_admits_its_own_runs_record_directory_and_fence_grants_it_alone(
     store.point_the_stores(monkeypatch)
     _separate_sandbox_temp(tmp_path, monkeypatch)
     _seed_other_run_record(store)
-    paths = review_module.run_review_record_paths(
-        store.reviewed_run_directory(), REVIEWED_ID
-    )
+    paths = review_module.run_review_record_paths(store.manifest.parent, REVIEWED_ID)
     store.record_directory().mkdir(parents=True, exist_ok=True)
     node = _review_node(paths, node_id=_reviewed_run_node_id())
     roots, findings = _reachability(store, node)
@@ -249,7 +236,7 @@ def test_reflex_composed_review_resolves_its_run_through_the_live_fleet(
     assert store.project_directory.resolve() not in fence
 
 
-def test_reflex_composed_review_with_no_live_pointer_is_refused_as_scoped(
+def test_own_record_delivery_does_not_depend_on_a_live_subject_pointer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A node-id source naming no live run is refused, naming the node id."""
