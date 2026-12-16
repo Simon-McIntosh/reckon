@@ -444,22 +444,23 @@
     <p>On 16 December the landing pass measured s21's importer population, 235 files. The first attempt, on the short
       partition, ran its base arm in 26 minutes and was cancelled at the job's 30-minute limit during the head arm.
       The pass then submitted a second attempt to rigel with a job bound of 18000 s. Inside that job the base arm still
-      stopped with <em>timed out after 1800.0s</em>, the measurement recorded <code>estimated_seconds: 0.0</code> for
-      both arms although the project's measurement history held a population arm of 1800 s over 235 files at eight
-      workers, and the head arm was never submitted. Moving the job to the long partition therefore could not succeed.
-      The run was landed by hand on arms measured outside the lander, while the promotion's own sliced measurement of
-      the same population finished in two-minute slices.</p>
-    <p><strong>Deliverable.</strong> When the landing pass places a population measurement on the long partition, each
-      arm runs within the bound that job carries, sized from the project's stored measurements, including one that
-      timed out, so the measurement finishes and the run lands without a hand landing.</p>
-    <p><strong>Done when</strong> a test in a temporary repository and crew home stores one population measurement for
-      the project whose arm timed out at the short limit over 235 files, then lands a run with the same population
-      through the landing pass, with the scheduler replaced by a recorder that runs each submitted arm against a clock
-      on which every file costs the stored rate. At the dispatch base the arm on the long partition carries an
-      estimate of zero and stops at the short limit inside a longer job bound, and the run does not land. At the head
-      the arm's estimate is at least the stored arm's cost, its own limit covers that estimate within the job's bound,
-      both arms complete, and the run lands. A project with no stored measurement still submits under the short limit
-      first. No real crew directory is read or written.</p>
+      stopped with <em>timed out after 1800.0s</em> and the measurement recorded <code>estimated_seconds: 0.0</code> for
+      both arms: the retry was sized with no rate, although its own first attempt had just run the base arm for 26
+      minutes and timed out the head arm, and the head arm was never submitted. Moving the job to the long partition
+      therefore could not succeed. The run was landed by hand on arms measured outside the lander, while the
+      promotion's own sliced measurement of the same population finished in two-minute slices.</p>
+    <p><strong>Deliverable.</strong> When the landing pass retries a population measurement on the long partition
+      after an attempt that timed out, the retry is sized from that attempt, each of its arms runs within the bound
+      its job carries, and the measurement finishes so the run lands without a hand landing.</p>
+    <p><strong>Done when</strong> a test in a temporary repository and crew home, with no stored measurement for the
+      project, lands a run whose importer population is 235 files through the landing pass, with the scheduler replaced
+      by a recorder that runs each submitted arm against a clock on which every file costs a fixed rate pricing the
+      population above the short limit at the pass's worker count. The first attempt on the short partition times out
+      and the pass retries on the long partition. At the dispatch base the retry's arm carries an estimate of zero and
+      stops at the short limit inside its longer job bound, and the run does not land. At the head the retry's estimate
+      is at least the cost the timed-out attempt measured, its own limit covers that estimate within the job's bound,
+      both arms complete, and the run lands. A population the short limit covers still lands from its first attempt.
+      No real crew directory is read or written.</p>
     <p><strong>Negative control.</strong> Holding each arm to the short limit inside the long job makes the head case
       time out again, and the test fails.</p>
     <section data-reckon="decisions" id="decisions" class="r-decisions">
