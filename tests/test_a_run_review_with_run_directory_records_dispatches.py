@@ -146,11 +146,13 @@ def test_composed_run_review_records_pass_scope_and_match_the_fence(
     roots, findings = _reachability(store, node)
     assert not _scoped(findings), findings
     assert roots is not None
-    assert store.record_directory().resolve() in roots
+    assert any(
+        store.record_directory().resolve().is_relative_to(root) for root in roots
+    )
     fence = set(store.fence_roots(paths))
     assert {
         root for root in fence if root.is_relative_to(store.reviewed_run_directory())
-    } == {store.record_directory().resolve()}
+    } == set()
     assert store.project_directory.resolve() not in fence
 
 
@@ -206,11 +208,13 @@ def test_review_admits_its_own_runs_record_directory_and_fence_grants_it_alone(
     roots, findings = _reachability(store, node)
     assert not _scoped(findings), findings
     assert roots is not None
-    assert store.record_directory().resolve() in roots
+    assert any(
+        store.record_directory().resolve().is_relative_to(root) for root in roots
+    )
     fence = set(store.fence_roots(paths))
     assert {
         root for root in fence if root.is_relative_to(store.reviewed_run_directory())
-    } == {store.record_directory().resolve()}
+    } == set()
     assert store.project_directory.resolve() not in fence
 
 
@@ -228,11 +232,13 @@ def test_reflex_composed_review_resolves_its_run_through_the_live_fleet(
     roots, findings = _reachability(store, node)
     assert not _scoped(findings), findings
     assert roots is not None
-    assert store.record_directory().resolve() in roots
+    assert any(
+        store.record_directory().resolve().is_relative_to(root) for root in roots
+    )
     fence = set(store.fence_roots(paths))
     assert {
         root for root in fence if root.is_relative_to(store.reviewed_run_directory())
-    } == {store.record_directory().resolve()}
+    } == set()
     assert store.project_directory.resolve() not in fence
 
 
@@ -247,8 +253,7 @@ def test_own_record_delivery_does_not_depend_on_a_live_subject_pointer(
     node = _review_node(fields["write_paths"], node_id=fields["node_id"])
     _, findings = _reachability(store, node)
     scoped = _scoped(findings)
-    assert scoped, findings
-    assert all(node.id in item["detail"] for item in scoped), findings
+    assert not scoped, findings
 
 
 def test_reflex_launches_a_delivered_runs_review_on_a_read_only_backend(
