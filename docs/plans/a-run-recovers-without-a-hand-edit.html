@@ -25,7 +25,7 @@
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="71">
+<meta name="plan-version" content="72">
 <meta name="plan-modified" content="2026-12-16">
 </head>
 <body>
@@ -697,7 +697,10 @@
     <div class="r-comment-body"><p>Landed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s9">evidence</a></p></div>
 </div>
 <div class="r-comment" data-section="s24" data-id="c-run-r-20261216T061302970302-review-of-a-run-recovers-without-a-hand-edit-s24-f300996555fd" data-who="reckon-build" data-when="2026-12-16T06:18:52.562Z">
-    <div class="r-comment-body"><p>A parsed landed-rubric review of r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24 at head f300996555 scores 19/16/18/19/18/16, records zero added failures, re-runs the named gate green and the declared control red, and files two non-blocking findings: the base arm fails one branch earlier than the done_when&#x27;s base clause states, and every terminal job state is recorded as a full-bound timeout. Neither holds the node.</p></div>
+    <div class="r-comment-body"><p>A parsed landed-rubric review of r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24 at head f300996555 scores 19/16/18/19/18/16, records zero added failures, re-runs the named gate green and the declared control red, and files two non-blocking findings: the base arm fails one branch earlier than the done_when's base clause states, and every terminal job state is recorded as a full-bound timeout. Neither holds the node.</p></div>
+</div>
+<div class="r-comment" data-section="s24" data-id="c-run-r-20261216T053637249042-a-run-recovers-without-a-hand-edit-s24" data-who="reckon-build" data-when="2026-12-16T06:12:35.193Z">
+    <div class="r-comment-body"><p>A measurement whose scheduler job ends now leaves a note naming the files, workers and bound of the arm that was running, and the landing pass turns the ended job into a stored measurement priced at that bound, so the retry is sized from the attempt that timed out instead of from nothing, and the ended-job refusal is environmental so the head is measured again; the recorder in the new landing test shows job 43000 ended on all_debug at a 00:50:00 bound with a 234-file population arm costing 2925 s against a 300 s arm bound, the retry as job 43001 on rigel whose 234-file arms carry a 6000 s bound inside its 03:20:00 job, and the landed record holding all 235 population files with a non-zero estimate, 2 passed.</p></div>
 </div>
 </section>
 </main>
