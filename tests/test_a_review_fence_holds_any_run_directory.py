@@ -65,6 +65,8 @@ def _launch(store, paths, source):
 
 
 def test_large_review_launches_with_constant_argument_count(tmp_path, monkeypatch):
+    print(f"# measurement_module: {nested_launch.__file__}")
+    print(f"# measurement_cwd: {Path.cwd().resolve()}")
     store, paths, record = _fixture(tmp_path, monkeypatch)
     trace = store.review_manifest.parent / "argument-counts.jsonl"
     wrapper = store.base / "count-bwrap.py"
@@ -254,6 +256,9 @@ def test_supervised_review_files_its_own_record_after_exit(
             signal.signal(sig, handler)
     assert not driver.is_alive()
     assert not errors, errors
+    refusal = "all reviewed entries refused; new entry refused"
+    assert refusal in log.read_text()
+    print(f"review_fence replaced={replace}: {refusal}")
     exit_record = json.loads(
         (store.review_manifest.parent / "attempt-1-exit.json").read_text()
     )
