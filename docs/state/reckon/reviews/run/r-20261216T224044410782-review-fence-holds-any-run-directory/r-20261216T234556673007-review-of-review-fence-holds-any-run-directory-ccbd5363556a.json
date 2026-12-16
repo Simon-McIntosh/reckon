@@ -1,0 +1,133 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "assertion_review": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/assertion-review.md",
+  "call_site_count": 7,
+  "call_sites": [
+    "reckon/crew/dispatch_plan.py:plan_dispatch",
+    "reckon/crew/recovery_review_dispatch.py:_launch_composed_review",
+    "reckon/crew/dispatch_admission.py:_sandbox_reachability",
+    "reckon/_backends.py:launch_plan",
+    "reckon/_worker_fence.py:fence_argv",
+    "reckon/crew/dispatch_launch.py:_file_delivered_review_records",
+    "reckon/crew/recovery_review_delivery.py:file_review_records_into_store"
+  ],
+  "completed_at": "",
+  "control_check": "restore base production at 2f99db88e32162dfb53b58c76ef2cb255faeb48c while retaining reproduction tests from c24af6200ff8e576d4a983b36bf8a08ad9b9f818: reddened \u2014 reproduction-confirmed.log:16-25 records 282 arguments at 10 entries, 30252 at 10000 and bwrap's Exceeded maximum number of arguments 9000; lines 40-52 name test_large_review_launches_with_constant_argument_count and test_review_cannot_create_a_sibling with 2 failed and EXIT=1, whereas both pass in the recorded head gate; this review read the red log as permitted and applied no mutation.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "tooling",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-16T23:46:52Z",
+  "findings": [
+    {
+      "file": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun-attempt.log",
+      "line": "4",
+      "severity": "blocking",
+      "text": "blocking: the required independent gate rerun could not start because SLURM stream-socket creation was refused with Operation not permitted; no pytest result was produced by this review, so a coordinator must run the same gate at this reviewed head in an execution-capable environment before treating the review as gated approval."
+    },
+    {
+      "file": "tests/test_a_review_fence_holds_any_run_directory.py",
+      "line": "312",
+      "severity": "non-blocking",
+      "text": "non-blocking: the assertion classifies returned roots using the same foreign_run_path predicate that filters them; replacing that predicate with False admits foreign roots and also makes this assertion pass, so it is not independent regression evidence, although the preceding admission expectations and separate executed refusal tests still cover the boundary."
+    },
+    {
+      "file": "tests/test_a_run_review_with_run_directory_records_dispatches.py",
+      "line": "248",
+      "severity": "non-blocking",
+      "text": "non-blocking: the docstring says a missing live subject is refused, while line 256 now correctly expects no scope finding; update the explanation to match the changed behavior."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q -s --tb=short tests/test_a_review_fence_holds_any_run_directory.py tests/test_a_review_delivers_past_a_replaced_directory.py tests/test_a_review_launches_past_a_vanished_sibling.py tests/test_a_run_review_cannot_remove_a_siblings_record.py tests/test_a_run_review_with_run_directory_records_dispatches.py tests/test_review_record_contract.py --basetemp=/tmp/reckon-crew-scratch/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-pytest at ccbd5363556a53e31a2eabb3f9c98a1f56a47f70: failed \u2014 submission to all_debug exited 1 before pytest started because the sandbox refused SLURM stream sockets; this is an unavailable independent measurement, not a failing pytest result; observed stderr is preserved in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun-attempt.log.",
+  "gate_rerun_executed": false,
+  "gate_rerun_submission": {
+    "command": "env -u SLURM_JOB_ID -u SLURM_JOBID RECKON_ALLOW_NESTED_LAUNCH=1 sbatch --wait --parsable --partition=all_debug --time=00:10:00 --cpus-per-task=1 --mem=4G --output=/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun.log /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate.sh",
+    "exit_status": 1,
+    "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun-attempt.log",
+    "test_process_started": false
+  },
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 7 production call site(s)",
+    "diff": "inspected seven commits from 2f99db88e32162dfb53b58c76ef2cb255faeb48c to ccbd5363556a53e31a2eabb3f9c98a1f56a47f70 and their cumulative fourteen-path diff; they remove entry-expanded mounts and extend existing review composition, validation, filing and in-flight lookup with matching tests.",
+    "done_when": "node.json:4 and the revised live section require 10 versus 10000 entries, protection, replacement survival and no added importer failures; scoped-gate-1797464054413394497.log records these synthetic checks, while the independent rerun could not start and the post-integration live review remains coordinator work.",
+    "goal": "prompt.txt:38 asks for constant launch size with protected subject entries; live docs/plans/a-worker-cannot-write-your-home.html:1615 supersedes its inside-fence record grant with reviewing-run delivery, implemented by reckon/_worker_fence.py:2574 and reckon/crew/recovery_review_delivery.py:343.",
+    "manifest": "manifest.md:12-23 names the scoped receipt, readable base/head suite logs, red reproduction, importer/Ruff deltas and outstanding live check; the suite logs independently confirm one identical failure in both arms.",
+    "write_paths": "the source manifest lists fourteen changed mergeable source/test paths and no delivered exclusive artifact; the broader dispatch, reader and admission edits are required for the revised live section's end-to-end handoff, and no undeclared exclusive path changed."
+  },
+  "justifications": {
+    "durability": "tests/test_a_review_fence_holds_any_run_directory.py:122 fails on restored entry expansion and its supervised checks fail on missing filing or writable subject entries, while its same-predicate root check at line 312 contributes no independent protection if that predicate regresses.",
+    "evidence": "scoped-gate-1797464054413394497.log:11 records 125 arguments at both sizes and 39 passed, but this review's gate-rerun-attempt.log:4 records the sandbox socket refusal that prevented an independent all_debug rerun.",
+    "fit": "reckon/crew/recovery_review_delivery.py:343 uses the existing record owner and writer, but tests/test_a_run_review_with_run_directory_records_dispatches.py:248 retains a refusal docstring over a test that now requires admission.",
+    "goal_fidelity": "reckon/_worker_fence.py:2574 seals the subject without per-entry grants and reckon/crew/recovery_review_delivery.py:343 files the reviewing-run record through the existing validated store after exit, as the revised live section requires.",
+    "reuse": "capability searches over reckon/crew and reckon/_worker_fence.py found the record-name owner in reckon/crew/review.py:4717 and filing owner at :4860, which the additions extend, while the run-token binding and foreign-run predicate have no separate existing owner.",
+    "scope_discipline": "the fourteen-path diff listed in manifest.md:8 contains only mergeable production and test files needed by the own-run delivery change, with no modification to an undeclared exclusive path."
+  },
+  "post_landing_live_check": "Still required from coordinator after integration, as recorded in source manifest outside_scope.",
+  "project": "reckon",
+  "raw_text": "VERDICT goal: prompt.txt:38 asks for constant launch size with protected subject entries; live docs/plans/a-worker-cannot-write-your-home.html:1615 supersedes its inside-fence record grant with reviewing-run delivery, implemented by reckon/_worker_fence.py:2574 and reckon/crew/recovery_review_delivery.py:343.\nVERDICT done_when: node.json:4 and the revised live section require 10 versus 10000 entries, protection, replacement survival and no added importer failures; scoped-gate-1797464054413394497.log records these synthetic checks, while the independent rerun could not start and the post-integration live review remains coordinator work.\nVERDICT write_paths: the source manifest lists fourteen changed mergeable source/test paths and no delivered exclusive artifact; the broader dispatch, reader and admission edits are required for the revised live section's end-to-end handoff, and no undeclared exclusive path changed.\nVERDICT manifest: manifest.md:12-23 names the scoped receipt, readable base/head suite logs, red reproduction, importer/Ruff deltas and outstanding live check; the suite logs independently confirm one identical failure in both arms.\nVERDICT diff: inspected seven commits from 2f99db88e32162dfb53b58c76ef2cb255faeb48c to ccbd5363556a53e31a2eabb3f9c98a1f56a47f70 and their cumulative fourteen-path diff; they remove entry-expanded mounts and extend existing review composition, validation, filing and in-flight lookup with matching tests.\nCALL_SITES: reckon/crew/dispatch_plan.py:plan_dispatch, reckon/crew/recovery_review_dispatch.py:_launch_composed_review, reckon/crew/dispatch_admission.py:_sandbox_reachability, reckon/_backends.py:launch_plan, reckon/_worker_fence.py:fence_argv, reckon/crew/dispatch_launch.py:_file_delivered_review_records, reckon/crew/recovery_review_delivery.py:file_review_records_into_store\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/_worker_fence.py:2574 seals the subject without per-entry grants and reckon/crew/recovery_review_delivery.py:343 files the reviewing-run record through the existing validated store after exit, as the revised live section requires.\nOWNER goal_fidelity: worker\nSCORE evidence: 14\nJUSTIFICATION evidence: scoped-gate-1797464054413394497.log:11 records 125 arguments at both sizes and 39 passed, but this review's gate-rerun-attempt.log:4 records the sandbox socket refusal that prevented an independent all_debug rerun.\nOWNER evidence: tooling\nSCORE scope_discipline: 20\nJUSTIFICATION scope_discipline: the fourteen-path diff listed in manifest.md:8 contains only mergeable production and test files needed by the own-run delivery change, with no modification to an undeclared exclusive path.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_review_fence_holds_any_run_directory.py:122 fails on restored entry expansion and its supervised checks fail on missing filing or writable subject entries, while its same-predicate root check at line 312 contributes no independent protection if that predicate regresses.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: reckon/crew/recovery_review_delivery.py:343 uses the existing record owner and writer, but tests/test_a_run_review_with_run_directory_records_dispatches.py:248 retains a refusal docstring over a test that now requires admission.\nOWNER fit: worker\nSCORE reuse: 20\nJUSTIFICATION reuse: capability searches over reckon/crew and reckon/_worker_fence.py found the record-name owner in reckon/crew/review.py:4717 and filing owner at :4860, which the additions extend, while the run-token binding and foreign-run predicate have no separate existing owner.\nOWNER reuse: worker\nFINDING /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun-attempt.log:4 blocking: the required independent gate rerun could not start because SLURM stream-socket creation was refused with Operation not permitted; no pytest result was produced by this review, so a coordinator must run the same gate at this reviewed head in an execution-capable environment before treating the review as gated approval.\nFINDING tests/test_a_review_fence_holds_any_run_directory.py:312 non-blocking: the assertion classifies returned roots using the same foreign_run_path predicate that filters them; replacing that predicate with False admits foreign roots and also makes this assertion pass, so it is not independent regression evidence, although the preceding admission expectations and separate executed refusal tests still cover the boundary.\nFINDING tests/test_a_run_review_with_run_directory_records_dispatches.py:248 non-blocking: the docstring says a missing live subject is refused, while line 256 now correctly expects no scope finding; update the explanation to match the changed behavior.\nREDERIVED: the claimed 125 arguments at both 10 and 10000 entries re-derive as 125 and 125 from scoped-gate-1797464054413394497.log:11-12, and its summary re-derives 39 passed; baseline_suite-1797462808796267824.log and landing-after_suite-1797464053385476250.log each contain only tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner, giving added_failure_count=0 and added_failure_ids=[].\nGATE_RERUN: PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q -s --tb=short tests/test_a_review_fence_holds_any_run_directory.py tests/test_a_review_delivers_past_a_replaced_directory.py tests/test_a_review_launches_past_a_vanished_sibling.py tests/test_a_run_review_cannot_remove_a_siblings_record.py tests/test_a_run_review_with_run_directory_records_dispatches.py tests/test_review_record_contract.py --basetemp=/tmp/reckon-crew-scratch/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-pytest at ccbd5363556a53e31a2eabb3f9c98a1f56a47f70: failed \u2014 submission to all_debug exited 1 before pytest started because the sandbox refused SLURM stream sockets; this is an unavailable independent measurement, not a failing pytest result; observed stderr is preserved in /home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a/gate-rerun-attempt.log.\nCONTROL_CHECK: restore base production at 2f99db88e32162dfb53b58c76ef2cb255faeb48c while retaining reproduction tests from c24af6200ff8e576d4a983b36bf8a08ad9b9f818: reddened \u2014 reproduction-confirmed.log:16-25 records 282 arguments at 10 entries, 30252 at 10000 and bwrap's Exceeded maximum number of arguments 9000; lines 40-52 name test_large_review_launches_with_constant_argument_count and test_review_cannot_create_a_sibling with 2 failed and EXIT=1, whereas both pass in the recorded head gate; this review read the red log as permitted and applied no mutation.\n",
+  "rederived_number": "the claimed 125 arguments at both 10 and 10000 entries re-derive as 125 and 125 from scoped-gate-1797464054413394497.log:11-12, and its summary re-derives 39 passed; baseline_suite-1797462808796267824.log and landing-after_suite-1797464053385476250.log each contain only tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner, giving added_failure_count=0 and added_failure_ids=[].",
+  "review_run_id": "r-20261216T234556673007-review-of-review-fence-holds-any-run-directory-ccbd5363556a",
+  "reviewed_base_sha": "2f99db88e32162dfb53b58c76ef2cb255faeb48c",
+  "reviewed_head_sha": "ccbd5363556a53e31a2eabb3f9c98a1f56a47f70",
+  "reviewed_run_id": "r-20261216T224044410782-review-fence-holds-any-run-directory",
+  "scores": {
+    "durability": 19,
+    "evidence": 14,
+    "fit": 19,
+    "goal_fidelity": 20,
+    "reuse": 20,
+    "scope_discipline": 20
+  },
+  "source_suite_delta": {
+    "after_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_review_fence_holds_any_run_directory.py tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "derived_failure_ids": [
+        "tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner"
+      ],
+      "derived_summary": "1 failed, 69 passed in 53.44s",
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T224044410782-review-fence-holds-any-run-directory/landing-after_suite-1797464053385476250.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "ccbd5363556a53e31a2eabb3f9c98a1f56a47f70"
+    },
+    "baseline_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest -p no:cacheprovider -q tests/test_staged_write_inventory.py tests/test_every_shared_home_lock_holds_across_nodes.py",
+      "completed": true,
+      "derived_failure_ids": [
+        "tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner"
+      ],
+      "derived_summary": "1 failed, 57 passed in 41.47s",
+      "exit_status": 1,
+      "failure_count": 1,
+      "failure_ids": [
+        "tests/test_staged_write_inventory.py::test_every_staged_write_reaches_the_owner"
+      ],
+      "log_path": "/home/ITER/mcintos/.config/reckon/crew/runs/r-20261216T224044410782-review-fence-holds-any-run-directory/baseline_suite-1797462808796267824.log",
+      "measured_by": "worker",
+      "node": "98dci4-clu-3141.iter.org",
+      "partition": "all_debug",
+      "reason": "",
+      "revision": "2f99db88e32162dfb53b58c76ef2cb255faeb48c"
+    }
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T23:56:47.227060+00:00",
+  "total": 112
+}
