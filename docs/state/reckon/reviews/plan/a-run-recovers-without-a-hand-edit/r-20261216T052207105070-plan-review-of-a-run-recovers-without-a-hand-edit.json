@@ -35,9 +35,28 @@
       "note": "\u00a724 no longer claims the history held a rate that was ignored: it now states that the retry on the long partition was sized with no rate although its own first attempt had just run the base arm for 26 minutes and timed out the head arm, and asks that the retry be sized from that attempt.",
       "reason": "",
       "when": "2026-12-16T05:31:35.282024+00:00"
+    },
+    {
+      "action": "acted",
+      "by": "",
+      "commit": "2fb42e703b6150d28ffed193199f756a91ea473b",
+      "commit_basis": "edit",
+      "finding": "done_when-1",
+      "note": "The done-when now starts with no stored measurement, lets the first attempt time out on the short partition, and judges the retry on the long partition: at the base it carries a zero estimate and stops at the short limit, at the head it is sized from the attempt that just timed out, completes and lands.",
+      "reason": "",
+      "when": "2026-12-16T05:31:39.434859+00:00"
     }
   ],
   "responses": {
+    "done_when-1": {
+      "action": "acted",
+      "by": "",
+      "commit": "2fb42e703b6150d28ffed193199f756a91ea473b",
+      "commit_basis": "edit",
+      "note": "The done-when now starts with no stored measurement, lets the first attempt time out on the short partition, and judges the retry on the long partition: at the base it carries a zero estimate and stops at the short limit, at the head it is sized from the attempt that just timed out, completes and lands.",
+      "reason": "",
+      "when": "2026-12-16T05:31:39.434859+00:00"
+    },
     "reasoning-1": {
       "action": "acted",
       "by": "",
