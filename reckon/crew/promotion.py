@@ -2338,6 +2338,75 @@ def _landing_comments_appended_to_head(
     return head_text, head_state, current_state
 
 
+def _comment_by_id(state: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every comment record a parsed state holds, keyed by its own id."""
+    records: dict[str, dict[str, Any]] = {}
+    for entries in (state.get("comments") or {}).values():
+        for entry in entries or []:
+            if not isinstance(entry, Mapping):
+                continue
+            identity = str(entry.get("id") or "")
+            if identity:
+                records[identity] = dict(entry)
+    return records
+
+
+def _landing_comments_meet_head(
+    checkout: Path, path: Path, current_text: str, own_comment_id: str
+) -> tuple[str, Mapping[str, Any], Mapping[str, Any]] | None:
+    """HEAD's plan text and both states, when the file is HEAD plus this comment.
+
+    A promotion that writes its own comment after another promotion has
+    committed the plan leaves a document holding the committed plan's content,
+    every comment that plan carried, and its own comment. That document is not
+    necessarily an append: the comment section's groups may be rendered in a
+    different order, and a body's entity spelling is not carried by the parsed
+    state, so re-rendering HEAD cannot be expected to reproduce the bytes.
+    Recognising such a document structurally is what lets the promotion finish
+    instead of refusing: the content outside the plan store's own regions must
+    match HEAD's, every comment HEAD holds must survive with the same fields,
+    and the only comment the file adds must be this run's own. The content
+    comparison is the one promotion already uses to judge a plan whose working
+    copy differs only by the store's bookkeeping, so it admits a re-encoded
+    entity and the whitespace a removed record leaves between tags.
+
+    A document that changed anything else — authored prose, a heading, a
+    section's own body — does not match outside those regions and is not
+    recognised, so an unrecorded authored change still refuses.
+    """
+    from reckon import _plan_html
+
+    relative = path.relative_to(checkout).as_posix()
+    shown = _git(checkout, "show", f"HEAD:{relative}", check=False)
+    if shown.returncode:
+        return None
+    head_text = shown.stdout
+    try:
+        head_state = _plan_html.read_state(head_text)
+        current_state = _plan_html.read_state(current_text)
+    except (TypeError, ValueError):
+        return None
+    if _state_without_the_comment_ledger(
+        head_state
+    ) != _state_without_the_comment_ledger(current_state):
+        return None
+    if not _plan_texts_match_outside_the_stores_own_writes(head_text, current_text):
+        return None
+    held = _comment_by_id(head_state)
+    if not held:
+        return None
+    now = _comment_by_id(current_state)
+    for identity, record in held.items():
+        surviving = now.get(identity)
+        if surviving is None or _plan_html._comment_identity(
+            surviving
+        ) != _plan_html._comment_identity(record):
+            return None
+    if set(now) - set(held) != {own_comment_id}:
+        return None
+    return head_text, head_state, current_state
+
+
 def _commit_landing_comments_left_in(
     checkout: Path, path: Path, run_id: str
 ) -> list[str] | None:
@@ -2604,6 +2673,15 @@ def _adopt_a_plan_edited_after_the_snapshot(
     recognised = _landing_comments_appended_to_head(
         snapshot.checkout, snapshot.path, current_text
     )
+    if recognised is None:
+        # A promotion that wrote its comment after a peer committed the plan
+        # leaves the committed document's content and comments plus its own,
+        # but its comment groups and body spelling need not reproduce HEAD's
+        # bytes. Recognise that document structurally before treating the
+        # difference as another writer's authored edit.
+        recognised = _landing_comments_meet_head(
+            snapshot.checkout, snapshot.path, current_text, snapshot.comment_id
+        )
     if recognised is None:
         from reckon import _plan_html
 
@@ -4836,6 +4914,7 @@ from reckon.crew.promotion_scope import (
     _path_has_a_staged_change,
     _plan_comment_store_path,
     _plan_differs_only_by_the_stores_own_writes,
+    _plan_texts_match_outside_the_stores_own_writes,
     _primary_read_targets,
     _promoted_revision,
     _prose_changed_paths_name_no_paths,

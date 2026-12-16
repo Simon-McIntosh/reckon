@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="Two review promotions that interleave on one plan both finish">
+  <meta name="plan-summary" content="A promotion that writes its own landing comment after another promotion has committed the plan finishes when the document holds the committed plan's content, every comment that plan carried and only its own comment, however the comment groups are ordered and however a body's entities are spelled; an authored change no writer recorded still refuses.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s21">
+  <meta name="plan-recorded-at" content="2026-12-16">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,promotion,review,plan-write,snapshot,interleave">
+  <title>Two review promotions that interleave on one plan both finish — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s21-record" data-node="a-run-recovers-without-a-hand-edit-s21" data-reckon="landed" data-when="2026-12-16">
+  <h2 id="a-run-recovers-without-a-hand-edit-s21-heading">Two review promotions that interleave on one plan both finish</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s21-defect">Two review promotions of runs on different sections of one plan interleave: the second takes its plan snapshot, the first commits its comment, and only then does the second write its own comment onto the committed bytes. That document holds the committed plan's content, every comment the plan carried, and the second promotion's own comment. It is not the committed plan and not a byte-for-byte re-render of it: the comment section renders its groups in its own order, and a body's entity spelling is not carried by the parsed state. The second promotion refused with <code>plan content changed after the snapshot; preserving the other writer's plan</code>, leaving its comment and record uncommitted and its pointer live until the coordinator committed them by hand.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s21-reproduced">Reproduced this node's scenario at the dispatch base <code>51a001cfed28f768abe3257903c55f633205bfc2</code>: a temporary repository holds one plan with two declared sections; the second promotion's snapshot is taken, the first review promotion commits its comment on its own section, and the second then writes its own comment with the comment groups rendered in anchor order so the first's comment no longer sits where the first left it. The second promotion raises the refusal and leaves its comment uncommitted: the base node arm reads <code>2 failed, 2 passed</code>, <code>EXIT=1</code>, the two failures being the interleaved and whitespace-only adopting cases, against <code>4 passed</code>, <code>EXIT=0</code> at the head.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s21-change"><code>_landing_comments_meet_head</code> recognises the document structurally: the two documents match outside the plan store's own regions, every comment the committed plan holds survives with the same identity, and the only comment the file adds is this run's own. It calls <code>_plan_texts_match_outside_the_stores_own_writes</code>, the comparison the store's own write guard uses — extracted so the path-level guard and this recogniser share one implementation — and compares comment identity with the plan reader's <code>_comment_identity</code>. Sharing the store's comparison is also what admits a re-encoded entity and a whitespace-only difference between tags, neither of which is authored prose. <code>_adopt_a_plan_edited_after_the_snapshot</code> asks it after the byte-exact append recogniser declines, before treating the difference as another writer's authored edit, and adopts it with the committed plan as the commit's base so a failed commit rolls back to HEAD.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s21-gate">At the delivered head <code>959ada8ca9870a0852375de7711040ba115560a8</code> the four cases pass: the interleaved promotion commits both comments, retires both pointers and leaves <code>git status</code> clean; a whitespace-only difference outside the records still adopts; a plan whose prose carries an authored change no writer recorded still refuses with the same message; and the negative control, which adopts only bytes equal to the committed plan or the committed plan with this run's comment appended, makes the interleaved promotion refuse again. The whitespace case fails when the shared comparison's inter-tag collapse is disabled, so it guards that half of the reuse.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s21-logs">The arm logs are <code>gate-base-2.log</code>, <code>gate-head-2.log</code>, <code>gate-base-node-2.log</code> and <code>gate-head-node-2.log</code>, each carrying its revision, tree and literal command on its header lines and a closing <code>EXIT=</code> line, in the run directory <code>r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21</code>. The two suite arms over the fence's revision-resolved file list agree exactly: 37 failed and 6 errors with identical ids on both revisions, and the head adds the four passing node cases (1679 to 1683 passed); those shared failures are the compute-node fence's read-only <code>/var/tmp</code>, not the code under test.</p>
+</article>
+</body>
+</html>
