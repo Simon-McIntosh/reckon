@@ -1,0 +1,73 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-16T22:56:53Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-worker-cannot-write-your-home/r-20261216T225616743193-plan-review-of-a-worker-cannot-write-your-home/plan.html:1615",
+      "id": "done_when-1",
+      "reason": "the arm must name the production step that delivers the record (the launch's own exit path) or be dropped, or the node's gate can pass with no delivery mechanism in place at all.",
+      "text": "the second arm now reads \"The record may be delivered there from outside the fence; it need not be written there from inside it\", so a test that copies the record into review-records/ itself satisfies the arm whatever the fence composition does, and the arm no longer distinguishes a fence that files the record from one that files nothing",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/.config/reckon/crew/reports/reckon/plan-review/a-worker-cannot-write-your-home/r-20261216T225616743193-plan-review-of-a-worker-cannot-write-your-home/plan.html:1615",
+      "id": "reasoning-1",
+      "reason": "a node following \u00a725 alone would either leave the existing writable grant in place (failing its own refusal arm) or seal the directory and make every production review dispatch refuse as scoped; the plan must state which rule survives and widen the write paths if the grant is being retired.",
+      "text": "the same arm requires that \"writing to any entry of the reviewed run's directory fails\", which includes review-records/, while \u00a713 (:1528) and \u00a714 (:1532) landed the opposite rule: a review's declared write path sits inside the reviewed run's review-records/ and the fence binds that directory writable, with dispatch admission (`_sandbox_reachability`, `_backends.sandbox_write_roots`) admitting exactly that path \u2014 so \u00a725 as written asks for a state the plan's earlier sections forbid, and the admission change needed to reconcile them lives in dispatch_admission.py and _backends.py, neither of which \u00a725's write paths name",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "e45b79623c08763d5b85146ed5a7ea907c4d0c2c",
+  "plan_fingerprint": "d8d645bddd0c77e4911b5bd16ac248ecf1c0df0bff7f6dfb6bac37a563122270",
+  "plan_slug": "a-worker-cannot-write-your-home",
+  "plan_version": 260,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261216T225616743193-plan-review-of-a-worker-cannot-write-your-home",
+  "reviewed_blob_sha": "1c25a4c13ed83c04c9d1052814697869530fcdcd",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited run directory r-20261216T200001782518-body-316l-sized resolves with 5,773 entries, matching the section's own figure; reckon/nested_launch.py and reckon/_worker_fence.py both exist; the test file is declared new.",
+    "done_when": "a finding \u2014 \u00a725's record-delivery arm (plan.html:1615) says the record \"may be delivered there from outside the fence\", which lets the new test perform that delivery itself and hold for every fence composition.",
+    "evidence_paths": "pass \u2014 \u00a725 names its gate host (all_debug, each arm over its own tree), its new test file and its write paths; no session scratchpad or node-local temporary path is used as the evidence location.",
+    "naming": "pass \u2014 \u00a725's title and the new test's name carry no plan label, stage name, ticket number or version tag, and the section states no changelog prose.",
+    "reasoning": "a finding \u2014 \u00a725's regression of the inside-fence record write contradicts the record-grant design the plan's own \u00a712\u2013\u00a714 landed, and the change that would make the two agree lies outside \u00a725's declared write paths.",
+    "single_goal": "pass \u2014 \u00a725's arms (entry-count independence, write refusal, record delivery, base-revision control, one live review) all measure the one deliverable named in its heading.",
+    "wiring": "pass \u2014 \u00a725 is now carried by f-awcwyh-025 (open, recommending \"/reckon-build a-worker-cannot-write-your-home \u00a725\") and f-awcwyh-024 is resolved with \u00a724's landing, so the declaration list and the followup list agree."
+  },
+  "section_digests": {
+    "_document": "ccdd69b256f50aabceb393f0b9765a1b47377a3183154ced0a5f016a3fdc89b8",
+    "s1": "20aea2196f748a0a26dcd8c4f13a51e89056dc090927dcbf7c88e3384e3a5ab4",
+    "s10": "c5c7fe720643fd4e73b5f1c9fff30c26f8357f46808e3b91eb33b5271d3a19bc",
+    "s11": "f2f305292dacd47d88930479053d919c6bce05b3f863e60a502ce40a2b1c1239",
+    "s12": "bcbf84b314096bf944f58481d98177c11ed6732c763472dc6bc259bc0ad8f54e",
+    "s13": "274d2cd914af10830f75d7ac253c9a1833d25cf9ac0e37e28c0c48ba60b77628",
+    "s14": "fcefb6cd20b26029bf0d8c785373a493532289cca9f2b4b01a93bf7b4ef7c19a",
+    "s15": "2d4c8c79a854bdbb21757053e30b9cf1366a1b627dc8c8ef6e7760cb15af06a2",
+    "s16": "f2c003eb41a15d4a475407c4f28b7405bf87620a7ee1c9732c823c0bd535923c",
+    "s17": "2d2d08c8567a83cca3bdd3a30b5cca94fa8e377c6e1552aed6dfb8e1d15db707",
+    "s18": "8f63d2e9144312cbecd9a2f55a3526ba207f322d3d1f237392b076ed1b4abf53",
+    "s19": "19da2176124b0de549bb7c585cc22ee853204ec373eb89082871457fa89862bf",
+    "s2": "dfbb662d3da9aa4d3d153e8d2cd5e2c614534034829ebd298f56063c2150b8b6",
+    "s20": "0e83d5fb9828cc778802066bff24b452e47586b9a89ef3f93a84aaed1fe3cb99",
+    "s21": "dca32e63251fb5b4cd4bc5d1f524afc97180a85eaba73e88b4b62111045239dd",
+    "s22": "ef5b9c4c529863e2e86cecfa7d84a4924ba83f404bdc9ca035f4819836210b4d",
+    "s23": "ab07a99f68b5d4dbe39f548e45b055fcc2611d7773c1283d19ef18f4840969cf",
+    "s24": "1c6ea02d6c7e69d70e086f7d431769fb7a63a0c9bebf7741b05079af12687f24",
+    "s25": "f58e600ae5a0c52817db97c3f27c980b478b600f392dfb388412f716ada7a9c8",
+    "s3": "8a798e91551442bdcf324bf0e8f2801e9ced17b35f45f3867f8314e98619dde9",
+    "s4": "b249a7c0cf7296d1b03a7dcdc45216481b546ee13550784bcaabea3f34abe51d",
+    "s5": "b591d224f29bac0f9b5918e6ee3a87b55260f3424887d057e5a8bec79aec03b1",
+    "s6": "a2ea9ae61376b301400c70bae6a0060a2a2abf072b89cbf83a102cea2ab5f3b4",
+    "s7": "b363364b7464f2f7c7af654833037ddd56f6af79fd55aa44a6d3327083f626a5",
+    "s8": "af9d785f0f9f36ee58ec7010366aec4f06efdf850c84cf4ce0619311174d54dd",
+    "s9": "131001034a4d533c7f8c0beb295eb3570f2b7e1fc7853a1a09da023955ff5c4d"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T22:59:12.535645+00:00",
+  "total": null
+}
