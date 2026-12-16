@@ -870,6 +870,11 @@ def plan_dispatch(
             f"manifest path {node.manifest_path!r} is on tmpfs; use the durable "
             f"default {durable_manifest!r} so delivery survives session cleanup"
         )
+    from reckon.crew.dispatch_admission import bind_run_delivery_paths
+
+    node.write_paths = bind_run_delivery_paths(
+        node.write_paths, run_dir(resolved_run_id)
+    )
     if not node.write_paths:
         node.write_paths = _resolved_write_paths(
             backend, run_directory=run_dir(resolved_run_id)

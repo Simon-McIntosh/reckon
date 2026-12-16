@@ -5423,6 +5423,7 @@ def _launch_composed_review(
             node.brief = str(staged_path)
         try:
             resolution = dispatch_module.plan_dispatch(
+                run_id=str(fields.get("receipt_run_id") or "") or None,
                 node=node,
                 config=resolved,
                 project=project,

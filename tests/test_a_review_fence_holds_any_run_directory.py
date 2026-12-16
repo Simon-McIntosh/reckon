@@ -319,3 +319,22 @@ def test_widened_review_recipes_refuse_scheduler_reentry():
         nested_launch.job_fence(
             {nested_launch.WORKER_FENCE_ENV: nested_launch.encode_fence_recipe(recipe)}
         )
+
+
+def test_printed_review_delivery_binds_to_the_dispatched_run(tmp_path, monkeypatch):
+    store = Store(tmp_path)
+    store.point_the_stores(monkeypatch)
+    fields = store.composition()
+    assert all(path.startswith("{run_directory}/") for path in fields["write_paths"])
+    paths = dispatch_admission.bind_run_delivery_paths(
+        fields["write_paths"], store.review_manifest.parent
+    )
+    assert (
+        paths
+        == recovery_review_dispatch._review_delivery_fields(fields, REVIEW_ID)[
+            "write_paths"
+        ]
+    )
+    assert all(
+        Path(path).is_relative_to(store.review_manifest.parent) for path in paths
+    )

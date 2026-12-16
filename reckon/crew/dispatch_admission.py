@@ -1957,6 +1957,17 @@ def _placement_requirement_targets(
         yield name, path, endpoint
 
 
+def bind_run_delivery_paths(paths: Iterable[str], run_directory: Path) -> list[str]:
+    """Resolve explicit run-relative delivery paths before authority checks."""
+    prefix = "{run_directory}/"
+    return [
+        str((run_directory / path[len(prefix) :]).resolve())
+        if path.startswith(prefix)
+        else path
+        for path in paths
+    ]
+
+
 def _resolved_write_paths(
     backend: Mapping[str, Any], *, run_directory: Path
 ) -> list[str]:

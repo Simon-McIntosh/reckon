@@ -1466,7 +1466,7 @@ def _review_dispatch_fields(
     # These provisional names are rebound to the reviewing run's directory
     # once its identity is minted, before dispatch admission and prompt output.
     write_paths = review_module.run_review_record_paths(
-        runs.run_dir(run_id),
+        "{run_directory}",
         run_id,
         reviewed_head_sha=head,
         rubric=rubric_name,
