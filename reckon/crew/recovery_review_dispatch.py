@@ -5856,6 +5856,37 @@ def _delivery_in_flight(record: Mapping[str, Any] | None) -> bool:
     return True
 
 
+#: How the write-time scope audit's finding begins. A run held for its scope
+#: carries the offending paths and the widen command in the finding, so a reader
+#: can tell that hold from one the run is held for on another ground.
+SCOPE_HOLD_DETAIL_PREFIX = "committed path outside declared scope:"
+
+
+def _scope_hold_detail(record: Mapping[str, Any] | None) -> str:
+    """The scope finding a delivered run is held for, or ``""`` for any other run.
+
+    The write-time audit writes its verdict onto the run's own pointer: the
+    orientation check records every finding, and the pointer's detail carries
+    the finding while the run is blocked for it. A run the audit held therefore
+    carries the offending paths and the command that widens its declaration in
+    its own record, and a duty that reports the absent review names that cause
+    rather than leaving a coordinator to infer it from the run's phase.
+    """
+    if not isinstance(record, Mapping) or not record:
+        return ""
+    orientation = record.get("orientation_check")
+    if isinstance(orientation, Mapping) and orientation.get("matched") is False:
+        detail = str(orientation.get("detail") or "")
+        if detail.startswith(SCOPE_HOLD_DETAIL_PREFIX):
+            return detail
+    detail = str(record.get("detail") or "")
+    if str(record.get("phase") or "") == "blocked" and detail.startswith(
+        SCOPE_HOLD_DETAIL_PREFIX
+    ):
+        return detail
+    return ""
+
+
 def _unrequested_reason(record: Mapping[str, Any] | None, *, session: str) -> str:
     """Why a delivered run's review was never requested, from its own record.
 
@@ -5865,11 +5896,24 @@ def _unrequested_reason(record: Mapping[str, Any] | None, *, session: str) -> st
     A delivered run whose session has no armed follower is the case that leaves
     the request unmade with nothing recorded at all, because no sweep ever
     reached the run to refuse it.
+
+    A run the write-time audit held for its scope is reported first, because its
+    finding is the cause the other readings only restate: the run's record names
+    the paths the declaration does not carry and the command that widens it, and
+    a reader of the duty acts on that instead of looking for a request that
+    cannot be made until the scope moves.
     """
     if not isinstance(record, Mapping) or not record:
         return (
             "the run has no live pointer, so no sweep reaches it to ask for its review"
         )
+    # A run the write-time audit held for its scope is held out of review by
+    # that finding rather than by an absent request. Naming it is what tells a
+    # coordinator which paths hold the run and how to widen the declaration; the
+    # generic reasons below say none of that.
+    scope_detail = _scope_hold_detail(record)
+    if scope_detail:
+        return f"the run is held for its write scope: {scope_detail}"
     recorded = record.get(REVIEW_DISPATCH_FIELD)
     if isinstance(recorded, Mapping) and str(recorded.get("reason") or ""):
         return (
