@@ -56,7 +56,7 @@ import tempfile
 import threading
 import time
 import tomllib
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
@@ -451,6 +451,13 @@ _ACTIVE_JOB_STATES = frozenset(
 #: this phrase rather than on a copy of it.
 RECEIPT_UNREADABLE = "receipt unreadable"
 
+#: The phrase a refusal carries when the scheduler ended the measurement job
+#: before it could write its result. The job took its whole reading with it, so
+#: nothing about the delivery was read and a later pass may measure it again;
+#: callers that tell that from a refusal stating a finding key on this phrase
+#: rather than on a copy of it.
+JOB_ENDED = "the scheduler ended it before it wrote a result"
+
 #: The receipt refusals that state a finding rather than a race. A result file
 #: that exists and names another delivery, or a log that ended without its
 #: success receipt or holds no measurement, is not going to become readable on
@@ -732,7 +739,7 @@ def read_measurement_job(job: Mapping[str, Any]) -> Measurement | None:
         return None
     if state != "COMPLETED":
         raise MeasurementJobError(
-            f"measurement job {job_id} ended {state}; log {log_path}"
+            f"measurement job {job_id} ended {state}; {JOB_ENDED}; log {log_path}"
         )
     try:
         output = Path(log_path).read_text(encoding="utf-8")
@@ -3288,6 +3295,7 @@ def _population_arm(
     partition: str,
     revision: str = "",
     reuse: _ReusableArms | None = None,
+    note: Callable[[int, int, float], None] | None = None,
 ) -> Arm:
     """Run one population arm, split across jobs when it does.
 
@@ -3319,6 +3327,8 @@ def _population_arm(
     if len(shares) == 1:
         share_workers, share_bound = sized(len(names))
         command = [*armed_argv, *names, "-n", str(share_workers)]
+        if note is not None:
+            note(len(names), share_workers, share_bound)
         return _arm(
             command,
             tree,
@@ -3336,6 +3346,8 @@ def _population_arm(
     def run_share(index: int, share: Sequence[str]) -> Arm:
         share_workers, share_bound = sized(len(share))
         command = [*armed_argv, *share, "-n", str(share_workers)]
+        if note is not None:
+            note(len(share), share_workers, share_bound)
         # A retried landing measures into the same run directory, where an
         # earlier attempt's share logs still stand; each share takes a fresh
         # name the way the whole-arm log does.
@@ -4264,6 +4276,7 @@ def _measure_run(
     done_when: str = "",
     exclude_nodes: Iterable[str] = (),
     previous: Mapping[str, Any] | None = None,
+    attempt_note: Callable[[int, int, float], None] | None = None,
 ) -> Measurement:
     """Run the three readings for one delivered run and return the verdict.
 
@@ -4289,7 +4302,10 @@ def _measure_run(
     whose arm met a node's exhausted storage is taken again with that node
     excluded, once, and the retry is recorded on the result. ``previous`` is
     this run's own last measurement, whose population arms set the least rate
-    its next bounds are sized from (see ``sized_rate``).
+    its next bounds are sized from (see ``sized_rate``). ``attempt_note`` is
+    called with each population arm's file count, worker count and bound before
+    that arm runs, so a caller whose whole measurement is ended by the
+    scheduler still knows what the arm was asked for and how long it had.
     """
     runner = run or _RUN
     if config is None:
@@ -4621,6 +4637,7 @@ def _measure_run(
                     partition=partition,
                     revision=base_sha,
                     reuse=reusable,
+                    note=attempt_note,
                 )
                 if population_base_runs
                 else _empty_arm(population_base_command)
@@ -4649,6 +4666,7 @@ def _measure_run(
                         partition=partition,
                         revision=head_sha,
                         reuse=reusable,
+                        note=attempt_note,
                     )
                     if population_head_runs
                     else _empty_arm(population_head_command)
