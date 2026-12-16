@@ -19,13 +19,13 @@
   <meta name="plan-sprint" content="S28">
   <meta name="plan-owner" content="Simon McIntosh">
   <meta name="plan-tags" content="crew,reckon-tooling">
-  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;implementable&quot;,&quot;s22&quot;:&quot;implementable&quot;,&quot;s23&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;done&quot;,&quot;s10&quot;:&quot;done&quot;,&quot;s11&quot;:&quot;done&quot;,&quot;s12&quot;:&quot;done&quot;,&quot;s14&quot;:&quot;done&quot;,&quot;s15&quot;:&quot;done&quot;,&quot;s16&quot;:&quot;done&quot;,&quot;s17&quot;:&quot;done&quot;,&quot;s18&quot;:&quot;done&quot;,&quot;s19&quot;:&quot;done&quot;,&quot;s2&quot;:&quot;done&quot;,&quot;s20&quot;:&quot;done&quot;,&quot;s21&quot;:&quot;implementable&quot;,&quot;s22&quot;:&quot;done&quot;,&quot;s23&quot;:&quot;implementable&quot;,&quot;s3&quot;:&quot;done&quot;,&quot;s4&quot;:&quot;done&quot;,&quot;s5&quot;:&quot;done&quot;,&quot;s6&quot;:&quot;done&quot;,&quot;s7&quot;:&quot;done&quot;,&quot;s8&quot;:&quot;done&quot;,&quot;s9&quot;:&quot;done&quot;}">
   <meta name="plan-section-depends-on" content="{&quot;s6&quot;:[&quot;a-run-recovers-without-a-hand-edit#s1&quot;],&quot;s7&quot;:[&quot;a-run-recovers-without-a-hand-edit#s2&quot;],&quot;s9&quot;:[&quot;a-run-recovers-without-a-hand-edit#s5&quot;]}">
   <meta name="plan-standalone" content="Each section repairs a recovery verb no other open plan touches; no other plan waits on this one, and its sections wait only on sections of this plan.">
   <title>A Run Recovers Without A Hand Edit | reckon</title>
   <link rel="stylesheet" href="/_shared/foundation.css">
   <link rel="stylesheet" href="/_shared/dashboard.css">
-<meta name="plan-version" content="63">
+<meta name="plan-version" content="65">
 <meta name="plan-modified" content="2026-12-16">
 </head>
 <body>
@@ -406,7 +406,7 @@
     <p><strong>Negative control.</strong> Adopting only bytes equal to the committed plan, or the committed plan with
       comments appended, makes the second promotion refuse again, and the test fails.</p>
     <h2 id="s22">§22 — The session host keeps delivering when its descriptors are numbered above 1023</h2>
-<section data-reckon="section" data-id="s22" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+<section data-reckon="section" data-id="s22" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="done" data-links=""></section>
     <p>On 15 December an imas-codex coordinator's hand-armed follower, with a 29-minute lifetime, stopped with
       <em>ValueError: filedescriptor out of range in select()</em>. The process's own traceback runs through
       <code>crew host</code> into the session host's supervising loop, whose wait for requests accepts only descriptor
@@ -579,6 +579,18 @@
 <div class="r-comment" data-section="s21" data-id="c-run-r-20261216T002618729598-review-of-a-run-recovers-without-a-hand-edit-s21-b4cdb66b461c" data-who="reckon-build" data-when="2026-12-16T00:36:13.362Z">
     <div class="r-comment-body"><p>Independent review of r-20261216T000308103500-a-run-recovers-without-a-hand-edit-s21 at 51a001cfed28..b4cdb66b461c scores all six dimensions parsed (19/17/18/19/16/5), records zero added failures from the run's own base and head gate arms, finds no blocking defect and two non-blocking reuse and comparison-robustness findings; the gate re-ran 3 passed EXIT=0 at the reviewed head and the declared plain-shape-only adoption reddened the interleave test at the base arm.</p></div>
 </div>
+<div class="r-comment" data-section="s22" data-id="c-run-r-20261216T005221752143-review-of-a-run-recovers-without-a-hand-edit-s22-d500d3e26773" data-who="reckon-build" data-when="2026-12-16T00:58:19.225Z">
+    <div class="r-comment-body"><p>Independent review of r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22 at head d500d3e267: scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 19, reuse 20; one non-blocking finding (the evidence fragment's exact 1034/1035 descriptor pair is stated but never printed by the test, so it sits in no committed log); added_failure_count 0, added_failure_ids []; the node gate re-ran at d500d3e267 with 1 passed and EXIT=0, and the declared select-only mutation reddened the head case with the same ValueError the dispatch base produces.</p></div>
+</div>
+<div class="r-comment" data-section="s22" data-id="c-run-r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22" data-who="reckon-build" data-when="2026-12-16T00:51:59.205Z">
+    <div class="r-comment-body"><p>The session host's supervising loop now waits for its request FIFO and wake pipe with poll instead of select, so descriptors numbered at or above 1024 no longer raise ValueError: filedescriptor out of range in select(); the new case runs under a soft descriptor limit above 1100 (raising it where the host's own is lower, and skipping only where the hard limit forbids), holds descriptors open so its request and wake descriptors are numbered 1034 and 1035, and drives the real loop, which serves one request and is still waiting afterwards (1 passed, EXIT=0) where the dispatch base raises that ValueError (1 failed, EXIT=1), and restoring the select-only wait reddens the head case again (1 failed, EXIT=1).</p></div>
+</div>
+<div class="r-comment" data-section="s22" data-id="c-close-s22" data-who="reckon-build" data-when="2026-12-16T01:13:57.526665+00:00">
+    <div class="r-comment-body"><p>Landed r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s22">evidence</a></p></div>
+</div>
+<div class="r-comment" data-section="s23" data-id="c-run-r-20261216T005340850032-review-of-a-run-recovers-without-a-hand-edit-s23-9379411af81c" data-who="reckon-build" data-when="2026-12-16T01:00:17.916Z">
+    <div class="r-comment-body"><p>Review of r-20261216T002520896893-a-run-recovers-without-a-hand-edit-s23 at 9379411af81c (base 29a2f8ee84a0) scored 19/18/19/18/17/16 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with zero added failures and two non-blocking findings on a duplicated finding prefix and an untested duplicate branch; the gate re-ran green at the reviewed head (21 passed, EXIT=0) and the declared mutation reddened only the scope case as declared.</p></div>
+</div>
 <div class="r-comment" data-section="s3" data-id="c-run-r-20261214T083305279309-review-of-a-run-recovers-without-a-hand-edit-s3-dec7489c5907" data-who="reckon-build" data-when="2026-12-14T08:39:02.084Z">
     <div class="r-comment-body"><p>Reviewed r-20261214T081427754006-a-run-recovers-without-a-hand-edit-s3 at dec7489c5907dbd7abb502cdce486ff8ff35c7eb against base cf6ce7d2c99c3e55bcf887e35448cdfbc22d4f49: goal_fidelity 19, evidence 16, scope_discipline 19, durability 19, fit 18, reuse 17 (total 110/120), 0 added failures, two non-blocking findings (stale base-arm/control logs vs the committed test at line 190; triplicated refusal prose across the three callers); the gate re-ran green and the declared mutation reddened.</p></div>
 </div>
@@ -644,12 +656,6 @@
 </div>
 <div class="r-comment" data-section="s9" data-id="c-close-s9" data-who="reckon-build" data-when="2026-12-14T08:56:19.045195+00:00">
     <div class="r-comment-body"><p>Landed r-20261214T083436899925-a-run-recovers-without-a-hand-edit-s9 on the measured suite pair; <a href="/reckon/evidence/archive/a-run-recovers-without-a-hand-edit-landed.html#a-run-recovers-without-a-hand-edit-s9">evidence</a></p></div>
-</div>
-<div class="r-comment" data-section="s22" data-id="c-run-r-20261216T005221752143-review-of-a-run-recovers-without-a-hand-edit-s22-d500d3e26773" data-who="reckon-build" data-when="2026-12-16T00:58:19.225Z">
-    <div class="r-comment-body"><p>Independent review of r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22 at head d500d3e267: scores goal_fidelity 19, evidence 18, scope_discipline 19, durability 19, fit 19, reuse 20; one non-blocking finding (the evidence fragment's exact 1034/1035 descriptor pair is stated but never printed by the test, so it sits in no committed log); added_failure_count 0, added_failure_ids []; the node gate re-ran at d500d3e267 with 1 passed and EXIT=0, and the declared select-only mutation reddened the head case with the same ValueError the dispatch base produces.</p></div>
-</div>
-<div class="r-comment" data-section="s23" data-id="c-run-r-20261216T005340850032-review-of-a-run-recovers-without-a-hand-edit-s23-9379411af81c" data-who="reckon-build" data-when="2026-12-16T01:00:17.916Z">
-    <div class="r-comment-body"><p>Review of r-20261216T002520896893-a-run-recovers-without-a-hand-edit-s23 at 9379411af81c (base 29a2f8ee84a0) scored 19/18/19/18/17/16 (goal_fidelity, evidence, scope_discipline, durability, fit, reuse) with zero added failures and two non-blocking findings on a duplicated finding prefix and an untested duplicate branch; the gate re-ran green at the reviewed head (21 passed, EXIT=0) and the declared mutation reddened only the scope case as declared.</p></div>
 </div>
 </section>
 </main>
