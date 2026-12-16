@@ -1,0 +1,71 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-16T05:22:48Z",
+  "findings": [
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-run-recovers-without-a-hand-edit.html:455",
+      "id": "done_when-1",
+      "reason": "a worker writing this fixture would find the base green, and either block the node or invent a different base arm that tests something other than the incident.",
+      "text": "the fixture stores one timed-out population measurement and then lands a run, so the pass's history read already contains it: measured at this base, `median_seconds_per_file` on that record gives 61.28 s/file, `arm_size(1800, 235, rate, minimum_workers=8)` returns bound 3600.18 s, and the estimate is 1800.09 s, so the arm completes inside a 18000 s job and the run lands at the dispatch base \u2014 the declared base arm (\"estimate of zero and stops at the short limit inside a longer job bound, and the run does not land\") cannot be reproduced in that order, and the head behaviour is indistinguishable from the base",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "/home/ITER/mcintos/Code/reckon/docs/plans/a-run-recovers-without-a-hand-edit.html:448",
+      "id": "reasoning-1",
+      "reason": "a worker told to make sizing include a timed-out measurement would find it already does, and the real gap (the retry not sizing from its own timed-out arm, or the history being read before that arm was written) would stay unfixed while the section's premise is wrong.",
+      "text": "\"although the project's measurement history held a population arm of 1800 s over 235 files at eight workers\" does not hold as the cause of the zero estimate: the sizer already prices a timed-out arm (61.28 s/file from that record, estimate 1800.09 s), and the project history's own latest record for this population, written 05:17Z after the failed attempts, carries `estimated_seconds: 1800.090451909229` for both arms \u2014 the code path that ignores no such record having produced it \u2014 so the three 03:08/03:24/03:54 measurements with `estimated_seconds: 0.0` were sized when no rate existed for that population (the first of them is the very arm the history now holds), not while one was being ignored",
+      "type": "reasoning",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "2fb42e703b6150d28ffed193199f756a91ea473b",
+  "plan_fingerprint": "9d443e4b3b6b023e6dab6e3c77a35aaa318f94f85627a632fe26375fff4f899f",
+  "plan_slug": "a-run-recovers-without-a-hand-edit",
+  "plan_version": 70,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261216T052207105070-plan-review-of-a-run-recovers-without-a-hand-edit",
+  "reviewed_blob_sha": "88c095f3ccc0d4613dbae2b9307f1073840b432e",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 s24 names no file, section or commit anchor; the quoted `estimated_seconds: 0.0` and `timed out after 1800.0s` are measurements, not links.",
+    "done_when": "a finding \u2014 s24's fixture stores the project measurement before it invokes the landing pass, so at the dispatch base each arm is already sized from that stored arm and the declared base arm cannot occur (plan.html:455).",
+    "evidence_paths": "pass \u2014 the evidence is a committed test in a temporary repository and crew home with the scheduler replaced by a recorder; nothing is written to a real crew directory or a session scratchpad.",
+    "naming": "pass \u2014 no plan labels, ticket numbers or changelog prose; the prose states the mechanism in measurement terms.",
+    "reasoning": "a finding \u2014 the stated root cause, that the history held a 1800 s arm over 235 files while the estimate was zero, is contradicted by the sizer and by the history's own latest record, which priced that very arm (plan.html:448).",
+    "single_goal": "pass \u2014 one deliverable, a long-partition population measurement completes and its run lands, proven by one landed run plus one mutation of the arm bound.",
+    "wiring": "pass \u2014 s24 declares no `data-links` and no `plan-section-depends-on` entry names it, so it is independent, and the plan's declared waits (s6\u2192s1, s7\u2192s2, s9\u2192s5) are untouched by the changed `_document` block."
+  },
+  "section_digests": {
+    "_document": "319c6669acadbc81a9f546a7276f709dcbd32f579a3a55cdc87f2410519ba07e",
+    "s1": "0c6bd1979866f282861ae19205232b30d4085dab29015e41fbbc17bb9d958d9b",
+    "s10": "ffef34600a049300aec3c13f05fa8699a1321cc5a278945454ff6279b189f0c8",
+    "s11": "1398b85830e4cc2c9864e6ec00e6a3e5dae5e62e2cef23d028a72e6ce3834aa9",
+    "s12": "0f31028b5db01e379a6ead82dd8447b1a50dbc99c36cb4a1626b69db95d8a853",
+    "s14": "f290914dca500003a6e876e8f6d2906e83f72cb01a3be4dfcb2d9883d21559a8",
+    "s15": "7ee242d70196efba44b10c4a4b0faabd91d33dc3069b130ecccbf7fe9de4983b",
+    "s16": "c20cae4585644c2ef6624e096c40cf5c10060cbd599bb0f450b1531349023d39",
+    "s17": "d4d31513c84ad19491dc93749b347af021e75f5c485c69480889942adbfdc80e",
+    "s18": "c29c8ec42a6fe1c4e100310692304d6983d9bcd8a23232b91489219d03198585",
+    "s19": "4596652f9e3809f5dd25491bcbc962bff7b570220121709b703c0e0308b7835d",
+    "s2": "53c67f7ca2be353ce7715108b36055db38e918e08386cc6b232eead50c342839",
+    "s20": "e2837e14c3d9dc4b045dd85bdd839d8c714018602d7f0e2444d9f3b8fb970a02",
+    "s21": "25e3bbb4800f934cfbcbe567364ee957e14184354cb497021e1be24fadced6be",
+    "s22": "006d1ea9ebe5b8bfb49fe59cacbf2d94e37bd12737102838c0104e34968386ff",
+    "s23": "9aee898e43dce28354ba74a017491d9326d38612c3b1e33ef99babced65b3dad",
+    "s24": "74b95a5bfa65e1c7b263faf43ce11bfde2341d9a32390615c195fb3fd124268f",
+    "s3": "69b877d5d9b984e8b20a3984ed8754a8d752d2b03d646624c57d807da8ca037b",
+    "s4": "1eb4da67823f2120e1af87cd1ec89c044f7c74320bab84791491f4bbf6862a9b",
+    "s5": "fc62061c76e6a56c3329e68e99d4363a079589904b6b20b3172170026656d84a",
+    "s6": "30731abeb0292d175272ff940f7d0bcc98df47eb659a8f00e177b62b7fa3fb23",
+    "s7": "4bee1b742f44e7347d00aa09f661fa82f354d16eec8817431fca31f4e0a20ec2",
+    "s8": "44c37508be98d49dd9404615ed88698c0d52ac3c93970c14d97154fe762d9690",
+    "s9": "59b76f767c29275704fceb25d0852655f6562491375998e77b2ffad7eec03c16"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-16T05:30:04.189281+00:00",
+  "total": null
+}
