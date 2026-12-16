@@ -405,22 +405,22 @@
       modified. In the same file a plan whose prose carries an unrecorded authored change is still refused.</p>
     <p><strong>Negative control.</strong> Adopting only bytes equal to the committed plan, or the committed plan with
       comments appended, makes the second promotion refuse again, and the test fails.</p>
-    <h2 id="s22">§22 — A follower keeps delivering when its descriptors are numbered above 1023</h2>
+    <h2 id="s22">§22 — The session host keeps delivering when its descriptors are numbered above 1023</h2>
 <section data-reckon="section" data-id="s22" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p>On 15 December a hand-armed <code>reckon crew follow</code> for imas-codex, with a 29-minute lifetime, stopped
-      with <em>ValueError: filedescriptor out of range in select()</em>. The wait it uses accepts only descriptor numbers
-      below 1024, and a long-lived process on this host reaches higher numbers. The follower died, the pane stopped
-      receiving rows, and only re-arming it brought them back. The same wait is used by the session host's reader,
-      which lives as long as a coordinator session.</p>
-    <p><strong>Deliverable.</strong> A follower, and the session host's reader, keep waiting and delivering when the
-      descriptors they wait on are numbered above 1023.</p>
+    <p>On 15 December an imas-codex coordinator's hand-armed follower, with a 29-minute lifetime, stopped with
+      <em>ValueError: filedescriptor out of range in select()</em>. The process's own traceback runs through
+      <code>crew host</code> into the session host's supervising loop, whose wait for requests accepts only descriptor
+      numbers below 1024; a session host lives as long as its coordinator session and reaches higher numbers. The
+      host died, the pane stopped receiving rows, and only re-arming it brought them back.</p>
+    <p><strong>Deliverable.</strong> The session host keeps waiting for and serving requests when the descriptors it
+      waits on are numbered above 1023.</p>
     <p><strong>Done when</strong> a test in a temporary crew home raises its own soft descriptor limit above 1100
       (skipping, with the reason named, where the hard limit forbids it), opens enough descriptors that the next ones
-      are numbered above 1023, and then runs a follower and the session host's reader against that home and appends
-      one event for each. At the dispatch base each raises the out-of-range error. At the head each delivers its event
-      and is still waiting afterwards. No real crew directory is read or written.</p>
-    <p><strong>Negative control.</strong> Restoring the wait that accepts only descriptors below 1024 makes both head
-      cases raise again, and the test fails.</p>
+      are numbered above 1023, then runs the session host's supervising loop against that home and sends it one
+      request. At the dispatch base the loop raises the out-of-range error. At the head it serves the request and is
+      still waiting afterwards. No real crew directory is read or written.</p>
+    <p><strong>Negative control.</strong> Restoring the wait that accepts only descriptors below 1024 makes the head
+      case raise again, and the test fails.</p>
     <h2 id="s23">§23 — A review owed on a run held for its scope names the paths that hold it</h2>
 <section data-reckon="section" data-id="s23" data-effort-hours="1.0" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
     <p>Run r-20261210T062450136594-sn-full-dd-continuation-s9 of imas-codex delivered a commit that touched
