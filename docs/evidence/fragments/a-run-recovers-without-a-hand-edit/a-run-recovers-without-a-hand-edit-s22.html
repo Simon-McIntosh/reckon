@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="evidence">
+  <meta name="plan-slug" content="a-run-recovers-without-a-hand-edit">
+  <meta name="plan-title" content="The session host keeps delivering when its descriptors are numbered above 1023">
+  <meta name="plan-summary" content="The session host's supervising loop waits for its request FIFO and wake pipe with poll instead of select, so a descriptor numbered at or above 1024 no longer raises and kills the host.">
+  <meta name="plan-evidence-for" content="reckon:a-run-recovers-without-a-hand-edit">
+  <meta name="plan-verifies" content="reckon:a-run-recovers-without-a-hand-edit#s22">
+  <meta name="plan-recorded-at" content="2026-12-16">
+  <meta name="plan-verdict" content="passed">
+  <meta name="plan-tags" content="crew,session-host,select,poll,descriptors,rlimit">
+  <title>The session host keeps delivering when its descriptors are numbered above 1023 — evidence | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+<article class="r-note" id="a-run-recovers-without-a-hand-edit-s22-record" data-node="a-run-recovers-without-a-hand-edit-s22" data-reckon="landed" data-when="2026-12-16">
+  <h2 id="a-run-recovers-without-a-hand-edit-s22-heading">The session host keeps delivering when its descriptors are numbered above 1023</h2>
+  <p id="a-run-recovers-without-a-hand-edit-s22-defect">On 15 December a coordinator's hand-armed follower stopped with <code>ValueError: filedescriptor out of range in select()</code>. The process's traceback ran through <code>crew host</code> into the session host's supervising loop, whose idle wait called <code>select.select</code> on the request FIFO and the wake pipe. <code>select</code> builds an <code>fd_set</code> bounded by <code>FD_SETSIZE</code> of this platform (1024), so any descriptor numbered at or above that makes it raise rather than wait. A host lives as long as its coordinator session and opens both descriptors late in that process, so a long-lived host reaches those numbers: the loop raised, the host stopped, the pane stopped receiving rows, and only re-arming it brought them back.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-reproduced">Reproduced at the dispatch base revision <code>29a2f8ee84a0bac805737341a44d91db658e1527</code>: the new case runs the real <code>SessionHost.supervise</code> in a subprocess whose soft descriptor limit is 524,288 and whose request descriptor is numbered 1034 and wake pipe 1035, sends it one request, and the loop raises <code>ValueError: filedescriptor out of range in select()</code> — <code>1 failed in 0.99s</code>, <code>EXIT=1</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-change">The wait is now <code>_wait_readable</code> in <code>reckon/crew/session_host.py</code>, which registers the descriptors with <code>select.poll()</code> and returns those it reports ready. <code>poll</code> takes a list and has no descriptor-number bound. Every event it reports — including the <code>POLLHUP</code> and <code>POLLERR</code> it delivers whether or not they were asked for — is handed to the caller's existing non-blocking read, where end-of-input, a drained FIFO and a broken descriptor are decided exactly as before; the read, the owner check, the tick and the reload decision are unchanged. The two existing cases that simulate another reader taking the bytes now intercept <code>_wait_readable</code> instead of <code>select.select</code>; their assertions are unchanged.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-gate">At head <code>be94c3cb88</code> the same case serves the request and is still waiting afterwards: the loop's stub follower is spawned once, the census names the served pair, the loop is still alive when the request has been served, and it returns 0 after a stop request — <code>1 passed in 1.71s</code>, <code>EXIT=0</code>. The case asserts the instrument before the claim: the soft limit in force is above 1100 and the descriptors waited on are numbered above 1023 (<code>request_fd 1034</code>, <code>wake_fd 1035</code>), so a pass cannot come from a wait that never left the fd_set range.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-isolation">No real crew directory is read or written. The subprocess points <code>RECKON_HOME</code>, <code>RECKON_SESSION_HOST_STATE_DIR</code>, <code>RECKON_SESSION_HOST_LOG_DIR</code>, <code>XDG_CONFIG_HOME</code>, <code>XDG_CACHE_HOME</code> and <code>XDG_RUNTIME_DIR</code> under one temporary tree, and the case asserts the host's resolved state directory sits inside it. The follower is a recorded pid rather than a process, so no follower is started against a live fleet.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-negative">Restoring the wait that accepts only descriptors below 1024 — the head tree with <code>_wait_readable</code> replaced by a <code>select.select</code> call — makes the head case raise again: <code>ValueError: filedescriptor out of range in select()</code>, <code>1 failed in 2.35s</code>, <code>EXIT=1</code>.</p>
+  <p id="a-run-recovers-without-a-hand-edit-s22-logs">The logs are <code>gate-head.log</code>, <code>gate-base.log</code> and <code>negative-control.log</code> in the run directory <code>r-20261216T002513807884-a-run-recovers-without-a-hand-edit-s22</code>, each carrying its revision, tree, command and module on its first lines.</p>
+</article>
+</body>
+</html>
