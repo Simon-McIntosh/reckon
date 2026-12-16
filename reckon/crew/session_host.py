@@ -207,6 +207,29 @@ def _poll_seconds(environ: Mapping[str, str] | None = None) -> float:
     return _non_negative_float(environ.get(POLL_ENV), DEFAULT_POLL_SECONDS)
 
 
+def _wait_readable(descriptors: Sequence[int], timeout: float) -> list[int]:
+    """Return the descriptors ready to read, waiting at most ``timeout`` seconds.
+
+    ``select.select`` builds an ``fd_set`` bounded by ``FD_SETSIZE`` (1024), so a
+    descriptor numbered at or above that raises ``ValueError: filedescriptor out
+    of range in select()`` instead of waiting. A session host lives as long as
+    its coordinator session, and its request FIFO and wake pipe are opened after
+    that session has already opened many descriptors, so their numbers reach
+    past 1024 in a long-lived host. ``poll`` takes a list of descriptors and has
+    no such bound, so it is the wait used here.
+
+    Events are returned by descriptor alone: ``poll`` reports ``POLLHUP`` and
+    ``POLLERR`` whether or not they were asked for, and every one of them is
+    handed to the caller's read, which is where end-of-input and a broken
+    descriptor are already decided.
+    """
+    poller = select.poll()
+    for descriptor in descriptors:
+        poller.register(descriptor, select.POLLIN)
+    milliseconds = int(max(0.0, timeout) * 1000)
+    return [descriptor for descriptor, _mask in poller.poll(milliseconds)]
+
+
 def _initial_backoff(environ: Mapping[str, str] | None = None) -> float:
     """The delay before a child's first restart, before ``next_backoff`` grows it."""
     environ = os.environ if environ is None else environ
@@ -2341,7 +2364,7 @@ class SessionHost:
         if first_request:
             self.handle(first_request)
         descriptor = requests.fileno()
-        # A FIFO can have more than one reader. select reports it readable when
+        # A FIFO can have more than one reader. The wait reports it readable when
         # bytes arrive, and another reader can take those bytes before this one
         # runs; a blocking read would then wait for input that has already gone
         # and the host would sit in it, deaf to a request and to a stop. The
@@ -2358,23 +2381,23 @@ class SessionHost:
                 for child in self._children.values():
                     if child.starting:
                         child.starting = False
-                ready, _w, _x = select.select(
-                    [requests, wake_read], [], [], _poll_seconds(self._environ)
+                ready = _wait_readable(
+                    [descriptor, wake_read], _poll_seconds(self._environ)
                 )
                 if wake_read in ready:
                     _drain(wake_read)
                     reason = _SIGNALLED_REASON
                     break
-                if requests in ready:
+                if descriptor in ready:
                     # Read the descriptor raw rather than through a buffered
                     # reader: a ``readline`` on a text stream pulls the whole
                     # available chunk into the stream's own buffer, so requests
-                    # arriving together are invisible to ``select`` after the
+                    # arriving together are invisible to the wait after the
                     # first line and every later one waits for new input.
                     try:
                         chunk = os.read(descriptor, 65536)
                     except BlockingIOError:
-                        # Another reader took the bytes select reported. Nothing
+                        # Another reader took the bytes the wait reported. Nothing
                         # is pending and nothing is lost, so this pass falls
                         # through to the owner check and the tick instead of
                         # waiting in a read it cannot leave.
