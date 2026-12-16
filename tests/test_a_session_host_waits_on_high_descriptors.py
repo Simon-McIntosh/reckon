@@ -77,6 +77,8 @@ def main():
                 % (hard, TARGET_SOFT)
             )
         )
+    # Raised only where the host's own soft limit is lower: the reproduction
+    # needs a limit above 1100, and a host that already grants more keeps it.
     if soft < TARGET_SOFT:
         resource.setrlimit(resource.RLIMIT_NOFILE, (TARGET_SOFT, hard))
     raised_soft = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
@@ -167,6 +169,7 @@ def main():
     worker.join(timeout=30.0)
 
     report(
+        soft_before=soft,
         raised_soft=raised_soft,
         hard=hard,
         request_fd=requests.fileno(),
@@ -241,7 +244,8 @@ def test_the_host_serves_a_request_whose_descriptors_are_above_1023(
     # The instrument first: the case must show it really waited on numbers the
     # fd_set cannot hold, or a pass here would say nothing about the defect.
     assert result["raised_soft"] > 1100, (
-        f"the soft descriptor limit was not raised: {result['raised_soft']}"
+        "the soft descriptor limit in force is not above 1100: "
+        f"before={result['soft_before']} after={result['raised_soft']}"
     )
     assert result["above"] is True, (
         f"the host did not wait on a descriptor above 1023: "
