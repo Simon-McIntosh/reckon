@@ -245,7 +245,7 @@ def test_reflex_composed_review_resolves_its_run_through_the_live_fleet(
 def test_own_record_delivery_does_not_depend_on_a_live_subject_pointer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A node-id source naming no live run is refused, naming the node id."""
+    """Delivery in the reviewing run is admitted without a live subject pointer."""
     store = Store(tmp_path)
     store.point_the_stores(monkeypatch)
     _separate_sandbox_temp(tmp_path, monkeypatch)

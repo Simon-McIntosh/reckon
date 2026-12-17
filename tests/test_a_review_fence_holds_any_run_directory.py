@@ -307,12 +307,14 @@ def test_admission_and_fence_agree_on_review_delivery(tmp_path, monkeypatch):
             repository=store.base,
             run_directory=store.review_manifest.parent,
         )
+        roots = set(store.fence_roots([path]))
+        assert store.review_manifest.parent.resolve() in roots
+        sealed_roots = {
+            store.reviewed_directory.resolve(),
+            (store.reviewed_directory / "review-records").resolve(),
+        }
+        assert roots.isdisjoint(sealed_roots), roots & sealed_roots
         assert not findings if accepted else findings
-        roots = store.fence_roots([path])
-        assert not any(
-            _worker_fence.foreign_run_path(root, store.review_manifest.parent)
-            for root in roots
-        )
 
 
 def test_widened_review_recipes_refuse_scheduler_reentry():
