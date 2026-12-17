@@ -384,9 +384,9 @@ def _review_record_subject(path: Path) -> tuple[str, str]:
         return "", ""
     stem = name[: -len(".json")]
     run_id, separator, head = stem.rpartition(".at-")
-    if separator and _REVIEW_HEAD_PATTERN.fullmatch(head):
-        return run_id, head
-    return stem, ""
+    if not separator or not _REVIEW_HEAD_PATTERN.fullmatch(head):
+        run_id, head = stem, ""
+    return run_id.removesuffix(f".{review_module.FIGURE_REVIEW_RUBRIC}"), head
 
 
 class _ReviewCandidateMap:
@@ -569,6 +569,11 @@ class _ReviewInFlightIndex:
         node = pointer.get("node") or {}
         for path in node.get("write_paths") or ():
             record = Path(str(path))
+            if str(path).startswith("{run_directory}/"):
+                record = (
+                    self.run_directory(str(pointer.get("run_id") or ""))
+                    / str(path)[len("{run_directory}/") :]
+                )
             declared.setdefault(record.parent, set()).add(record.name)
         with self._lock:
             return self._declarations.setdefault(key, declared)
@@ -643,8 +648,6 @@ class _ReviewInFlightIndex:
         for position, pointer in enumerate(self._pointers):
             for directory in self.declared_records(pointer):
                 candidates.file_directory(directory, position, pointer)
-            if not _is_review_run(pointer):
-                continue
             reviewed = self.declared_reviewed_runs(pointer)
             if reviewed:
                 for run_id in reviewed:
@@ -860,12 +863,10 @@ def _review_pointer_rubric(
     suffix and reviewed head. Reading those declared paths identifies the
     rubric a live review will write without treating its node id as a type tag.
 
-    The expected paths are computed from the reviewed run's directory, because
-    that is where the composer declares them: a run review writes its record
-    inside ``<the reviewed run>/review-records/`` so its fence reaches no other
-    run's record. Computing them from the reviewer's own directory — where the
-    review's own run files live — names a path no dispatch composes, so a live
-    review never matched and every review read as missing.
+    The record names encode the reviewed run, head and rubric. Declarations
+    under the reviewing run's directory carry the same identity as records
+    filed under the reviewed run's directory, so either location can identify
+    a standing review without granting access to the reviewed run.
 
     A review of a run whose head resolves must declare the head-keyed path the
     composer grants for that head, because that is where the dispatch it was
@@ -891,7 +892,10 @@ def _review_pointer_rubric(
     declared = index.declared_records(pointer)
     if not reviewed_run_id or not declared:
         return None
-    inside = declared.get(index.record_directory(reviewed_run_id))
+    inside = set(declared.get(index.record_directory(reviewed_run_id), ()))
+    reviewer_id = str(pointer.get("run_id") or "")
+    if reviewer_id:
+        inside.update(declared.get(index.record_directory(reviewer_id), ()))
     if not inside:
         return None
     composed = index.composed_record_names(reviewed_run_id, reviewed_head)
@@ -3946,8 +3950,9 @@ def _release_delivered_review_claim(
     if not project:
         return []
     wanted = {
-        Path(str(path)).expanduser().resolve().as_posix()
+        Path(str(path)).name
         for path in fields.get("write_paths") or ()
+        if Path(str(path)).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
     }
     released: list[dict[str, Any]] = []
     for pointer in list_live(project=project):
@@ -3955,9 +3960,10 @@ def _release_delivered_review_claim(
             continue
         node = pointer.get("node")
         declared = {
-            Path(str(path)).expanduser().resolve().as_posix()
+            Path(str(path)).name
             for path in (node.get("write_paths") if isinstance(node, Mapping) else ())
             or ()
+            if Path(str(path)).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
         }
         if not declared & wanted:
             continue
@@ -4783,18 +4789,13 @@ def _dispatch_composed_review(
     prefer_local: bool,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Compose and launch one review under the claim on the head it reads.
+    """Reserve shared publication while composing and launching one review.
 
-    A run's review is dispatched from three surfaces — a session's reflex, the
-    station's sweep and a coordinator's command — and every one of them decides
-    whether a review is in flight by reading the live pointers. That decision is
-    a check followed by an act, so two dispatchers that read before either
-    publishes both find nothing and both launch, and the delivered head receives
-    two reviews where the endpoint asks for one. The claim taken here is what
-    the check cannot be: it is keyed on exactly what a review stands for — the
-    reviewed run, the head it read and the review kind — so one dispatcher
-    composes and the rest refuse naming it, while a code review and a figure
-    review of one head take different claims and do not refuse each other.
+    Different heads of one subject publish the same canonical record, so the
+    exclusive claim covers the subject and review kind across all heads. It
+    holds through the publication-name check until dispatch publishes its live
+    pointer. A code review and a figure review publish distinct canonical
+    records, so they take different claims and do not refuse each other.
 
     A plan review is left to its own dispatch lock, and a preview launches
     nothing, so neither takes a claim.
@@ -4839,12 +4840,12 @@ def _dispatch_composed_review(
     return report
 
 
-# ── The claim one review of one head is composed under ──────────────────────
+# ── The claim over a review's shared publication ────────────────────────────
 #
-# The claim is an exclusive create keyed on the pair a review stands for — the
-# run it reviews and the head it read — plus the review kind, so the kernel
-# decides which dispatcher launches the review and every other dispatcher reads
-# the holder's record and refuses naming it. It is released once the review's
+# The claim is an exclusive create keyed on the reviewed run and review kind,
+# so the kernel serializes dispatches that publish the same canonical record.
+# Every losing dispatcher reads the holder's record and refuses naming it.
+# It is released once the review's
 # pointer exists, and a holder that dies leaves a record whose pid and start
 # time no longer name a process, so a later dispatch moves that claim aside and
 # takes the head rather than leaving a killed dispatcher fencing it for ever.
@@ -4859,8 +4860,8 @@ _REVIEW_CLAIM_READS = 100
 _REVIEW_CLAIM_INTERVAL_SECONDS = 0.02
 
 
-def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -> Path:
-    """The file whose exclusive creation gates one review of one head.
+def _review_head_claim_path(project: str, run_id: str, _head: str, rubric: str) -> Path:
+    """The exclusive claim on a canonical record shared by all subject heads.
 
     The claim sits in the node-dispatch claim directory under a prefix of its
     own, so one sweep of that directory covers a review claim left by a dead
@@ -4869,7 +4870,7 @@ def _review_head_claim_path(project: str, run_id: str, head: str, rubric: str) -
     from reckon.crew.dispatch_claims import NODE_DISPATCH_CLAIM_DIRECTORY
 
     kind = rubric or "text"
-    identity = f"{project}\x00{run_id}\x00{head}\x00{kind}"
+    identity = f"{project}\x00{run_id}\x00{kind}"
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
     label = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{kind}").strip("-")[:52]
     return (
@@ -4944,21 +4945,22 @@ def _review_head_claim_refusal(
     claim_path: Path,
     holder: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """The refusal a dispatch answers when another dispatcher owns the head."""
+    """The refusal when another dispatcher owns the shared publication."""
     run_id = str(record.get("run_id") or "")
     kind = "figure review" if rubric == review_module.FIGURE_REVIEW_RUBRIC else "review"
-    at_head = f" at head {head[:12]}" if head else ""
+    held_head = str(holder.get("head") or head)
+    at_head = f" at head {held_head[:12]}" if held_head else ""
     if winner:
         reason = (
             f"a {kind} of run {run_id!r}{at_head} is already in flight as run "
-            f"{winner!r}, so this dispatch was refused and the head receives "
-            f"one review"
+            f"{winner!r}, so its publication records are reserved and this "
+            f"dispatch was refused"
         )
     else:
         reason = (
             f"a {kind} of run {run_id!r}{at_head} is being composed by another "
             f"dispatcher (pid {holder.get('pid') or 'unknown'}), so this "
-            f"dispatch was refused and the head receives one review"
+            f"dispatch was refused while its publication records are reserved"
         )
     return {
         "run_id": run_id,
@@ -5022,7 +5024,7 @@ def _await_named_winner(
 
 
 class _ReviewHeadClaim:
-    """The held exclusive claim over one review of one delivered head."""
+    """The exclusive publication reservation held until dispatch returns."""
 
     def __init__(self, path: Path, record: Mapping[str, Any]) -> None:
         self.path = path
@@ -5048,14 +5050,14 @@ class _ReviewHeadClaim:
             return
 
     def release(self) -> None:
-        """Give the head up, so a later dispatch may review it."""
+        """Release the reservation after the dispatched pointer is visible."""
         self.path.unlink(missing_ok=True)
 
 
 def _take_review_head_claim(
     record: Mapping[str, Any], *, rubric: str
 ) -> tuple[_ReviewHeadClaim | None, dict[str, Any] | None]:
-    """Take the one claim that lets a dispatch compose this head's review.
+    """Reserve the subject's publication before checking peers and dispatching.
 
     A dispatch that loses the exclusive create reads the holder's record and
     refuses naming the review it launched. A holder whose process is gone, or
@@ -5152,6 +5154,23 @@ def _take_review_head_claim(
     )
 
 
+def _review_delivery_fields(
+    fields: Mapping[str, Any], reviewer_id: str
+) -> dict[str, Any]:
+    """Declare record delivery in the reviewing run before dispatch admission."""
+    directory = review_module.run_review_record_directory(runs.run_dir(reviewer_id))
+    paths = [
+        str(directory / Path(str(path)).name)
+        for path in fields.get("write_paths") or ()
+    ]
+    return {
+        **fields,
+        "receipt_run_id": reviewer_id,
+        "write_path": paths[0] if paths else str(fields.get("write_path") or ""),
+        "write_paths": paths,
+    }
+
+
 def _launch_composed_review(
     record: Mapping[str, Any],
     fields: Mapping[str, Any],
@@ -5165,20 +5184,15 @@ def _launch_composed_review(
     """Launch either review subject from the shared fields and dispatch path."""
     run_id = str(record.get("run_id") or "")
     dispatch_subject = record if record.get("subject") == "plan" else run_id
-    if not dry_run and record.get("subject") != "plan":
-        from reckon.crew.stage_receipts import record_stage
-
+    if record.get("subject") != "plan":
         reviewer_id = runs.new_run_id(
             str(fields.get("node_id") or f"review-of-{run_id}")
         )
-        fields = {**fields, "receipt_run_id": reviewer_id}
-        # The receipt records that this run was asked for a review and names the
-        # attempt that asked. It is written before the lane decides, so a
-        # dispatch that is not launched still shows the request it made: the
-        # census reports a request with no launch, which is what happened. The
-        # receipt is not a pointer and is not the refused dispatch's leftovers —
-        # the composed brief and record directory are, and those are removed.
-        record_stage(run_id, "review_requested", attempt=reviewer_id)
+        fields = _review_delivery_fields(fields, reviewer_id)
+        if not dry_run:
+            from reckon.crew.stage_receipts import record_stage
+
+            record_stage(run_id, "review_requested", attempt=reviewer_id)
     if record.get("subject") != "plan":
         _list_write_grants_in_brief(record, fields)
     rubric = str(fields.get("rubric") or "")
@@ -5410,6 +5424,7 @@ def _launch_composed_review(
             node.brief = str(staged_path)
         try:
             resolution = dispatch_module.plan_dispatch(
+                run_id=str(fields.get("receipt_run_id") or "") or None,
                 node=node,
                 config=resolved,
                 project=project,
@@ -5441,6 +5456,32 @@ def _launch_composed_review(
             ),
         }
     try:
+        if record.get("subject") != "plan":
+            from reckon.crew.node import ScopeConflict, claim_disposition
+
+            # The publication reservation covers this read through dispatch's
+            # pointer write, even when heads and private delivery paths differ.
+            published = {
+                Path(path).name: path
+                for path in fields["write_paths"]
+                if Path(path).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
+                and Path(path).name.startswith(f"{run_id}.")
+            }
+            for pointer in list_live(project=project):
+                peer = pointer.get("node") or {}
+                for declared in peer.get("write_paths") or ():
+                    path = Path(str(declared))
+                    if (
+                        path.parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
+                        and path.name in published
+                        and claim_disposition(pointer).binding
+                    ):
+                        raise ScopeConflict(
+                            run_id=str(pointer.get("run_id") or ""),
+                            node_id=str(peer.get("id") or ""),
+                            candidate_path=published[path.name],
+                            claimed_path=str(declared),
+                        )
         launched = dispatch_module.dispatch(
             run_id=str(fields.get("receipt_run_id") or "") or None,
             node=node,

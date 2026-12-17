@@ -2256,40 +2256,15 @@ def scheduler_declared_directories(
     return directories
 
 
-def _review_record_grant_root(
-    target: Path, *, manifest_directory: Path | None
-) -> Path | None:
-    """The stable directory a review's record grant is bound through, or None.
-
-    A run review's declared record path sits inside a ``review-records/``
-    directory of the run it reviews, so the fence is handed that directory as a
-    writable root. A bind is fixed at launch: bubblewrap pins the mount at the
-    destination inode, so a directory replaced while the worker runs reads back
-    as the old, unlinked directory and every write to it fails ``read-only file
-    system``, so the review cannot deliver the record it was granted.
-
-    Binding the directory's *parent* survives that replacement, because the
-    parent is the inode that stays, and the worker lands in whatever
-    ``review-records/`` now sits inside it. That grant is wider than the leaf,
-    so the task bootstrap re-binds every sibling the parent holds
-    read-only when it applies the grant: the review can create a record but
-    cannot modify the run it reviews. A parent holding a sibling mount cannot
-    carry that seal, so it is refused.
-
-    Every other root answers ``None``: a directory named otherwise, a parent
-    that is not a crew run directory, and a record declared in the reviewer's
-    own run directory, which is already writable and is no grant to widen.
-    """
-    from reckon.crew.review import RUN_REVIEW_RECORD_DIRNAME
-
-    if target.name != RUN_REVIEW_RECORD_DIRNAME:
-        return None
-    parent = target.parent
-    if manifest_directory is not None and parent == manifest_directory:
-        return None
-    if not parent.name.startswith("r-") or not parent.is_dir():
-        return None
-    return parent
+def foreign_run_path(path: str | Path, run_directory: str | Path) -> bool:
+    """Whether a write would reopen a run other than this launch's own."""
+    own = resolved_destination(run_directory)
+    target = resolved_destination(path)
+    return (
+        own.parent.name == "runs"
+        and target.is_relative_to(own.parent)
+        and not target.is_relative_to(own)
+    )
 
 
 def fence_argv(
@@ -2329,13 +2304,9 @@ def fence_argv(
     anything is composed: a filesystem root or a project root is refused by
     name rather than granted; see :func:`declared_grant_refusal`.
 
-    A run review's record directory is the one root bound through its parent
-    rather than at itself: a mount is pinned to the destination inode at launch,
-    so a directory replaced at that path afterwards leaves writes failing
-    ``read-only file system``. The run directory holding it is granted, with
-    every entry it already held sealed read-only after the grant, so the record
-    directory stays writable after a replacement while the run under review
-    stays untouched; see :func:`_review_record_grant_root`.
+    A review writes its record inside its own run directory. The supervisor
+    files it outside this fence after the worker exits, so no grant opens the
+    reviewed run's directory or pins its replaceable record directory.
 
     A protected path is bound at its resolved target rather than at its own
     path, because bubblewrap cannot create a mount point below a symlink; see
@@ -2596,21 +2567,14 @@ def fence_argv(
         if manifest_path is None
         else resolved_destination(Path(manifest_path).parent)
     )
-    review_records: dict[str, Path] = {}
     for handed in fence_writable_roots(roots):
-        # A review's record directory is bound through the run directory that
-        # holds it, so replacing the record directory after launch does not
-        # leave the grant pinned to an unlinked inode; that run directory's
-        # other entries are sealed read-only after the grants below. See
-        # :func:`_review_record_grant_root`.
-        grant_root = _review_record_grant_root(
-            handed, manifest_directory=manifest_directory
-        )
-        if grant_root is not None:
-            review_records.setdefault(str(handed), handed)
-            target = grant_root
-        else:
-            target = handed
+        target = handed
+        # A declared grant must not reopen another run. Its record is filed by
+        # the supervisor, outside the fence, from the reviewer's own directory.
+        if manifest_directory is not None and foreign_run_path(
+            target, manifest_directory
+        ):
+            continue
         key = str(target)
         # The filesystem is read-only apart from these binds, so every handed
         # root is granted rather than only the ones an overlay happened to
@@ -2643,9 +2607,6 @@ def fence_argv(
         fenced += ["--bind", key, key]
         if target.is_dir() or target in by_construction:
             directory_sources.append(key)
-    # The reviewed run's siblings are sealed by the task bootstrap. Carrying
-    # the record directory names rather than every sibling keeps both this
-    # launch and a submitted job independent of the run's file count.
     # The paths git cannot merge are sealed here, after the writable grants: a
     # grant is the last word on its own path, so a seal emitted before the
     # grant that covers it would be re-opened. A run with no declared write
@@ -2778,15 +2739,10 @@ def fence_argv(
             "finds no tool refuses rather than starting unfenced."
         ),
     }
-    from reckon.nested_launch import _task_command, encode_fence_recipe
+    from reckon.nested_launch import encode_fence_recipe
 
-    if review_records:
-        recipe["review_record_directories"] = sorted(review_records)
     encoded = encode_fence_recipe(recipe)
     fenced += ["--setenv", "RECKON_WORKER_FENCE", encoded]
     fenced.append("--")
-    # The trusted bootstrap applies the directory seals before user code. The
-    # outer mounts retain the ordinary argv shape for launch inspection, while
-    # the inner fence reads its expanded mount list from an anonymous fd.
-    fenced += _task_command(recipe, argv) if review_records else list(argv)
+    fenced += list(argv)
     return fenced

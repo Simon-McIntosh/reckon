@@ -126,6 +126,7 @@ from reckon._worker_fence import (  # noqa: F401
     fence_capability_problem,
     fence_unprotected_paths,
     fence_writable_roots,
+    foreign_run_path,
     harness_agent_store,
     harness_home,
     harness_home_layout,
@@ -330,6 +331,8 @@ def fenced_write_roots(
             declared, repository=repository, worktree=worktree
         )
         if grant is None:
+            continue
+        if foreign_run_path(grant, run_directory):
             continue
         refusal = declared_grant_refusal(grant)
         if refusal is not None:
@@ -3262,7 +3265,15 @@ def launch_plan(
     # is a working directory, and :func:`harness_home` refuses it for that
     # reason rather than seeding a home where the seeding process stood.
     run_directory = None if manifest is None else Path(manifest).parent
-    writable_directories = tuple(writable_directories)
+    writable_directories = tuple(
+        root
+        for root in writable_directories
+        if not (
+            fence
+            and run_directory is not None
+            and foreign_run_path(root, run_directory)
+        )
+    )
     # Under the fence the run's write roots are created *before* the harness
     # home is resolved, because the run directory a manifest lands in may not
     # exist yet and the home is seeded inside it. Creating the roots first also

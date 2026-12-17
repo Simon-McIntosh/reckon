@@ -1,17 +1,9 @@
-"""A paired arm's review is named by the arm's own run id.
+"""A paired arm's review identity names the arm being reviewed.
 
-A paired dispatch launches two arms under one node id, so a review node id
-composed from that node id is ambiguous: dispatch resolves it by matching the
-node id against the live fleet and takes the first match, which is the arm the
-listing happens to return first rather than the arm being reviewed. Composing
-the node id from the reviewed arm's run id makes each arm's review name itself,
-and refusing an ambiguous bare node id at the dispatch grant stops a record
-path from being fenced to the wrong arm's directory.
-
-Every case is driven end to end: the crew home is a temporary directory holding
-three live pointers — a paired primary, its shadow, and an unpaired run — and
-the answer is read from those pointers through the real composer and the real
-dispatch grant.
+The reviewed run and head select the arm even when paired runs share a node
+id. Record delivery belongs to the reviewing run, so neither arm's own record
+directory is granted writable to its reviewer. Every pointer and store here
+belongs to the synthetic crew home.
 """
 
 from __future__ import annotations
@@ -21,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from reckon import _backends
 from reckon.crew import runs
 from reckon.crew.runs import _write_json, pointer_path, run_dir
 
@@ -117,42 +110,27 @@ def test_a_bare_paired_node_id_is_refused_by_the_grant(world: dict) -> None:
     assert unflagged in {PRIMARY, SHADOW}
 
 
-def test_the_record_grant_refuses_an_ambiguous_source(world: dict) -> None:
-    """A record path is fenced to an arm only when the source names that arm."""
-    primary_records = run_dir(PRIMARY) / "review-records"
-    shadow_records = run_dir(SHADOW) / "review-records"
-    primary_records.mkdir(parents=True, exist_ok=True)
-    shadow_records.mkdir(parents=True, exist_ok=True)
-    primary_path = str(primary_records / f"{PRIMARY}.json")
-    shadow_path = str(shadow_records / f"{SHADOW}.json")
+def _record_roots(declared: str) -> set[Path]:
+    reviewer = runs.run_dir("r-record-delivery")
+    return set(
+        _backends.fenced_write_roots(
+            {"sandbox": "read-only"},
+            repository=runs.crew_home() / "repository",
+            run_directory=reviewer,
+            reports_directory=runs.reports_dir(),
+            manifest_path=reviewer / "manifest.md",
+            declared_write_paths=[declared],
+        )
+    )
 
-    # The bare source names no run directory, so both arms' record paths refuse.
-    assert (
-        dispatch_admission._review_record_directory_grant(
-            primary_path, reviewed_run_id=PAIR_NODE
-        )
-        is None
-    )
-    assert (
-        dispatch_admission._review_record_directory_grant(
-            shadow_path, reviewed_run_id=PAIR_NODE
-        )
-        is None
-    )
-    # Each arm's own run id grants its own directory and refuses the other's, so
-    # the refusal above is ambiguity and not a broken helper.
-    assert (
-        dispatch_admission._review_record_directory_grant(
-            primary_path, reviewed_run_id=PRIMARY
-        )
-        == primary_records.resolve()
-    )
-    assert (
-        dispatch_admission._review_record_directory_grant(
-            shadow_path, reviewed_run_id=PRIMARY
-        )
-        is None
-    )
+
+def test_the_record_grant_refuses_an_ambiguous_source(world: dict) -> None:
+    """Neither arm is opened; a reviewer receives its own record directory."""
+    for subject in (PRIMARY, SHADOW):
+        path = run_dir(subject) / "review-records" / f"{subject}.json"
+        assert path.parent.resolve() not in _record_roots(str(path))
+    own = run_dir("r-record-delivery") / "review-records" / f"{PRIMARY}.json"
+    assert own.parent.resolve() in _record_roots(str(own))
 
 
 def test_the_real_crew_home_is_untouched(world: dict) -> None:

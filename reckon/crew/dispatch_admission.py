@@ -59,7 +59,6 @@ from reckon.crew.reserve import (
     admit_windows as reserve_admit_windows,
 )
 from reckon.crew.review import (
-    run_review_record_location,
     review_store_root,
 )
 from reckon.crew.routing import (
@@ -71,7 +70,6 @@ from reckon.crew.runs import (
     delivery_roots,
     list_live,
     reports_dir,
-    run_dir,
 )
 
 
@@ -1959,6 +1957,17 @@ def _placement_requirement_targets(
         yield name, path, endpoint
 
 
+def bind_run_delivery_paths(paths: Iterable[str], run_directory: Path) -> list[str]:
+    """Resolve explicit run-relative delivery paths before authority checks."""
+    prefix = "{run_directory}/"
+    return [
+        str((run_directory / path[len(prefix) :]).resolve())
+        if path.startswith(prefix)
+        else path
+        for path in paths
+    ]
+
+
 def _resolved_write_paths(
     backend: Mapping[str, Any], *, run_directory: Path
 ) -> list[str]:
@@ -2310,29 +2319,22 @@ def _sandbox_reachability(
         manifest_path=node.manifest_path,
         review_store_directory=review_store_root(),
     )
-    reviewed_run_id = ""
-    if node.role == "review" and roots is not None:
-        reviewed_run_id = _reviewed_run_id_for_node(node.id)
-        record_directories = {
-            directory
-            for declared in node.write_paths
-            if (
-                directory := _review_record_directory_grant(
-                    declared, reviewed_run_id=reviewed_run_id
-                )
-            )
-            is not None
-        }
-        roots = tuple(
-            sorted({*roots, *record_directories}, key=lambda path: path.as_posix())
-        )
-    if "execution_capable" not in backend:
+    if "execution_capable" not in backend and node.role != "review":
         return roots, domain_findings
     tier = str(backend.get("sandbox") or _backends.READ_ONLY)
     unreachable = [
         str(path)
         for path in node.write_paths
-        if not _backends.sandbox_can_write(
+        if (
+            node.role == "review"
+            and _backends.foreign_run_path(
+                Path(path) if Path(path).is_absolute() else repository / path,
+                Path(node.manifest_path).parent
+                if node.manifest_path and Path(node.manifest_path).is_absolute()
+                else run_directory,
+            )
+        )
+        or not _backends.sandbox_can_write(
             path,
             repository=repository,
             write_roots=roots,
@@ -2348,9 +2350,8 @@ def _sandbox_reachability(
                     f"write path {path!r} is unreachable in resolved sandbox tier "
                     f"{tier!r}; writable grants: {grants or 'none'}"
                     + (
-                        f"; review node {node.id!r} reviews run "
-                        f"{reviewed_run_id or 'that its id does not name'} and may "
-                        "write only that run's record directory"
+                        f"; review node {node.id!r} delivers records inside its "
+                        "own run directory; the supervisor files them after exit"
                         if node.role == "review"
                         else ""
                     )
@@ -2384,31 +2385,6 @@ def _reviewed_run_id_for_node(node_id: str) -> str:
     return _resolved_reviewed_run_id(
         {"node": {"id": node_id}}, None, refuse_ambiguous=True
     )
-
-
-def _review_record_directory_grant(
-    declared: str, *, reviewed_run_id: str
-) -> Path | None:
-    """Accept a review record only inside the reviewed run's record directory.
-
-    A run review delivers its record inside a ``review-records/`` directory of
-    the run it reviews, so a declaration is granted only when it lands in that
-    run's directory: a path naming any other run's record directory would be
-    rebound writable through the fence and reach a record the review was never
-    asked about. The containment is read through the review module's own
-    location rule, so the shape has one spelling rather than two, and a node id
-    that resolved no run grants nothing because there is no directory such a
-    record could belong to.
-    """
-    if not reviewed_run_id:
-        return None
-    raw = Path(declared).expanduser()
-    if not raw.is_absolute():
-        return None
-    located = run_review_record_location(raw, run_dir(reviewed_run_id))
-    if located is None or not located.parent.is_dir():
-        return None
-    return located.parent.resolve()
 
 
 def _fence_write_roots(

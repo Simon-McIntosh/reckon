@@ -442,7 +442,9 @@ def _review_reads_a_report(record: Mapping[str, Any]) -> bool:
     # A brief-carried node names no plan section; a plan node is reviewed as a
     # diff whatever it also carried, so its brief does not make it read-only.
     node = record.get("node") or {}
-    brief = str(node.get("brief_path") or runs.node_field(record, "brief") or "").strip()
+    brief = str(
+        node.get("brief_path") or runs.node_field(record, "brief") or ""
+    ).strip()
     if not brief or str(node.get("plan") or "").strip():
         return False
     return _run_made_no_commit(record)
@@ -942,7 +944,9 @@ def _review_brief_text(
         rubric_text = review_module.load_review_prompt()
     run_id = str(record.get("run_id") or "")
     node = record.get("node") or {}
-    brief_path = str(node.get("brief_path") or runs.node_field(record, "brief") or "").strip()
+    brief_path = str(
+        node.get("brief_path") or runs.node_field(record, "brief") or ""
+    ).strip()
     lines = [
         f"Reviewed run: {run_id}",
         f"Reviewed head: {head or '<unresolved>'}",
@@ -1459,23 +1463,10 @@ def _review_dispatch_fields(
 
     review_node_source = run_id if _paired_partner_run_id(record) else source_node
     head = _run_head_for_review(record)
-    # Declared inside a directory of the reviewed run's own rather than at
-    # the store path the record is finally read from. The store holds every run
-    # of the project as a flat file in one directory, and a store path that does
-    # not exist yet makes the fence grant that directory — and with it every
-    # other run's record. The record directory holds review records and nothing
-    # of another run's, so a review's fence reaches no record it was not asked
-    # about; the delivered record is filed into the store when the run ends,
-    # which is where every store reader looks for it. The directory is brought
-    # into being here for the same reason the brief is written here — the fence
-    # binds a directory that exists, and a missing one would be granted through
-    # the whole run directory above it — and only for the dispatch that
-    # launches the review, never on a read.
-    record_directory = review_module.run_review_record_directory(runs.run_dir(run_id))
-    if write and composing_for_dispatch:
-        record_directory.mkdir(parents=True, exist_ok=True)
+    # These provisional names are rebound to the reviewing run's directory
+    # once its identity is minted, before dispatch admission and prompt output.
     write_paths = review_module.run_review_record_paths(
-        runs.run_dir(run_id),
+        "{run_directory}",
         run_id,
         reviewed_head_sha=head,
         rubric=rubric_name,
@@ -1616,7 +1607,7 @@ def _review_dispatch_fields(
                 + "; the "
                 "record is written at one of this run's declared write paths, "
                 f"under {review_module.RUN_REVIEW_RECORD_DIRNAME}/ inside the "
-                f"directory of run {run_id}, and never in the worktree; the "
+                "reviewing run's own directory, and never in the worktree; the "
                 "turn ends once that record is stored and the manifest reads "
                 "complete"
             )

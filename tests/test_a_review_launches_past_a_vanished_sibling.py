@@ -1,18 +1,4 @@
-"""A review launches when an entry of the reviewed run's directory vanishes.
-
-A run review's fence seals every entry the reviewed run's directory held at
-composition read-only. The argv is stored and replayed on each launch attempt,
-and the directory changes underneath it: a refused review dispatch removes the
-brief it composed there. A strict read-only bind over an entry that is gone
-refuses the launch before any turn, and every replay of the same argv refuses
-again.
-
-This test composes the fence through the production path a run review's launch
-uses, removes one sealed sibling, then runs the argv. The review must start and
-write its record, and the sibling that remains must still be sealed. The
-negative control is the base revision, where bubblewrap refuses with "Can't
-find source path" and nothing runs.
-"""
+"""A review launches while entries in its read-only subject disappear."""
 
 from __future__ import annotations
 
@@ -68,7 +54,7 @@ def test_a_review_launches_past_a_vanished_sibling(
     argv = store.composed_argv(write_paths, stub=stub)
     recipe = argv[argv.index(nested_launch.WORKER_FENCE_ENV) + 1]
     inherited = nested_launch.job_fence({nested_launch.WORKER_FENCE_ENV: recipe})
-    assert str(vanishing) in inherited.sealed, (
+    assert any(vanishing.is_relative_to(Path(root)) for root in inherited.sealed), (
         "the composed fence does not seal the sibling this test removes, so it "
         "would pass without exercising a vanished seal"
     )

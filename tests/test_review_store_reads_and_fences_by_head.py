@@ -257,7 +257,7 @@ def test_the_review_dispatch_grants_the_head_keyed_record_path(
 
     node = captured["node"]
     declared = review_module.run_review_record_paths(
-        runs.run_dir(run_id), run_id, reviewed_head_sha=head
+        runs.run_dir(str(captured["run_id"])), run_id, reviewed_head_sha=head
     )
     assert len(declared) == 2, declared
     legacy, keyed = Path(declared[0]), Path(declared[1])

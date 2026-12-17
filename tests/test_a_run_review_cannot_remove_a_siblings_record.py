@@ -1,29 +1,8 @@
-"""A run review is granted no writable directory holding another run's record.
+"""A review writes its own run and cannot remove another run's stored record.
 
-The review store keeps every run of a project as a flat file in one directory,
-``<review_store_root>/<project>/<run>.json`` beside ``<run>.at-<head>.json``.
-A run review declared exactly those two paths, and neither exists when the
-fence is composed, so ``_declared_write_grant`` granted the file through its
-parent — the project's own directory. Measured 2026-10-16 at 22:13Z, that
-directory held 4,233 records, and every review launch held it writable.
-
-A run review now declares its record inside ``review-records/`` in the
-directory of the run it reviews, and the record is filed into the store when
-the run ends. The property is asserted three ways, because a shape assertion
-cannot tell a fence that holds from one spelled correctly and doing nothing,
-and an executed refusal cannot tell which grant produced it.
-
-* the declared paths are composed through the production composer and asserted
-  to land in that directory, and not under the store;
-* the composed argv binds the record directory and binds no directory that
-  holds another run's record — neither the project directory nor the store;
-* the composed fence is *executed*: a fenced command writes its own record
-  (lands) and its ``rm`` of a sibling's flat record exits non-zero with the
-  sibling still present.
-
-Three declared negative controls each strip one seam, run through the
-environment variables ``RECKON_TEST_REVIEW_RECORD_GRANT_NEGATIVE``,
-``RECKON_TEST_REVIEW_PATHS_NEGATIVE`` and ``RECKON_TEST_REVIEW_FILING_NEGATIVE``.
+The composed grant and executed refusal both exercise that boundary. Delivered
+records also reach the shared store through supervisor or completion filing,
+including records already present in the subject's record directory.
 """
 
 from __future__ import annotations
@@ -139,13 +118,16 @@ class Store:
         return Path(run_dir(REVIEWED_ID))
 
     def record_directory(self) -> Path:
-        return review_module.run_review_record_directory(self.reviewed_run_directory())
+        return review_module.run_review_record_directory(self.manifest.parent)
 
     def composition(self) -> dict:
         """The run review's dispatch fields, composed through the production path."""
-        return recovery_review_subject._review_dispatch_fields(
+        fields = recovery_review_subject._review_dispatch_fields(
             _reviewed_record(), delta=None
         )
+        fields = recovery_review_dispatch._review_delivery_fields(fields, REVIEW_ID)
+        Path(fields["write_paths"][0]).parent.mkdir(parents=True, exist_ok=True)
+        return fields
 
     def fence_roots(self, write_paths) -> tuple:
         return dispatch_admission._fence_write_roots(
@@ -246,7 +228,7 @@ def mutations(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
 
-def test_a_run_review_declares_its_record_in_the_reviewed_runs_directory(
+def test_a_run_review_declares_its_record_in_the_reviewing_runs_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mutations: None
 ) -> None:
     """The declared paths land in the run's record directory, not in the store."""
@@ -260,7 +242,7 @@ def test_a_run_review_declares_its_record_in_the_reviewed_runs_directory(
         assert path.parent == store.record_directory(), (
             f"{path} is not inside {store.record_directory()}"
         )
-        assert path.parent.parent == store.reviewed_run_directory()
+        assert path.parent.parent == store.manifest.parent
         assert store.project_directory not in path.parents, (
             f"{path} is declared under the store's project directory"
         )
@@ -313,39 +295,22 @@ def test_the_composed_fence_binds_no_directory_holding_another_runs_record(
     )
 
 
-def test_the_record_directory_exists_before_the_fence_is_composed(
+def test_absent_record_delivery_still_grants_only_the_reviewing_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mutations: None
 ) -> None:
-    """The composer creates the record directory, so the grant cannot widen.
-
-    A declared path whose directory does not exist is granted through its
-    nearest existing ancestor, which here is the reviewed run's own directory —
-    holding that run's manifest, pointer and streams. The directory must exist
-    by the time the fence is composed for the dispatch, and a read must not
-    bring it into being.
-    """
+    """An absent delivery leaf cannot widen a grant into the reviewed run."""
     store = Store(tmp_path)
     store.point_the_stores(monkeypatch)
     directory = store.record_directory()
-    assert not directory.exists(), "the fixture created the record directory"
-    # A read composes the same paths and writes nothing, so it leaves no
-    # directory behind for the run directory to be reached through.
+    assert not directory.exists()
     read = recovery_review_subject._review_dispatch_fields(_reviewed_record())
-    assert not directory.exists(), "a read brought the record directory into being"
-    dispatched = recovery_review_subject._review_dispatch_fields(
-        _reviewed_record(), delta=None
-    )
-    assert read["write_paths"] == dispatched["write_paths"], (
-        "a read and a dispatch disagreed about the declared record paths"
-    )
-    assert directory.is_dir(), (
-        "the composer left the record directory uncreated, so the fence would "
-        "grant the reviewed run's whole directory to reach the declaration"
-    )
+    assert not directory.exists(), "a read created a delivery directory"
+    dispatched = recovery_review_dispatch._review_delivery_fields(read, REVIEW_ID)
+    assert not directory.exists(), "binding a path created a delivery directory"
     roots = {
         Path(root).resolve() for root in store.fence_roots(dispatched["write_paths"])
     }
-    assert directory.resolve() in roots
+    assert store.manifest.parent.resolve() in roots
     assert store.reviewed_run_directory().resolve() not in roots
 
 
