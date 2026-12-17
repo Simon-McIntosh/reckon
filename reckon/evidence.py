@@ -1649,8 +1649,8 @@ def _render_document(
     ``preserved_content`` is the hand-written anchored content of a section
     this synthesis replaces or drops, keyed by the rendered section that takes
     its place. It is written inside that section, because a heading an operator
-    wrote under §2 belongs to the record's §2 and a link into it must still
-    resolve.
+    wrote under a plan section belongs to the record's section for it and a
+    link into it must still resolve.
     """
     plan_slug = str(plan.get("slug") or "").strip()
     plan_title = str(plan.get("title") or plan_slug).strip()
