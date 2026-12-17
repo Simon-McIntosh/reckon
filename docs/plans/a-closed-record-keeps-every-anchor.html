@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="docs-project" content="reckon">
+  <meta name="reckon-type" content="plan">
+  <meta name="plan-slug" content="a-closed-record-keeps-every-anchor">
+  <meta name="plan-title" content="A Closed Record Keeps Every Anchor">
+  <meta name="plan-summary" content="Closing a plan rewrites its landed record without losing a hand-written section or any anchor the record already carried.">
+  <meta name="plan-status" content="active">
+  <meta name="plan-roi" content="high">
+  <meta name="plan-effort-hours" content="1.5">
+  <meta name="plan-capability-version" content="1.0">
+  <meta name="plan-capability-class" content="general">
+  <meta name="plan-capability-reasoning" content="standard">
+  <meta name="plan-capability-verification" content="strict">
+  <meta name="plan-capability-risk" content="moderate">
+  <meta name="plan-sprint" content="S28">
+  <meta name="plan-owner" content="Simon McIntosh">
+  <meta name="plan-tags" content="evidence,reckon-tooling">
+  <meta name="plan-section-declarations" content="{&quot;s1&quot;:&quot;implementable&quot;}">
+  <meta name="plan-standalone" content="One section repairing the closure synthesis of a landed record; no open plan touches that code and none waits on this one.">
+  <title>A Closed Record Keeps Every Anchor | reckon</title>
+  <link rel="stylesheet" href="/_shared/foundation.css">
+  <link rel="stylesheet" href="/_shared/dashboard.css">
+</head>
+<body>
+  <main class="plan-doc">
+    <p>On 17 December 2026 a reckon session closed <code>a-worker-cannot-write-your-home</code> with
+      <code>edit_plan</code>'s <code>close</code> op. The close rewrote the plan's landed record,
+      <code>docs/evidence/archive/a-worker-cannot-write-your-home-landed.html</code>, in the working tree: 2,750 lines
+      added and 1,525 removed. The rewrite no longer carried six hand-written evidence subsections of §2. Five of them are
+      anchors the plan itself links to: <code>s2-launch-refused</code>, <code>s2-main-checkout-git-roots</code>,
+      <code>s2-smoke-repaired-tree</code>, <code>s2-symlink-protected-path</code> and
+      <code>s2-worktree-git-roots</code>. The sixth, <code>s2-symlink-ancestor-resolution</code>, is not linked. The
+      session restored the committed record by hand. The synthesized version and its diff are kept in
+      <code>~/.cache/reckon-close-synthesis/</code>.</p>
+    <p>All six were headings nested inside the record's <code>&lt;section id="s2"&gt;</code>, which was written before
+      appended sections carried an origin mark. Because the synthesis renders section key <code>s2</code> itself, it classed
+      that whole section as <em>replaced</em> and wrote its own <code>s2</code> in its place, so every anchor and every
+      paragraph inside went with it. The loss is listed in the synthesis result, but nothing refuses the write and no
+      caller reads the list. A cumulative landed record is meant only to grow. A close that removes evidence the plan
+      cites destroys the record it exists to keep.</p>
+
+    <h2 id="s1">§1 — A closure synthesis keeps what the record already holds</h2>
+<section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
+    <p><strong>Deliverable.</strong> When a synthesis rewrites a landed record, every element id the existing record
+      carried is still present in the rewritten record. An id the synthesis does not render itself keeps the text it held
+      before the rewrite. This applies however the section around it is classed: dropped, replaced, retired or
+      carried.</p>
+    <p><strong>Done when</strong> both of the following hold:</p>
+    <ul>
+      <li>A test in a temporary repository and crew home passes at the head and fails at the dispatch base. In it, a
+        plan has a comment on §2, so the synthesis renders <code>s2</code>. Its landed record holds an unmarked
+        <code>&lt;section id="s2"&gt;</code> with a nested <code>&lt;h3 id="s2-launch-refused"&gt;</code> and a paragraph
+        beneath it, and the plan links to <code>…-landed.html#s2-launch-refused</code>. Closing the plan through the
+        <code>close</code> op leaves <code>s2-launch-refused</code> in the record with that paragraph's text. Every id
+        the record carried before the close is still present after it. A record with no hand-written content still
+        synthesizes exactly as it does at the base.</li>
+      <li>A measurement, recorded in the manifest at base and head: the committed
+        <code>a-worker-cannot-write-your-home</code> plan and its landed record are copied into a temporary docs tree
+        and synthesized there. At the head all six anchors named above are present with their text, and every
+        <code>-landed.html#</code> anchor the plan links to resolves in the result. At the base the five linked anchors
+        are missing.</li>
+    </ul>
+    <p>No real crew directory or docs tree is written.</p>
+    <p><strong>Negative control.</strong> Restoring the base's handling of a replaced section makes the first test fail
+      on the missing <code>s2-launch-refused</code>.</p>
+
+    <section data-reckon="followups" id="followups" class="r-followups">
+<h2><span class="sec">§</span> Followups</h2>
+<article class="r-fu" data-id="f-acrkea-001" data-status="open" data-capability-version="1.0" data-capability-class="general" data-written-by="reckon coordinator" data-written-at="2026-12-17" data-recommends-skill="/reckon-build a-closed-record-keeps-every-anchor" data-resolved-at="" data-resolved-by="">
+    <h4 class="r-fu-title">Build §1</h4>
+    <div class="r-fu-body"><p>Build §1, then re-run the close synthesis for <code>a-worker-cannot-write-your-home</code> so its landed record reaches the closed form with every anchor kept.</p></div>
+    <pre class="r-fu-prompt">/reckon-build a-closed-record-keeps-every-anchor</pre>
+</article>
+</section>
+  <section data-reckon="comments" id="comments" class="r-comments">
+<h2><span class="sec">§</span> Comments</h2>
+</section>
+</main>
+</body>
+</html>
