@@ -2003,8 +2003,9 @@ def _preserved_anchor_blocks(markup: str, rendered: set[str]) -> list[str]:
     a mark, may hold headings with ids this synthesis does not render. Each
     anchored child opens a block that runs to the next anchored child, so the
     paragraph beneath a heading is carried with it rather than orphaned. A
-    child whose id the synthesis renders is not an anchor here: writing it
-    again would leave the record with two elements sharing one id.
+    child whose ids the synthesis all renders is not an anchor here and closes
+    the block above it, and a rendered id nested inside a preserved block is
+    stripped, so no block ever carries an id the record already writes.
     """
     soup = BeautifulSoup(markup, "html.parser")
     section = soup.find("section")
@@ -2022,15 +2023,55 @@ def _preserved_anchor_blocks(markup: str, rendered: set[str]) -> list[str]:
             for element in (child, *child.find_all(True))
         }
         ids.discard("")
-        opens = bool(ids - rendered)
-        if opens and current:
-            blocks.append("".join(current))
-            current = []
-        if opens or current:
+        preserved_ids = ids - rendered
+        if preserved_ids:
+            if current:
+                blocks.append("".join(current))
+            current = [str(child)]
+        elif ids:
+            # An anchor the synthesis renders already sits in the record it is
+            # about to write. Carrying it would leave two elements sharing one
+            # id, so it opens no block and closes the one above it.
+            if current:
+                blocks.append("".join(current))
+                current = []
+        elif current:
             current.append(str(child))
     if current:
         blocks.append("".join(current))
-    return blocks
+    return [_strip_rendered_ids(block, rendered) for block in blocks]
+
+
+def _strip_rendered_ids(markup: str, rendered: set[str]) -> str:
+    """Remove every element whose id this synthesis renders from one block.
+
+    A preserved block is a subtree of the old section, and a subtree may wrap a
+    rendered anchor beneath a hand-written one. Such an element keeps its
+    content when it holds a preserved id beneath it, so the paragraphs are not
+    lost, and goes entirely when it holds none.
+    """
+    fragment = BeautifulSoup(markup, "html.parser")
+    while True:
+        offender = next(
+            (
+                element
+                for element in fragment.find_all(True)
+                if str(element.get("id") or "").strip() in rendered
+            ),
+            None,
+        )
+        if offender is None:
+            break
+        inner_ids = {
+            str(descendant.get("id") or "").strip()
+            for descendant in offender.find_all(True)
+        } - rendered
+        inner_ids.discard("")
+        if inner_ids:
+            offender.unwrap()
+        else:
+            offender.decompose()
+    return "".join(str(child) for child in fragment.children)
 
 
 def _carried_sections(

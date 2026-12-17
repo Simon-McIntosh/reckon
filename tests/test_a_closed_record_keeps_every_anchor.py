@@ -38,6 +38,15 @@ HEADINGS = ("s1", "s2", "s3")
 S2_TEXT = "The fence refused the launch before the worker started."
 S3_TEXT = "The hand note keeps its paragraph."
 
+#: The record this fixture synthesizes with no hand-written content in it,
+#: captured from the code before the anchor carry existed. A record that holds
+#: nothing for the carry to preserve must compose exactly this document.
+_GOLDEN = (
+    Path(__file__).parent
+    / "fixtures"
+    / "evidence_record_without_hand_written_content.html"
+)
+
 
 def _authored(comments: dict) -> str:
     links = (
@@ -115,11 +124,12 @@ def _plan_file(root: Path) -> Path:
     return root / "docs" / "plans" / f"{PLAN}.html"
 
 
-def _write_plan(root: Path) -> Path:
+def _write_plan(root: Path, comments: dict | None = None) -> Path:
+    comments = _comments() if comments is None else comments
     path = _plan_file(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        _plan_html.write_state(_authored(_comments()), _state(_comments())),
+        _plan_html.write_state(_authored(comments), _state(comments)),
         encoding="utf-8",
     )
     return path
@@ -290,13 +300,59 @@ def test_an_append_cannot_reclaim_a_preserved_anchor(checkout: Path) -> None:
     assert "Should never land." not in soup.get_text()
 
 
-def test_a_record_with_no_hand_written_content_is_unchanged(checkout: Path) -> None:
-    first = _synthesize(checkout).path.read_text(encoding="utf-8")
+def test_a_record_with_no_hand_written_content_matches_the_base_document(
+    checkout: Path,
+) -> None:
+    text = _synthesize(checkout).path.read_text(encoding="utf-8")
 
-    second = _synthesize(checkout).path.read_text(encoding="utf-8")
+    assert text == _GOLDEN.read_text(encoding="utf-8")
 
-    assert second == first, "a resynthesis of a generated record changed it"
-    assert S2_TEXT not in second and S3_TEXT not in second
+
+def test_a_preserved_block_never_carries_a_rendered_id() -> None:
+    blocks = evidence._preserved_anchor_blocks(
+        '<section id="s2"><h3 id="s2-hw">Hand</h3><p>t</p>'
+        '<h3 id="s2-run">Run</h3></section>',
+        {"s2", "s2-run"},
+    )
+    markup = "".join(blocks)
+
+    assert 'id="s2-run"' not in markup
+    assert "Hand" in markup and "t" in markup
+
+
+def test_a_close_writes_every_id_exactly_once(checkout: Path) -> None:
+    comments = _comments()
+    comments["s2-run"] = [
+        {
+            "id": "comment-s2-run",
+            "who": "worker-a",
+            "when": "2026-12-17T12:00:00Z",
+            "body": "<p>The run landed.</p>",
+        }
+    ]
+    _write_plan(checkout, comments)
+    path = _synthesize(checkout).path
+    path.write_text(
+        _insert_before_main(
+            path.read_text(encoding="utf-8"),
+            '<section id="s2">\n'
+            "  <h2>§2 — written by hand</h2>\n"
+            '  <h3 id="s2-hw">Hand</h3>\n'
+            "  <p>a hand-written paragraph</p>\n"
+            '  <h3 id="s2-run">Run</h3>\n'
+            "  <p>a generated paragraph</p>\n"
+            "</section>\n",
+        ),
+        encoding="utf-8",
+    )
+
+    assert _close(checkout).get("ok") is True
+
+    soup = _soup(checkout)
+    ids = [element["id"] for element in soup.find_all(id=True)]
+    assert sorted({element for element in ids if ids.count(element) > 1}) == []
+    assert len(soup.find_all(id="s2-run")) == 1
+    assert soup.find(id="s2-hw") is not None
 
 
 def test_control_base_handling_loses_the_nested_anchor(
