@@ -2325,9 +2325,14 @@ def _sandbox_reachability(
     unreachable = [
         str(path)
         for path in node.write_paths
-        if _backends.foreign_run_path(
-            Path(path) if Path(path).is_absolute() else repository / path,
-            run_directory,
+        if (
+            node.role == "review"
+            and _backends.foreign_run_path(
+                Path(path) if Path(path).is_absolute() else repository / path,
+                Path(node.manifest_path).parent
+                if node.manifest_path and Path(node.manifest_path).is_absolute()
+                else run_directory,
+            )
         )
         or not _backends.sandbox_can_write(
             path,

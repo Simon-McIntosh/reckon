@@ -1,23 +1,9 @@
-"""A promoted run's review resolves its run over the durable records.
+"""A promoted run's review resolves its subject over durable run records.
 
-A review node id minted from a run's node id is the only identity its dispatch
-and its later readers share. While the run is in flight a live pointer carries
-that node id, so the id resolves. Once the run is promoted the pointer is gone,
-and a reader that matched live pointers alone handed the grant a bare node id,
-which names no run directory — the record directory was refused and the
-obligation's own command could not be dispatched, the refusal recorded against
-power_convertor's review of a promoted run.
-
-These cases write durable run rows into a temporary store and leave the fleet
-empty, so every resolution below runs on the fallback. They assert that the
-head suffix the node id carries selects exactly one of a node's runs, that an
-ambiguous or absent match still returns the bare source, that a live pointer
-still wins, and that an unreadable store is answered as it was before the
-fallback existed.
-
-Every store and crew home read here resolves under the test's temporary config
-home; the real ones are read only to prove nothing this test minted landed in
-them.
+The head suffix selects one run when several share a node id. Ambiguous or
+absent matches retain the bare source, a live pointer takes precedence, and
+an unreadable durable store leaves the subject unresolved. Delivery grants
+belong to the reviewing run independently of subject resolution.
 """
 
 from __future__ import annotations
@@ -28,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from reckon import run_store
+from reckon import _backends, run_store
 from reckon.crew import runs
 from tests.real_home_traces import traces_naming
 
@@ -141,6 +127,20 @@ def _declared_record_path(run_id: str) -> str:
 # ── One run, its head suffix ───────────────────────────────────────────────
 
 
+def _record_roots(declared: str) -> set[Path]:
+    reviewer = runs.run_dir("r-record-delivery")
+    return set(
+        _backends.fenced_write_roots(
+            {"sandbox": "read-only"},
+            repository=runs.crew_home() / "repository",
+            run_directory=reviewer,
+            reports_directory=runs.reports_dir(),
+            manifest_path=reviewer / "manifest.md",
+            declared_write_paths=[declared],
+        )
+    )
+
+
 def test_one_promoted_run_resolves_by_its_head_suffix(home: Path, tmp_path: Path):
     _promoted_run(tmp_path, run_id="r-solo", node="solo-node", head=H_SOLO)
     node_id = _review_node("solo-node", H_SOLO)
@@ -148,10 +148,10 @@ def test_one_promoted_run_resolves_by_its_head_suffix(home: Path, tmp_path: Path
     resolved = dispatch_admission._reviewed_run_id_for_node(node_id)
 
     assert resolved == "r-solo"
-    grant = dispatch_admission._review_record_directory_grant(
-        _declared_record_path("r-solo"), reviewed_run_id=resolved
-    )
-    assert grant == (runs.run_dir("r-solo") / "review-records").resolve()
+    declared = _declared_record_path("r-solo")
+    assert Path(declared).parent.resolve() not in _record_roots(declared)
+    own = runs.run_dir("r-record-delivery") / "review-records" / "r-solo.json"
+    assert own.parent.resolve() in _record_roots(str(own))
 
 
 def test_two_runs_sharing_a_node_resolve_by_their_own_suffixes(
@@ -200,12 +200,7 @@ def test_two_runs_at_one_head_return_the_bare_source_and_refuse_the_grant(
 
     assert resolved == "same-head"
     declared = str(runs.run_dir("same-head") / "review-records" / "r-same-a.json")
-    assert (
-        dispatch_admission._review_record_directory_grant(
-            declared, reviewed_run_id=resolved
-        )
-        is None
-    )
+    assert Path(declared).parent.resolve() not in _record_roots(declared)
 
 
 # ── The live fleet still comes first ───────────────────────────────────────

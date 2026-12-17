@@ -384,9 +384,9 @@ def _review_record_subject(path: Path) -> tuple[str, str]:
         return "", ""
     stem = name[: -len(".json")]
     run_id, separator, head = stem.rpartition(".at-")
-    if separator and _REVIEW_HEAD_PATTERN.fullmatch(head):
-        return run_id, head
-    return stem, ""
+    if not separator or not _REVIEW_HEAD_PATTERN.fullmatch(head):
+        run_id, head = stem, ""
+    return run_id.removesuffix(f".{review_module.FIGURE_REVIEW_RUBRIC}"), head
 
 
 class _ReviewCandidateMap:
@@ -569,6 +569,11 @@ class _ReviewInFlightIndex:
         node = pointer.get("node") or {}
         for path in node.get("write_paths") or ():
             record = Path(str(path))
+            if str(path).startswith("{run_directory}/"):
+                record = (
+                    self.run_directory(str(pointer.get("run_id") or ""))
+                    / str(path)[len("{run_directory}/") :]
+                )
             declared.setdefault(record.parent, set()).add(record.name)
         with self._lock:
             return self._declarations.setdefault(key, declared)
@@ -643,8 +648,6 @@ class _ReviewInFlightIndex:
         for position, pointer in enumerate(self._pointers):
             for directory in self.declared_records(pointer):
                 candidates.file_directory(directory, position, pointer)
-            if not _is_review_run(pointer):
-                continue
             reviewed = self.declared_reviewed_runs(pointer)
             if reviewed:
                 for run_id in reviewed:
@@ -3947,8 +3950,9 @@ def _release_delivered_review_claim(
     if not project:
         return []
     wanted = {
-        Path(str(path)).expanduser().resolve().as_posix()
+        Path(str(path)).name
         for path in fields.get("write_paths") or ()
+        if Path(str(path)).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
     }
     released: list[dict[str, Any]] = []
     for pointer in list_live(project=project):
@@ -3956,9 +3960,10 @@ def _release_delivered_review_claim(
             continue
         node = pointer.get("node")
         declared = {
-            Path(str(path)).expanduser().resolve().as_posix()
+            Path(str(path)).name
             for path in (node.get("write_paths") if isinstance(node, Mapping) else ())
             or ()
+            if Path(str(path)).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
         }
         if not declared & wanted:
             continue
@@ -5157,16 +5162,15 @@ def _review_delivery_fields(
     fields: Mapping[str, Any], reviewer_id: str
 ) -> dict[str, Any]:
     """Declare record delivery in the reviewing run before dispatch admission."""
-    paths = review_module.run_review_record_paths(
-        runs.run_dir(reviewer_id),
-        str(fields["run_id"]),
-        reviewed_head_sha=str(fields.get("head") or ""),
-        rubric=str(fields.get("rubric") or "") or None,
-    )
+    directory = review_module.run_review_record_directory(runs.run_dir(reviewer_id))
+    paths = [
+        str(directory / Path(str(path)).name)
+        for path in fields.get("write_paths") or ()
+    ]
     return {
         **fields,
         "receipt_run_id": reviewer_id,
-        "write_path": paths[0],
+        "write_path": paths[0] if paths else str(fields.get("write_path") or ""),
         "write_paths": paths,
     }
 
@@ -5456,6 +5460,31 @@ def _launch_composed_review(
             ),
         }
     try:
+        if record.get("subject") != "plan":
+            from reckon.crew.node import ScopeConflict, claim_disposition
+
+            # The supervisor publishes by subject and head, so a live claim on
+            # those names still holds even when delivery directories differ.
+            published = {
+                Path(path).name: path
+                for path in fields["write_paths"]
+                if Path(path).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
+            }
+            for pointer in list_live(project=project):
+                peer = pointer.get("node") or {}
+                for declared in peer.get("write_paths") or ():
+                    path = Path(str(declared))
+                    if (
+                        path.parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
+                        and path.name in published
+                        and claim_disposition(pointer).binding
+                    ):
+                        raise ScopeConflict(
+                            run_id=str(pointer.get("run_id") or ""),
+                            node_id=str(peer.get("id") or ""),
+                            candidate_path=published[path.name],
+                            claimed_path=str(declared),
+                        )
         launched = dispatch_module.dispatch(
             run_id=str(fields.get("receipt_run_id") or "") or None,
             node=node,

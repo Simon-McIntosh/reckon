@@ -166,7 +166,9 @@ def test_the_dry_run_figure_dispatch_composes_without_a_scoped_refusal(
     assert scoped == [], figure["validation"]["findings"]
     assert figure["refused"] is False, figure["validation"]["findings"]
 
-    record_directory = review_module.run_review_record_directory(runs.run_dir(RUN_ID))
+    record_directory = review_module.run_review_record_directory(
+        runs.run_dir(figure["run_id"])
+    )
     assert len(figure["write_paths"]) == 2, figure["write_paths"]
     for declared in figure["write_paths"]:
         assert Path(declared).parent == record_directory, declared
