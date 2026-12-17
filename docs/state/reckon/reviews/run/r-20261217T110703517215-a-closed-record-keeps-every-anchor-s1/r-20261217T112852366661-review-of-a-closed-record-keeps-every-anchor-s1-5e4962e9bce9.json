@@ -1,0 +1,61 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/_store.py:2015 (close op compose_closed_plan_report)",
+    "reckon/project_maintenance_commands.py:1506 (synthesis CLI)",
+    "reckon/_store.py:1404 (_render_document append shell, new keyword unused)"
+  ],
+  "completed_at": "",
+  "control_check": "making reckon.evidence._preserved_anchor_blocks return [] reddened \u2014 6 failed, 2 passed, the same six ids gate-base.log names, with the first test failing on 'the replaced section's nested anchor is gone' at tests/test_a_closed_record_keeps_every_anchor.py:248.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-17T11:29:25Z",
+  "findings": [],
+  "gate_rerun": "env PYTHONPATH=<review worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_closed_record_keeps_every_anchor.py at 5e4962e9bce991d00587b5c7b2549312ccfaeda0: passed \u2014 8 passed in 2.19s, EXIT=0.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read the delta commit by commit: evidence.py +57 with _strip_rendered_ids, a 61-line golden fixture, two new tests and a rewritten unchanged-case test.",
+    "done_when": "the done_when's test, measurement and control are recorded at head 5e4962e9 and I re-ran the gate, the measurement and the declared mutation.",
+    "goal": "the goal scopes this review to commits gained since 81e390c5ea; I read 81e390c5ea..5e4962e9 and found both prior findings repaired in reckon/evidence.py:2029-2079.",
+    "manifest": "read; status complete, commits b79f078a6d, 81e390c5ea and 5e4962e9bc, gate 8 passed, base arm 6 failed, suite delta 0, measurement 6/6 and 38/38.",
+    "write_paths": "the declared paths are an evidence fragment and a figures directory; neither is written, and the delta touches only mergeable source, test and fixture files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_closed_record_keeps_every_anchor.py:311 and :323 fail when the strip is removed, and :303 compares against a committed golden that passes at base and head.",
+    "evidence": "gate-head.log at 5e4962e9 records 8 passed, gate-base.log 6 failed, the two suite logs record the same single pre-existing failure, and measure-head.log records 6/6 and 38/38.",
+    "fit": "the change follows the BeautifulSoup idiom of reckon/evidence.py:155 _record_sections and names the mechanism; ruff reports only the pre-existing finding at reckon/evidence.py:1481.",
+    "goal_fidelity": "reckon/evidence.py:2029-2079 closes a block on a fully-rendered child and _strip_rendered_ids at reckon/evidence.py:2043 removes a rendered id from a preserved block, so no id is written twice.",
+    "reuse": "_strip_rendered_ids at reckon/evidence.py:2043 serves the existing preservation path; no existing id-stripping owner was found.",
+    "scope_discipline": "5e4962e9bc changes only reckon/evidence.py, tests/test_a_closed_record_keeps_every_anchor.py and one new tests/fixtures file."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the goal scopes this review to the commits the run gained since it was last reviewed (81e390c5ea); I read 81e390c5ea..5e4962e9 and found reckon/evidence.py:2029-2079 now closes a block on a fully-rendered child and strips any rendered id nested in a preserved block, which repairs the two findings the previous review recorded.\nVERDICT done_when: the done_when's test/measurement/control are re-derived at head 5e4962e9 \u2014 gate-head.log 8 passed, gate-base.log 6 failed, measure-head.log 6/6 and 38/38, negative-control.log 1 failed \u2014 and I re-ran the gate, the measurement and the declared mutation myself.\nVERDICT write_paths: the declared paths are the evidence fragment and the figures directory; neither is written, and the delta touches only reckon/evidence.py, tests/test_a_closed_record_keeps_every_anchor.py and a new tests/fixtures golden, all mergeable and in scope.\nVERDICT manifest: read; status complete, commits b79f078a6d, 81e390c5ea and 5e4962e9bc, gate 8 passed, base arm 6 failed, suite arms 1 pre-existing failure each (0 added), anchor measurement 6/6 and 38/38 against 0/6 and 33/38.\nVERDICT diff: read commit by commit against c115c44a9f; the delta is 5e4962e9bc alone \u2014 evidence.py +57 with _strip_rendered_ids, a 61-line golden fixture, and two new tests plus a rewritten unchanged-case test.\nVERDICT call_sites: reckon/_store.py:2015 is the close op's path into synthesize_landed_record, reckon/project_maintenance_commands.py:1506 is the CLI synthesis, and reckon/_store.py:1404 calls _render_document for the append shell without the preserved keyword.\nCALL_SITES: reckon/_store.py:2015 (close op compose_closed_plan_report), reckon/project_maintenance_commands.py:1506 (synthesis CLI), reckon/_store.py:1404 (_render_document append shell, new keyword unused)\nSCORE goal_fidelity: 20\nJUSTIFICATION goal_fidelity: reckon/evidence.py:2029-2079 closes a block on a fully-rendered child and _strip_rendered_ids at reckon/evidence.py:2043 removes a rendered id from a preserved block, so no id is written twice.\nOWNER goal_fidelity: worker\nSCORE evidence: 20\nJUSTIFICATION evidence: gate-head.log at 5e4962e9 records 8 passed, gate-base.log 6 failed, suite-base.log and suite-head.log each record the same single failure at tests/test_structural_invariants.py::test_only_the_shared_parser_calls_fromisoformat, and measure-head.log records 6/6 and 38/38.\nOWNER evidence: worker\nSCORE scope_discipline: 19\nJUSTIFICATION scope_discipline: 5e4962e9bc changes only reckon/evidence.py:1999-2079, tests/test_a_closed_record_keeps_every_anchor.py and one new tests/fixtures file, and no plan, evidence record or figure directory is edited.\nOWNER scope_discipline: worker\nSCORE durability: 19\nJUSTIFICATION durability: tests/test_a_closed_record_keeps_every_anchor.py:311 and :323 fail when the strip is removed (both fail at the base arm and under my mutation run), and :303 compares against a committed golden that passes at base and head.\nOWNER durability: worker\nSCORE fit: 19\nJUSTIFICATION fit: the change follows the BeautifulSoup idiom already used at reckon/evidence.py:155 _record_sections and names the mechanism (_strip_rendered_ids), adding no plan or ticket label; ruff reports only the pre-existing finding at reckon/evidence.py:1481.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: _strip_rendered_ids at reckon/evidence.py:2043 serves the existing preservation path rather than forking a capability, and a search for an existing id-stripping owner found only unrelated decompose() calls at reckon/mcp_views.py:2429 and reckon/crew/promotion_scope.py:2397.\nOWNER reuse: worker\nREDERIVED: anchors_present=6/6 and links_resolved=38/38 in measure-head.log; re-derived at head 5e4962e9 by running the run's measure_anchors.py, which printed SUMMARY anchors_present=6/6 links_resolved=38/38. Also re-ran the gate: gate-head.log claims 8 passed and my run reported 8 passed.\nGATE_RERUN: env PYTHONPATH=<review worktree> /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_closed_record_keeps_every_anchor.py at 5e4962e9bce991d00587b5c7b2549312ccfaeda0: passed \u2014 8 passed in 2.19s, EXIT=0.\nCONTROL_CHECK: making reckon.evidence._preserved_anchor_blocks return [] (restoring the base handling of a replaced section) reddened \u2014 6 failed, 2 passed, the same six ids gate-base.log names, with the first test failing on \"the replaced section's nested anchor is gone\" at tests/test_a_closed_record_keeps_every_anchor.py:248.\n",
+  "rederived_number": "anchors_present=6/6 and links_resolved=38/38 in measure-head.log; re-derived at head 5e4962e9 by running the run's measure_anchors.py, which printed SUMMARY anchors_present=6/6 links_resolved=38/38. The gate's claimed 8 passed was also re-derived (8 passed).",
+  "review_run_id": "r-20261217T112852366661-review-of-a-closed-record-keeps-every-anchor-s1-5e4962e9bce9",
+  "reviewed_base_sha": "c115c44a9f91f20c705e43c2bf536a5547760988",
+  "reviewed_head_sha": "5e4962e9bce991d00587b5c7b2549312ccfaeda0",
+  "reviewed_run_id": "r-20261217T110703517215-a-closed-record-keeps-every-anchor-s1",
+  "scores": {
+    "durability": 19,
+    "evidence": 20,
+    "fit": 19,
+    "goal_fidelity": 20,
+    "reuse": 19,
+    "scope_discipline": 19
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-17T11:32:57.738293+00:00",
+  "total": 116
+}
