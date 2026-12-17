@@ -45,19 +45,23 @@
 
     <h2 id="s1">§1 — A closure synthesis keeps what the record already holds</h2>
 <section data-reckon="section" data-id="s1" data-effort-hours="1.5" data-capability-version="1.0" data-capability-class="general" data-capability-reasoning="standard" data-capability-verification="strict" data-capability-risk="moderate" data-status="implementable" data-links=""></section>
-    <p><strong>Deliverable.</strong> When a synthesis rewrites a landed record, every element id the existing record
-      carried is still present in the rewritten record. An id the synthesis does not render itself keeps the text it held
-      before the rewrite. This applies however the section around it is classed: dropped, replaced, retired or
-      carried.</p>
+    <p><strong>Deliverable.</strong> When a synthesis writes its own section in place of a section the existing record
+      already held — the cases the synthesis classes <em>replaced</em> (an unmarked section on an id it renders) and
+      <em>dropped</em> (a marked append on an id it renders) — every element id nested inside the old section that the
+      synthesis does not render itself is still present in the rewritten record, with the text it held before the
+      rewrite. A <em>retired</em> section, an unrendered section on a reserved plan-section id, keeps its existing
+      semantics and is still removed.</p>
     <p><strong>Done when</strong> both of the following hold:</p>
     <ul>
       <li>A test in a temporary repository and crew home passes at the head and fails at the dispatch base. In it, a
-        plan has a comment on §2, so the synthesis renders <code>s2</code>. Its landed record holds an unmarked
-        <code>&lt;section id="s2"&gt;</code> with a nested <code>&lt;h3 id="s2-launch-refused"&gt;</code> and a paragraph
-        beneath it, and the plan links to <code>…-landed.html#s2-launch-refused</code>. Closing the plan through the
-        <code>close</code> op leaves <code>s2-launch-refused</code> in the record with that paragraph's text. Every id
-        the record carried before the close is still present after it. A record with no hand-written content still
-        synthesizes exactly as it does at the base.</li>
+        plan has comments on §2 and §3, so the synthesis renders <code>s2</code> and <code>s3</code>. Its landed record
+        holds an unmarked <code>&lt;section id="s2"&gt;</code> with a nested <code>&lt;h3 id="s2-launch-refused"&gt;</code>
+        and a paragraph beneath it (the replaced case), and a section on <code>s3</code> carrying the append mark with a
+        nested <code>&lt;h3 id="s3-hand-note"&gt;</code> and a paragraph (the dropped case). The plan links to both nested
+        anchors. Closing the plan to <code>shipped</code> through the <code>close</code> op leaves
+        <code>s2-launch-refused</code> and <code>s3-hand-note</code> in the record, each with its paragraph's text. A
+        record with no hand-written content still synthesizes exactly as it does at the base, and the existing test that
+        a retired section is removed still passes.</li>
       <li>A measurement, recorded in the manifest at base and head: the committed
         <code>a-worker-cannot-write-your-home</code> plan and its landed record are copied into a temporary docs tree
         and synthesized there. At the head all six anchors named above are present with their text, and every
