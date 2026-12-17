@@ -5469,6 +5469,7 @@ def _launch_composed_review(
                 Path(path).name: path
                 for path in fields["write_paths"]
                 if Path(path).parent.name == review_module.RUN_REVIEW_RECORD_DIRNAME
+                and Path(path).name.startswith(f"{run_id}.")
             }
             for pointer in list_live(project=project):
                 peer = pointer.get("node") or {}
