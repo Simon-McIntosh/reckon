@@ -385,7 +385,7 @@ def test_control_dropping_the_carry_loses_the_appended_text(
     """The declared mutation: dropping the appended-section carry loses case one."""
     _rewritten_record(checkout)
 
-    monkeypatch.setattr(evidence, "_carried_sections", lambda *_a, **_k: ([], []))
+    monkeypatch.setattr(evidence, "_carried_sections", lambda *_a, **_k: ([], [], {}))
     result = _synthesize(checkout)
     text = result.path.read_text(encoding="utf-8")
 

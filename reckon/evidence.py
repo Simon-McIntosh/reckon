@@ -1631,6 +1631,7 @@ def _render_document(
     created_by_append: bool = False,
     carried_sections: Sequence[str] = (),
     identity: ReportIdentity | None = None,
+    preserved_content: Mapping[str, Sequence[str]] | None = None,
 ) -> str:
     """Render a landed record.
 
@@ -1644,6 +1645,12 @@ def _render_document(
     that this synthesis does not render itself, kept verbatim after the
     rendered ones. Their anchors are what a link into the record resolves
     against, so dropping one turns a live link into a dead one.
+
+    ``preserved_content`` is the hand-written anchored content of a section
+    this synthesis replaces or drops, keyed by the rendered section that takes
+    its place. It is written inside that section, because a heading an operator
+    wrote under a plan section belongs to the record's section for it and a
+    link into it must still resolve.
     """
     plan_slug = str(plan.get("slug") or "").strip()
     plan_title = str(plan.get("title") or plan_slug).strip()
@@ -1712,6 +1719,8 @@ def _render_document(
             for record in section_runs
             if not record.get("commits")
         )
+        if preserved_content:
+            parts.extend(preserved_content.get(key, ()))
         parts.append("  </section>")
         sections.append("\n".join(parts))
     sections.extend(carried_sections)
@@ -1987,11 +1996,89 @@ def compose_landed_record(
     return bytes(composed)
 
 
+def _preserved_anchor_blocks(markup: str, rendered: set[str]) -> list[str]:
+    """The hand-written anchored blocks of a section a rewrite would discard.
+
+    A section an append wrote, or one written before appended sections carried
+    a mark, may hold headings with ids this synthesis does not render. Each
+    anchored child opens a block that runs to the next anchored child, so the
+    paragraph beneath a heading is carried with it rather than orphaned. A
+    child whose ids the synthesis all renders is not an anchor here and closes
+    the block above it, and a rendered id nested inside a preserved block is
+    stripped, so no block ever carries an id the record already writes.
+    """
+    soup = BeautifulSoup(markup, "html.parser")
+    section = soup.find("section")
+    if section is None:
+        return []
+    blocks: list[str] = []
+    current: list[str] = []
+    for child in section.children:
+        if getattr(child, "name", None) is None:
+            if current and str(child).strip():
+                current.append(str(child))
+            continue
+        ids = {
+            str(element.get("id") or "").strip()
+            for element in (child, *child.find_all(True))
+        }
+        ids.discard("")
+        preserved_ids = ids - rendered
+        if preserved_ids:
+            if current:
+                blocks.append("".join(current))
+            current = [str(child)]
+        elif ids:
+            # An anchor the synthesis renders already sits in the record it is
+            # about to write. Carrying it would leave two elements sharing one
+            # id, so it opens no block and closes the one above it.
+            if current:
+                blocks.append("".join(current))
+                current = []
+        elif current:
+            current.append(str(child))
+    if current:
+        blocks.append("".join(current))
+    return [_strip_rendered_ids(block, rendered) for block in blocks]
+
+
+def _strip_rendered_ids(markup: str, rendered: set[str]) -> str:
+    """Remove every element whose id this synthesis renders from one block.
+
+    A preserved block is a subtree of the old section, and a subtree may wrap a
+    rendered anchor beneath a hand-written one. Such an element keeps its
+    content when it holds a preserved id beneath it, so the paragraphs are not
+    lost, and goes entirely when it holds none.
+    """
+    fragment = BeautifulSoup(markup, "html.parser")
+    while True:
+        offender = next(
+            (
+                element
+                for element in fragment.find_all(True)
+                if str(element.get("id") or "").strip() in rendered
+            ),
+            None,
+        )
+        if offender is None:
+            break
+        inner_ids = {
+            str(descendant.get("id") or "").strip()
+            for descendant in offender.find_all(True)
+        } - rendered
+        inner_ids.discard("")
+        if inner_ids:
+            offender.unwrap()
+        else:
+            offender.decompose()
+    return "".join(str(child) for child in fragment.children)
+
+
 def _carried_sections(
     html_text: str,
     rendered: set[str],
     reserved: set[str],
-) -> tuple[list[str], list[tuple[str, str]]]:
+) -> tuple[list[str], list[tuple[str, str]], dict[str, list[str]]]:
     """Split a record's existing sections into what a rewrite keeps and loses.
 
     A rewrite keeps an appended section whose anchor this synthesis does not
@@ -2015,9 +2102,16 @@ def _carried_sections(
         section whose plan section was deleted from content a person wrote.
         It is carried so nothing is lost, and listed so an operator can remove
         it.
+
+    A section this synthesis replaces or drops may still hold hand-written
+    anchors of its own. Those are returned separately, keyed by the rendered
+    section that takes the old one's place, so the renderer can carry them
+    inside its own section rather than losing the only paragraphs an operator
+    wrote.
     """
     carried: list[str] = []
     lost: list[tuple[str, str]] = []
+    preserved: dict[str, list[str]] = {}
     for element_id, markup, origin in _record_sections(html_text):
         if origin == OVERVIEW_ORIGIN_VALUE:
             # The overview is this module's own block, re-rendered from its
@@ -2028,6 +2122,9 @@ def _carried_sections(
         key = _element_section_key(element_id)
         if key in rendered:
             lost.append(("dropped" if marked else "replaced", element_id))
+            blocks = _preserved_anchor_blocks(markup, rendered)
+            if blocks:
+                preserved.setdefault(key, []).extend(blocks)
             continue
         if marked:
             carried.append(markup)
@@ -2037,7 +2134,7 @@ def _carried_sections(
             continue
         carried.append(markup)
         lost.append(("carried", element_id))
-    return carried, lost
+    return carried, lost, preserved
 
 
 def report_identity(
@@ -2113,7 +2210,9 @@ def synthesize_landed_record(
         except OSError:
             existing = ""
     rendered_anchors, reserved_anchors = _evidence_anchor_sets(plan, records, source)
-    carried, lost = _carried_sections(existing, rendered_anchors, reserved_anchors)
+    carried, lost, preserved = _carried_sections(
+        existing, rendered_anchors, reserved_anchors
+    )
 
     rendered = _render_document(
         project,
@@ -2123,6 +2222,7 @@ def synthesize_landed_record(
         docs_dir.parent,
         carried_sections=carried,
         identity=report_identity(docs_dir, project, resource, plan),
+        preserved_content=preserved,
     )
 
     destination.parent.mkdir(parents=True, exist_ok=True)
