@@ -1,0 +1,57 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-17T10:06:31Z",
+  "findings": [
+    {
+      "anchor": "docs/plans/a-closed-record-keeps-every-anchor.html:51",
+      "id": "reasoning-1",
+      "reason": "a node implementing the rule as written makes that existing test fail, and the plan gives it no authority to change the retirement semantics, so the author must either narrow the rule to the replaced case or decide to retire `retired` and say so.",
+      "text": "the deliverable requires every id to be present \"however the section around it is classed: dropped, replaced, retired or carried\", but `retired` exists precisely to drop one: `reckon/evidence.py` describes it as \"an unrendered section on a reserved id \u2014 a plan section that carries no comment and no run now, so nothing renders it and nothing may silently keep it either\", and `tests/test_a_resynthesis_keeps_appended_anchors.py::test_an_unrendered_plan_section_is_retired_not_carried` asserts that section's text is absent from the rewritten record",
+      "type": "reasoning",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-closed-record-keeps-every-anchor.html:54",
+      "id": "done_when-1",
+      "reason": "the `retired` conflict then reaches the worker as a surprise failing test rather than as a measured result; either the gate covers the classes the deliverable names or the deliverable stops naming them.",
+      "text": "the only test the section names closes a plan with a hand-written subsection under a rendered \u00a72, which is the `replaced` class alone, so the gate proves the rule for one of the four classes the deliverable names and can pass while the rule is violated for another",
+      "type": "done_when",
+      "would_change": true
+    },
+    {
+      "anchor": "docs/plans/a-closed-record-keeps-every-anchor.html:57",
+      "id": "done_when-2",
+      "reason": "the done-when already requires the test to fail at the dispatch base, and a close that composes nothing makes the base arm pass, which the worker sees and repairs.",
+      "text": "the test premise is \"closing the plan through the `close` op\", and only a close to a landed status composes a record (`_LANDED_STATUSES` is `shipped` and `done`, and `compose_closed_plan_report` writes nothing for a superseded or archived plan), so a test closing to `archived` would rewrite no record and pass at the base too",
+      "type": "done_when",
+      "would_change": false
+    }
+  ],
+  "plan_commit": "a55dff7ac30800ea5cd5fb7a85bbb618157f3e66",
+  "plan_fingerprint": "ec4b2f81bb2e4648a7cfa536b0a2959059dcd0ee49f870ed06db3dc146a4e314",
+  "plan_slug": "a-closed-record-keeps-every-anchor",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261217T100548827535-plan-review-of-a-closed-record-keeps-every-anchor",
+  "reviewed_blob_sha": "3b2a6f441a558c771cb26f2cdc11715f9d73f6a7",
+  "rubric": "content",
+  "rubric_items": {
+    "anchors_resolve": "pass \u2014 the cited landed record exists, all six named anchors (`s2-launch-refused`, `s2-main-checkout-git-roots`, `s2-smoke-repaired-tree`, `s2-symlink-protected-path`, `s2-worktree-git-roots`, `s2-symlink-ancestor-resolution`) are present in it, the five the plan calls linked do appear in `a-worker-cannot-write-your-home.html` (lines 326, 577, 761, 792, 861), and the sixth is absent from that file's links, exactly as the plan states.",
+    "done_when": "a finding \u2014 the done-when's first bullet exercises only the `replaced` class, so the gate cannot show the deliverable's rule holds for the other classes it names.",
+    "evidence_paths": "pass \u2014 the required measurement is recorded in the run manifest at base and head, which is a durable run path; the incident's synthesized record and diff at `~/.cache/reckon-close-synthesis/` are supporting evidence only, and the measure opens neither.",
+    "naming": "pass \u2014 the section is named by the behaviour it fixes and carries no plan label, stage name, ticket number or version tag into a symbol or comment.",
+    "reasoning": "a finding \u2014 the plan's own evidence identifies the `replaced` class alone, while the deliverable's blanket rule contradicts the deliberate `retired` behaviour.",
+    "single_goal": "pass \u2014 one section with one deliverable: a closure synthesis keeps every element id its record already carried.",
+    "wiring": "pass \u2014 the plan stands alone by declaration and correctly so: its `plan-standalone` meta is a recognised schema key (`reckon/_schema.py`, `PLAN_STANDALONE_META`), and every plan over the same evidence code (`a-finished-plan-closes`, `a-landing-record-never-conflicts`, `a-landing-is-recorded-once`, `a-plan-is-done-when-every-section-is-ticked`) is already `done` or `shipped`, so no dependency is missing and no relationship points at the wrong node."
+  },
+  "section_digests": {
+    "_document": "cee95cfc5e53eead4fe91ee645ed7a7f19121dbd2ef59968b199440a674ba236",
+    "s1": "35e227341477a89615102d9454cef87c0adb857ea201649b29b83706d9ee5fdf"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-17T10:11:36.845776+00:00",
+  "total": null
+}
