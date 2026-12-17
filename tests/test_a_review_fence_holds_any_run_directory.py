@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import signal
 import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -29,10 +31,105 @@ from tests.test_a_review_delivers_past_a_replaced_directory import (
     REVIEWED_ID,
     Store,
 )
+from tests.test_reflex_keys_on_reviewed_run_and_head import CONFIG
 
 pytestmark = pytest.mark.skipif(
     shutil.which("bwrap") is None, reason="bubblewrap is not installed"
 )
+
+
+def test_different_heads_reserve_one_shared_publication(tmp_path, monkeypatch):
+    """Hold the first launch before publication while another head dispatches."""
+    import importlib
+
+    dispatch = importlib.import_module("reckon.crew.dispatch")
+    store = Store(tmp_path)
+    store.point_the_stores(monkeypatch)
+    entered = threading.Event()
+    second_done = threading.Event()
+    heads = ["a" * 40, "b" * 40]
+    launches = []
+    monkeypatch.setattr(
+        recovery_review_dispatch, "_run_head_for_review", lambda record: record["head"]
+    )
+    monkeypatch.setattr(
+        recovery_review_dispatch, "_list_write_grants_in_brief", lambda *_: None
+    )
+    monkeypatch.setattr(
+        recovery_review_dispatch, "_record_review_dispatch", lambda *_, **__: None
+    )
+    monkeypatch.setattr(
+        recovery_review_dispatch, "record_re_review_prediction", lambda *_: None
+    )
+
+    def launch(**options):
+        if options["base"] == heads[0]:
+            entered.set()
+            assert second_done.wait(15), "the competing dispatch did not answer"
+        reviewer_id = options["run_id"]
+        pointer = {
+            "run_id": reviewer_id,
+            "project": "reckon",
+            "repo": str(store.base),
+            "phase": "working",
+            "node": options["node"].as_dict(),
+        }
+        runs._write_json(runs.pointer_path(reviewer_id), pointer)
+        launches.append(pointer)
+        return {"run_id": reviewer_id, "phase": "working"}
+
+    monkeypatch.setattr(dispatch, "dispatch", launch)
+
+    def attempt(head):
+        record = {
+            "run_id": REVIEWED_ID,
+            "project": "reckon",
+            "repo": str(store.base),
+            "head": head,
+        }
+        fields = {
+            **store.composition(),
+            "head": head,
+            "write_paths": review.run_review_record_paths(
+                Path("{run_directory}"), REVIEWED_ID, reviewed_head_sha=head
+            ),
+        }
+        return recovery_review_dispatch._dispatch_composed_review(
+            record,
+            fields,
+            config=CONFIG,
+            launcher=None,
+            allow_unreconciled_runs=True,
+            prefer_local=True,
+        )
+
+    def compete():
+        try:
+            return attempt(heads[1])
+        finally:
+            second_done.set()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(attempt, heads[0])
+        try:
+            assert entered.wait(15), "the first dispatch never reached its launch"
+            assert runs.list_live(project="reckon") == []
+            second = pool.submit(compete)
+            reports = [first.result(timeout=30), second.result(timeout=30)]
+        finally:
+            second_done.set()
+    print(f"concurrent_publication reports={reports}")
+    assert sum(bool(report.get("dispatched")) for report in reports) == 1, reports
+    assert len(launches) == 1, launches
+    assert runs.list_live(project="reckon")[0]["run_id"] == launches[0]["run_id"]
+    loser = next(report for report in reports if not report.get("dispatched"))
+    assert loser.get("refused") or loser.get("queued"), loser
+    assert (
+        launches[0]["run_id"] in loser["reason"]
+        or f"pid {os.getpid()}" in loser["reason"]
+    ), loser
+    later = attempt(heads[1])
+    assert later.get("refused") and launches[0]["run_id"] in later["reason"], later
 
 
 def _fixture(tmp_path, monkeypatch):
