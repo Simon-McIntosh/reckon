@@ -49,8 +49,10 @@
       already held — the cases the synthesis classes <em>replaced</em> (an unmarked section on an id it renders) and
       <em>dropped</em> (a marked append on an id it renders) — every element id nested inside the old section that the
       synthesis does not render itself is still present in the rewritten record, with the text it held before the
-      rewrite. A <em>retired</em> section, an unrendered section on a reserved plan-section id, keeps its existing
-      semantics and is still removed.</p>
+      rewrite. A preserved id is an anchor the record claims, the same as the ids the synthesis renders, so a later
+      evidence append that names it is refused rather than writing a second element with that id. A <em>retired</em>
+      section, an unrendered section on a reserved plan-section id, keeps its existing semantics and is still
+      removed.</p>
     <p><strong>Done when</strong> both of the following hold:</p>
     <ul>
       <li>A test in a temporary repository and crew home passes at the head and fails at the dispatch base. In it, a
@@ -59,8 +61,9 @@
         and a paragraph beneath it (the replaced case), and a section on <code>s3</code> carrying the append mark with a
         nested <code>&lt;h3 id="s3-hand-note"&gt;</code> and a paragraph (the dropped case). The plan links to both nested
         anchors. Closing the plan to <code>shipped</code> through the <code>close</code> op leaves
-        <code>s2-launch-refused</code> and <code>s3-hand-note</code> in the record, each with its paragraph's text. A
-        record with no hand-written content still synthesizes exactly as it does at the base, and the existing test that
+        <code>s2-launch-refused</code> and <code>s3-hand-note</code> in the record, each with its paragraph's text. An
+        evidence append naming <code>s2-launch-refused</code> after the close is then refused, and the record still
+        carries that id exactly once. A record with no hand-written content still synthesizes exactly as it does at the base, and the existing test that
         a retired section is removed still passes.</li>
       <li>A measurement, recorded in the manifest at base and head: the committed
         <code>a-worker-cannot-write-your-home</code> plan and its landed record are copied into a temporary docs tree
