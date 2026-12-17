@@ -1,0 +1,74 @@
+{
+  "absent": [],
+  "absent_items": [],
+  "added_failure_count": 0,
+  "added_failure_ids": [],
+  "call_site_count": 3,
+  "call_sites": [
+    "reckon/_store.py:2015 (close op compose_closed_plan_report)",
+    "reckon/project_maintenance_commands.py:1506 (synthesis CLI)",
+    "reckon/_store.py:1404 (_render_document append shell, new keyword unused)"
+  ],
+  "completed_at": "",
+  "control_check": "monkeypatching reckon.evidence._preserved_anchor_blocks to return [] reddened \u2014 4 failed, 2 passed, the same four the base arm fails: test_a_close_keeps_an_unmarked_sections_nested_anchor_and_its_text (\"the replaced section's nested anchor is gone\"), the dropped-append test, the every-link-resolves test and the append-refusal test.",
+  "dimension_owners": {
+    "durability": "worker",
+    "evidence": "worker",
+    "fit": "worker",
+    "goal_fidelity": "worker",
+    "reuse": "worker",
+    "scope_discipline": "worker"
+  },
+  "dispatched_at": "2026-12-17T11:16:11Z",
+  "findings": [
+    {
+      "file": "reckon/evidence.py",
+      "line": "2029",
+      "severity": "non-blocking",
+      "text": "non-blocking: a nested child whose ids are all rendered is folded into the preceding preserved block and re-emitted inside the rendered section, so the record can carry two elements with one id, contrary to the function's own docstring guarantee (probed: _preserved_anchor_blocks('<section id=\"s2\"><h3 id=\"s2-hw\">Hand</h3><p>t</p><h3 id=\"s2-run\">Run</h3></section>', {\"s2\",\"s2-run\"}) returns the s2-run heading)."
+    },
+    {
+      "file": "tests/test_a_closed_record_keeps_every_anchor.py",
+      "line": "298",
+      "severity": "non-blocking",
+      "text": "non-blocking: the \"unchanged\" assertion compares two outputs of the same _synthesize call rather than an independent expectation, so it cannot fail on a regression of this change and indeed passed at the base arm."
+    }
+  ],
+  "gate_rerun": "PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-closed-record-keeps-every-anchor-s1-81e390c5ea23 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_closed_record_keeps_every_anchor.py at 81e390c5ea238773c19809fade9047ec3e046d4e: passed \u2014 6 passed in 2.10s, EXIT=0.",
+  "item_aggregate": 6,
+  "item_verdicts": {
+    "call_sites": "verified 3 production call site(s)",
+    "diff": "read both commits against c115c44a9f: evidence.py +65/-3, one new 316-line test file, one docstring line, one caller updated in tests/test_a_resynthesis_keeps_appended_anchors.py:388.",
+    "done_when": "the done_when asks for a head-green/base-red test, a base-and-head anchor measurement and a negative control; all three are recorded on disk and I re-ran the head gate and the measurement.",
+    "goal": "the node goal is \"\u00a71 \u2014 A closure synthesis keeps what the record already holds\"; reckon/evidence.py:1999-2034 extracts a replaced or dropped section's nested anchored blocks and reckon/evidence.py:1722 writes them inside the rendered section, so the preserved anchors survive a closure.",
+    "manifest": "read; status complete, commits b79f078a6d and 81e390c5ea, gate 6 passed, base arm 4 failed, negative control red, measurement 6/6 and 38/38 against 0/6 and 33/38, figures none.",
+    "write_paths": "the declared paths are an evidence fragment and a figures directory; neither is written, and the diff's three paths are mergeable source and test files."
+  },
+  "justifications": {
+    "durability": "tests/test_a_closed_record_keeps_every_anchor.py:238 and :287 redden when reckon/evidence.py:2029 preserves nothing, while :298 compares two outputs of the same synthesis and guards nothing.",
+    "evidence": "gate-head.log records 6 passed and gate-base.log 4 failed, measure-head.log records 6/6 and 38/38 against measure-base.log 0/6 and 33/38, and negative-control.log records the declared mutation reddening the first test at line 238.",
+    "fit": "the change follows the section-splitting idiom of reckon/evidence.py:155 _record_sections and adds no plan, sprint or ticket name; ruff reports one pre-existing finding at reckon/evidence.py:1481 unchanged from base.",
+    "goal_fidelity": "reckon/evidence.py:2029-2034 carries each anchored child and the siblings beneath it into the preserved blocks that reckon/evidence.py:1722 writes inside the rendered section, which is the deliverable.",
+    "reuse": "reckon/evidence.py:2084 extends the existing _carried_sections carry-forward and reuses _record_sections and the append refusal at reckon/_store.py:1434; no owner for an anchored-block splitter exists.",
+    "scope_discipline": "the diff at c115c44a9f..81e390c5ea touches only reckon/evidence.py and two test files, and no plan, evidence record or figure directory is edited."
+  },
+  "project": "reckon",
+  "raw_text": "VERDICT goal: the node goal is \"\u00a71 \u2014 A closure synthesis keeps what the record already holds\"; reckon/evidence.py:1999-2034 extracts a replaced or dropped section's nested anchored blocks and reckon/evidence.py:1722 writes them inside the rendered section that takes its place, so the preserved anchors survive a closure.\nVERDICT done_when: the done_when asks for a head-green/base-red temporary-repository test, a base-and-head anchor measurement, and a negative control; all three are recorded on disk in gate-head.log, gate-base.log, measure-head.log, measure-base.log and negative-control.log, and I re-ran the head gate and the measurement myself.\nVERDICT write_paths: the declared paths are docs/evidence/fragments/a-closed-record-keeps-every-anchor/a-closed-record-keeps-every-anchor-s1.html and the figures directory; neither is written, and the diff's three paths are mergeable source and test files, which a declared path never needs to cover.\nVERDICT manifest: read at /home/ITER/mcintos/.config/reckon/crew/runs/r-20261217T110703517215-a-closed-record-keeps-every-anchor-s1/manifest.md; status complete, commits b79f078a6d and 81e390c5ea, gate 6 passed, base arm 4 failed, negative control red, measurement 6/6 and 38/38 against 0/6 and 33/38, figures none.\nVERDICT diff: read both commits against c115c44a9f; b79f078a6d changes reckon/evidence.py (+65/-3) and adds tests/test_a_closed_record_keeps_every_anchor.py (+316), and 81e390c5ea rewrites a docstring line that named a plan section number; tests/test_a_resynthesis_keeps_appended_anchors.py:388 updates the one caller of the widened _carried_sections tuple.\nVERDICT call_sites: reckon/_store.py:2015 is the close op's path into compose_closed_plan_report, reckon/project_maintenance_commands.py:1506 is the CLI synthesis command, and reckon/_store.py:1404 calls _render_document for the append shell without the new keyword, so its behaviour is unchanged.\nCALL_SITES: reckon/_store.py:2015 (close op compose_closed_plan_report), reckon/project_maintenance_commands.py:1506 (synthesis CLI), reckon/_store.py:1404 (_render_document append shell, new keyword unused)\nSCORE goal_fidelity: 19\nJUSTIFICATION goal_fidelity: reckon/evidence.py:2029-2034 carries each anchored child and the siblings beneath it into the preserved blocks that reckon/evidence.py:1722 writes inside the rendered section, which is the deliverable.\nOWNER goal_fidelity: worker\nSCORE evidence: 19\nJUSTIFICATION evidence: gate-head.log records 6 passed and gate-base.log 4 failed, measure-head.log records anchors_present=6/6 links_resolved=38/38 against measure-base.log 0/6 and 33/38, and negative-control.log records the declared mutation reddening the first test at line 238.\nOWNER evidence: worker\nSCORE scope_discipline: 18\nJUSTIFICATION scope_discipline: the diff at c115c44a9f..81e390c5ea touches only reckon/evidence.py and two test files, and no plan, evidence record or figure directory is edited.\nOWNER scope_discipline: worker\nSCORE durability: 17\nJUSTIFICATION durability: tests/test_a_closed_record_keeps_every_anchor.py:238 and :287 redden when reckon/evidence.py:2029 preserves nothing, confirmed by my own mutation run, while :298 compares two outputs of the same synthesis and guards nothing.\nOWNER durability: worker\nSCORE fit: 18\nJUSTIFICATION fit: the change follows the surrounding section-splitting idiom of reckon/evidence.py:155 _record_sections and adds no plan, sprint or ticket name; ruff reports the one pre-existing finding at reckon/evidence.py:1481 unchanged from base.\nOWNER fit: worker\nSCORE reuse: 19\nJUSTIFICATION reuse: reckon/evidence.py:2084 extends the existing _carried_sections carry-forward and reuses _record_sections and the append refusal at reckon/_store.py:1434, and a search for an existing anchored-block splitter found only _figure_blocks at reckon/evidence.py:937, which splits figures rather than section content.\nOWNER reuse: worker\nFINDING reckon/evidence.py:2029 non-blocking: a nested child whose ids are all rendered is folded into the preceding preserved block and re-emitted inside the rendered section, so the record can carry two elements with one id, contrary to the guarantee at the function's own docstring (probed: _preserved_anchor_blocks('<section id=\"s2\"><h3 id=\"s2-hw\">Hand</h3><p>t</p><h3 id=\"s2-run\">Run</h3></section>', {\"s2\",\"s2-run\"}) returns the s2-run heading).\nFINDING tests/test_a_closed_record_keeps_every_anchor.py:298 non-blocking: the \"unchanged\" assertion compares two outputs of the same _synthesize call rather than an independent expectation, so it cannot fail on a regression of this change and indeed passed at the base arm.\nREDERIVED: anchors_present=6/6 and links_resolved=38/38 claimed in measure-head.log and the manifest artifacts line; re-derived by running the run's own measure_anchors.py at review head 81e390c5ea, which printed \"SUMMARY anchors_present=6/6 links_resolved=38/38\" with module.__file__ = .../review-of-a-closed-record-keeps-every-anchor-s1-81e390c5ea23/reckon/evidence.py; the same script at the base arm printed 0/6 and 33/38 in measure-base.log.\nGATE_RERUN: PYTHONPATH=/home/ITER/mcintos/Code/.reckon-worktrees/reckon-c8f839407e49/474f3b90-27bf-44f7-a494-028d588b48ea/review-of-a-closed-record-keeps-every-anchor-s1-81e390c5ea23 /home/ITER/mcintos/Code/reckon/.venv/bin/python -m pytest -p no:cacheprovider -q tests/test_a_closed_record_keeps_every_anchor.py at 81e390c5ea238773c19809fade9047ec3e046d4e: passed \u2014 6 passed in 2.10s, EXIT=0.\nCONTROL_CHECK: monkeypatching reckon.evidence._preserved_anchor_blocks to return [] (the base handling of a replaced section) reddened \u2014 4 failed, 2 passed: test_a_close_keeps_an_unmarked_sections_nested_anchor_and_its_text (\"the replaced section's nested anchor is gone\"), test_a_close_keeps_a_dropped_appends_nested_anchor_and_its_text, test_every_anchor_the_plan_links_to_resolves_in_the_closed_record, test_an_append_cannot_reclaim_a_preserved_anchor, matching the base arm in gate-base.log and the first-test failure quoted in negative-control.log.\n",
+  "rederived_number": "anchors_present=6/6 and links_resolved=38/38 claimed in measure-head.log and the manifest artifacts line; re-derived by running the run's own measure_anchors.py at review head 81e390c5ea, which printed SUMMARY anchors_present=6/6 links_resolved=38/38 with module.__file__ under the review worktree; the base arm printed 0/6 and 33/38 in measure-base.log.",
+  "review_run_id": "r-20261217T111542182413-review-of-a-closed-record-keeps-every-anchor-s1-81e390c5ea23",
+  "reviewed_base_sha": "c115c44a9f91f20c705e43c2bf536a5547760988",
+  "reviewed_head_sha": "81e390c5ea238773c19809fade9047ec3e046d4e",
+  "reviewed_run_id": "r-20261217T110703517215-a-closed-record-keeps-every-anchor-s1",
+  "scores": {
+    "durability": 17,
+    "evidence": 19,
+    "fit": 18,
+    "goal_fidelity": 19,
+    "reuse": 19,
+    "scope_discipline": 18
+  },
+  "status": "parsed",
+  "times_source": "run-record",
+  "timestamp": "2026-12-17T11:21:23.616849+00:00",
+  "total": 110
+}
