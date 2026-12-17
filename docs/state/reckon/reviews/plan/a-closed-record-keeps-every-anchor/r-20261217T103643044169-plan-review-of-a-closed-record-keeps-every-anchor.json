@@ -1,0 +1,39 @@
+{
+  "absent_items": [],
+  "completed_at": "",
+  "dispatched_at": "2026-12-17T10:37:36Z",
+  "findings": [
+    {
+      "anchor": "reckon/evidence.py:119",
+      "id": "duplicate_owner-1",
+      "reason": "the deliverable must say that a preserved id is no longer claimable by an append, or the brief must name the one registry to extend, or the endpoint is met while a later append reintroduces exactly the defect.",
+      "text": "the preserved ids become anchors in the record, but `_evidence_anchor_sets` is the one registry of ids the record's own sections claim, and a nested id such as `s2-launch-refused` normalises to itself and is not in its reserved set, so `_apply_evidence_appends` (which refuses on that set at `reckon/_store.py:1491` and `:1543`, and writes with no duplicate-id check) would admit an append onto that anchor and the record would then carry both the preserved `<h3 id=\"s2-launch-refused\">` and a new `<section id=\"s2-launch-refused\">`, the duplicate anchor this change exists to prevent \u2014 the same holds for `s3-hand-note`; the existing registry is read by the synthesis at `reckon/evidence.py:2115` and the append refusal at `reckon/_store.py:1491`, and its own docstring states that those three readers must not disagree",
+      "type": "duplicate_owner",
+      "would_change": true
+    }
+  ],
+  "plan_commit": "99c4d120cc3d0be30e20b19c2752ad60fc6e7f01",
+  "plan_fingerprint": "e824171b5e1e15db53b97e879f2b95623ec8483e9afe0884b84c473dac6b2911",
+  "plan_slug": "a-closed-record-keeps-every-anchor",
+  "plan_version": 0,
+  "project": "reckon",
+  "responses": {},
+  "review_run_id": "r-20261217T103643044169-plan-review-of-a-closed-record-keeps-every-anchor",
+  "reviewed_blob_sha": "4f7b21642efbaae986c551cf89ff25d1012bcb0e",
+  "rubric": "design",
+  "rubric_items": {
+    "deep_module": "pass \u2014 the endpoint is reached by extending one existing decision point that already hides the keep/lose classification behind a single call, not by a new module or a set of per-class helpers over the same machinery.",
+    "duplicate_owner": "a finding \u2014 a preserved nested id becomes a live anchor that the one claim registry does not list, so the append path can still claim it and write a duplicate.",
+    "interface_budget": "pass \u2014 public_definitions 3524, cli_options 569, mcp_views 15, refusal_families 25; \u00a71 adds no public definition, CLI option, MCP view or refusal family, and the only refusal it can reach is the existing appended-anchor refusal whose membership would widen rather than a new family being created.",
+    "reuse_search": "pass \u2014 the endpoint needs no new machinery: `reckon/evidence.py::_carried_sections` already decides what a rewrite keeps of the record it replaces, `_render_document` already carries kept markup through its `carried_sections` channel, `_record_sections` already parses the old record's markup with BeautifulSoup so the nested elements are in hand, and `reckon/doccheck.py::_element_id_counts` is the existing document-wide id census if one is needed.",
+    "thin_wrapper": "pass \u2014 nothing is wrapped over other machinery; the change belongs inside the owner of record carry-forward, which already returns what a rewrite keeps."
+  },
+  "section_digests": {
+    "_document": "cee95cfc5e53eead4fe91ee645ed7a7f19121dbd2ef59968b199440a674ba236",
+    "s1": "695c73836724d7466cafb1d733eb4488568e7eac4e8c83ad7e9d46fb325233db"
+  },
+  "status": "ready",
+  "times_source": "run-record",
+  "timestamp": "2026-12-17T10:39:55.936981+00:00",
+  "total": null
+}
